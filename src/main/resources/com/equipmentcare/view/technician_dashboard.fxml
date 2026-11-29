@@ -1,0 +1,378 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextArea?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<BorderPane xmlns="http://javafx.com/javafx/25"
+            xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.equipmentcare.controller.TechnicianDashboardController">
+
+    <left>
+        <VBox prefWidth="230.0" spacing="5.0" styleClass="sidebar">
+            <HBox alignment="CENTER_LEFT" spacing="10.0">
+                <StackPane fx:id="sidebarLogoContainer" prefHeight="38.0" prefWidth="38.0" />
+                <VBox spacing="1.0">
+                    <Label styleClass="brand-title" text="EquipmentCare" />
+                    <Label styleClass="brand-subtitle" text="TECHNICIAN" />
+                </VBox>
+            </HBox>
+
+            <Region prefHeight="6.0" />
+            <Region styleClass="sidebar-divider" />
+
+            <Label styleClass="sidebar-section-label" text="WORKSPACE" />
+            <Button fx:id="navOverviewBtn" maxWidth="Infinity" onAction="#showOverview"
+                    styleClass="nav-button, nav-button-active" text="Dashboard" />
+            <Button fx:id="navTasksBtn" maxWidth="Infinity" onAction="#showTasks"
+                    styleClass="nav-button" text="My Assigned Tasks" />
+            <Button fx:id="navPreventiveBtn" maxWidth="Infinity" onAction="#showPreventive"
+                    styleClass="nav-button" text="Preventive Work" />
+
+            <Label styleClass="sidebar-section-label" text="REFERENCE" />
+            <Button fx:id="navEquipmentBtn" maxWidth="Infinity" onAction="#showEquipment"
+                    styleClass="nav-button" text="Equipment Directory" />
+            <Button fx:id="navHistoryBtn" maxWidth="Infinity" onAction="#showHistory"
+                    styleClass="nav-button" text="Repair History" />
+
+            <Label styleClass="sidebar-section-label" text="ACCOUNT" />
+            <Button fx:id="navProfileBtn" maxWidth="Infinity" onAction="#showProfile"
+                    styleClass="nav-button" text="My Profile" />
+
+            <Region VBox.vgrow="ALWAYS" />
+            <Region styleClass="sidebar-divider" />
+            <HBox alignment="CENTER_LEFT" spacing="9.0" styleClass="sidebar-profile-card">
+                <StackPane fx:id="sidebarAvatarContainer" prefHeight="34.0" prefWidth="34.0" />
+                <VBox spacing="1.0" HBox.hgrow="ALWAYS">
+                    <Label fx:id="signedInUserLabel" styleClass="sidebar-user" text="Technician" wrapText="true" />
+                    <Label fx:id="specializationLabel" styleClass="sidebar-footer" wrapText="true" text="Specialization" />
+                </VBox>
+            </HBox>
+            <Button fx:id="logoutBtn" maxWidth="Infinity" onAction="#handleLogout" styleClass="logout-button" text="Sign Out" />
+        </VBox>
+    </left>
+
+    <center>
+        <VBox>
+            <HBox alignment="CENTER_LEFT" spacing="12.0" styleClass="top-bar">
+                <Label styleClass="breadcrumb-muted" text="Technician Workspace  /" />
+                <Label fx:id="breadcrumbLabel" styleClass="breadcrumb-active" text="Dashboard" />
+                <Region HBox.hgrow="ALWAYS" />
+                <Label fx:id="topDateLabel" styleClass="stat-hint" text="2026-11-28" />
+                <HBox alignment="CENTER_LEFT" onMouseClicked="#showProfile" spacing="8.0" styleClass="top-pill">
+                    <StackPane fx:id="headerAvatarContainer" prefHeight="30.0" prefWidth="30.0" />
+                    <Label fx:id="topUserNameLabel" styleClass="sidebar-user" text="Technician" />
+                    <Label styleClass="status-pill, pill-blue" text="TECH" />
+                </HBox>
+            </HBox>
+
+            <StackPane fx:id="contentArea" styleClass="content-area" VBox.vgrow="ALWAYS">
+            <VBox spacing="12.0">
+                <Label fx:id="feedbackBanner" managed="false" visible="false" wrapText="true" maxWidth="Infinity" />
+
+                <StackPane VBox.vgrow="ALWAYS">
+                    <!-- 1. Overview Pane -->
+                    <VBox fx:id="overviewPane" spacing="16.0">
+                        <HBox alignment="CENTER_LEFT" spacing="12.0">
+                            <VBox spacing="2.0">
+                                <Label styleClass="page-title" text="Technician Dashboard" />
+                                <Label styleClass="page-subtitle"
+                                       text="View assigned tasks, track urgent &amp; overdue work, and log repairs" />
+                            </VBox>
+                            <Region HBox.hgrow="ALWAYS" />
+                            <Button fx:id="ovRefreshBtn" onAction="#refreshAll" styleClass="btn-outline" text="Refresh" />
+                        </HBox>
+
+                        <HBox spacing="12.0">
+                            <VBox spacing="5.0" styleClass="stat-card, stat-card-amber" HBox.hgrow="ALWAYS">
+                                <Label fx:id="kpiAssignedLabel" styleClass="stat-label, kpi-title" text="ASSIGNED TO ME" />
+                                <Label fx:id="assignedCountLabel" styleClass="stat-value" text="0" />
+                                <Label styleClass="stat-hint" text="Ready to start" />
+                            </VBox>
+                            <VBox spacing="5.0" styleClass="stat-card, stat-card-teal" HBox.hgrow="ALWAYS">
+                                <Label fx:id="kpiInProgressLabel" styleClass="stat-label, kpi-title" text="IN PROGRESS" />
+                                <Label fx:id="inProgressCountLabel" styleClass="stat-value" text="0" />
+                                <Label styleClass="stat-hint" text="Currently under repair" />
+                            </VBox>
+                            <VBox spacing="5.0" styleClass="stat-card, stat-card-green" HBox.hgrow="ALWAYS">
+                                <Label fx:id="kpiResolvedLabel" styleClass="stat-label, kpi-title" text="RESOLVED BY ME" />
+                                <Label fx:id="resolvedCountLabel" styleClass="stat-value" text="0" />
+                                <Label styleClass="stat-hint" text="Completed assignments" />
+                            </VBox>
+                        </HBox>
+
+                        <HBox spacing="12.0">
+                            <VBox spacing="4.0" styleClass="mini-stat-card" HBox.hgrow="ALWAYS">
+                                <Label fx:id="kpiUrgentLabel" styleClass="stat-label, kpi-title" text="HIGH / CRITICAL PRIORITY" />
+                                <Label fx:id="urgentCountLabel" styleClass="mini-stat-value" text="0" />
+                            </VBox>
+                            <VBox spacing="4.0" styleClass="mini-stat-card, mini-stat-warn" HBox.hgrow="ALWAYS">
+                                <Label fx:id="kpiOverdueLabel" styleClass="stat-label, kpi-title" text="OVERDUE TASKS" />
+                                <Label fx:id="overdueCountLabel" styleClass="mini-stat-value" text="0" />
+                            </VBox>
+                            <VBox spacing="4.0" styleClass="mini-stat-card" HBox.hgrow="ALWAYS">
+                                <Label fx:id="kpiPmLabel" styleClass="stat-label, kpi-title" text="SCHEDULED PREVENTIVE" />
+                                <Label fx:id="pmCountLabel" styleClass="mini-stat-value" text="0" />
+                            </VBox>
+                        </HBox>
+
+                        <HBox spacing="10.0">
+                            <Button fx:id="openTasksBtn" onAction="#showTasks" styleClass="btn-primary" text="Open My Assigned Tasks" />
+                            <Button fx:id="openPmBtn" onAction="#showPreventive" styleClass="btn-secondary" text="Preventive Schedules" />
+                            <Button fx:id="openEqBtn" onAction="#showEquipment" styleClass="btn-secondary" text="View Equipment Details" />
+                        </HBox>
+
+                        <VBox spacing="10.0" styleClass="card" VBox.vgrow="ALWAYS">
+                            <Label fx:id="recentTasksTitleLabel" styleClass="section-title, section-heading" text="My Recent Assigned Requests" />
+                            <TableView fx:id="overviewTasksTable" VBox.vgrow="ALWAYS">
+                                <columns>
+                                    <TableColumn fx:id="ovIdCol" prefWidth="55.0" text="ID" />
+                                    <TableColumn fx:id="ovEquipCol" prefWidth="180.0" text="Equipment" />
+                                    <TableColumn fx:id="ovProblemCol" prefWidth="250.0" text="Problem" />
+                                    <TableColumn fx:id="ovPriorityCol" prefWidth="95.0" text="Priority" />
+                                    <TableColumn fx:id="ovDateCol" prefWidth="105.0" text="Date" />
+                                    <TableColumn fx:id="ovStatusCol" prefWidth="110.0" text="Status" />
+                                </columns>
+                            </TableView>
+                        </VBox>
+                    </VBox>
+
+                    <!-- 2. My Assigned Tasks Pane -->
+                    <VBox fx:id="tasksPane" managed="false" spacing="12.0" visible="false">
+                        <HBox alignment="CENTER_LEFT" spacing="10.0">
+                            <VBox spacing="2.0">
+                                <Label styleClass="page-title" text="My Assigned Maintenance Tasks" />
+                                <Label styleClass="page-subtitle"
+                                       text="Scoped strictly to requests assigned to your technician account" />
+                            </VBox>
+                            <Region HBox.hgrow="ALWAYS" />
+                            <Button fx:id="tasksFullDetailsBtn" onAction="#handleViewTaskDetails" styleClass="btn-secondary" text="Full Details" />
+                            <Button fx:id="tasksRefreshBtn" onAction="#refreshAll" styleClass="btn-secondary" text="Refresh" />
+                        </HBox>
+
+                        <HBox alignment="CENTER_LEFT" spacing="8.0" styleClass="filter-bar">
+                            <TextField fx:id="taskSearchField" prefWidth="210.0" promptText="Search ID, equipment, fault..." HBox.hgrow="ALWAYS" />
+                            <ComboBox fx:id="taskStatusFilterCombo" prefWidth="130.0" />
+                            <ComboBox fx:id="taskPriorityFilterCombo" prefWidth="120.0" />
+                            <Button fx:id="tasksResetBtn" onAction="#handleClearTaskFilters" styleClass="btn-secondary" text="Reset" />
+                        </HBox>
+
+                        <HBox spacing="16.0" VBox.vgrow="ALWAYS">
+                            <VBox spacing="10.0" styleClass="card" HBox.hgrow="ALWAYS">
+                                <Label fx:id="assignedQueueTitleLabel" styleClass="section-title, section-heading" text="Assigned Queue" />
+                                <TableView fx:id="assignedTasksTable" VBox.vgrow="ALWAYS">
+                                    <columns>
+                                        <TableColumn fx:id="taskIdCol" prefWidth="42.0" text="ID" />
+                                        <TableColumn fx:id="taskEquipCol" prefWidth="135.0" text="Equipment" />
+                                        <TableColumn fx:id="taskProblemCol" prefWidth="175.0" text="Problem" />
+                                        <TableColumn fx:id="taskPriorityCol" prefWidth="85.0" text="Priority" />
+                                        <TableColumn fx:id="taskDateCol" prefWidth="85.0" text="Requested" />
+                                        <TableColumn fx:id="taskDueCol" prefWidth="85.0" text="Due" />
+                                        <TableColumn fx:id="taskStatusCol" prefWidth="105.0" text="Status" />
+                                        <TableColumn fx:id="taskActionsCol" prefWidth="92.0" text="Actions" />
+                                    </columns>
+                                </TableView>
+                            </VBox>
+
+                            <VBox prefWidth="360.0" minWidth="330.0" spacing="10.0" styleClass="card">
+                                <Label fx:id="workLogTitleLabel" styleClass="section-title, section-heading" text="Diagnosis &amp; Repair Work Log" />
+
+                                <ScrollPane fitToWidth="true" styleClass="transparent-scroll" VBox.vgrow="ALWAYS">
+                                    <VBox spacing="8.0">
+                                        <VBox spacing="2.0">
+                                            <Label styleClass="form-label" text="Selected Task" />
+                                            <Label fx:id="selectedTaskEquipLabel" styleClass="page-subtitle" wrapText="true"
+                                                   text="Select a task from the table" />
+                                        </VBox>
+
+                                        <VBox spacing="2.0">
+                                            <Label styleClass="form-label" text="Reported Problem" />
+                                            <Label fx:id="selectedTaskProblemLabel" styleClass="page-subtitle" wrapText="true" text="-" />
+                                        </VBox>
+
+                                        <HBox spacing="8.0">
+                                            <Button fx:id="startWorkBtn" maxWidth="Infinity" onAction="#handleStartSelectedWork"
+                                                    styleClass="btn-secondary" text="Start Work" HBox.hgrow="ALWAYS" />
+                                            <Button fx:id="markCompletedBtn" maxWidth="Infinity" onAction="#handleMarkTaskCompleted"
+                                                    styleClass="btn-success" text="Mark Completed" HBox.hgrow="ALWAYS" />
+                                        </HBox>
+
+                                        <VBox spacing="3.0">
+                                            <Label styleClass="form-label" text="Task Status *" />
+                                            <ComboBox fx:id="taskUpdateStatusCombo" maxWidth="Infinity" />
+                                        </VBox>
+
+                                        <VBox spacing="3.0">
+                                            <Label styleClass="form-label" text="Inspection Findings" />
+                                            <TextField fx:id="findingsField" promptText="Observations during inspection" />
+                                        </VBox>
+
+                                        <VBox spacing="3.0">
+                                            <Label styleClass="form-label" text="Fault Diagnosis" />
+                                            <TextField fx:id="diagnosisField" promptText="Root cause identified" />
+                                        </VBox>
+
+                                        <VBox spacing="3.0">
+                                            <Label styleClass="form-label" text="Work Performed / Action Taken *" />
+                                            <TextArea fx:id="repairNotesArea" prefRowCount="3" wrapText="true"
+                                                      promptText="Describe repair steps performed..." />
+                                        </VBox>
+
+                                        <HBox spacing="8.0">
+                                            <VBox spacing="3.0" HBox.hgrow="ALWAYS">
+                                                <Label styleClass="form-label" text="Parts Used" />
+                                                <TextField fx:id="partsUsedField" promptText="e.g., Fuse 5A, Cable" />
+                                            </VBox>
+                                            <VBox spacing="3.0" prefWidth="95.0">
+                                                <Label styleClass="form-label" text="Cost" />
+                                                <TextField fx:id="repairCostField" promptText="0.00" />
+                                            </VBox>
+                                        </HBox>
+
+                                        <VBox spacing="3.0">
+                                            <Label styleClass="form-label" text="Update Note for Requester" />
+                                            <TextField fx:id="requesterNoteField" promptText="Brief status/resolution note" />
+                                        </VBox>
+                                    </VBox>
+                                </ScrollPane>
+
+                                <Button fx:id="saveProgressBtn" maxWidth="Infinity" onAction="#handleSaveTaskProgress"
+                                        styleClass="btn-primary" text="Save Status &amp; Work Log" />
+                            </VBox>
+                        </HBox>
+                    </VBox>
+
+                    <!-- 3. Read-Only Equipment Details Pane -->
+                    <VBox fx:id="equipmentPane" managed="false" spacing="14.0" visible="false">
+                        <HBox alignment="CENTER_LEFT" spacing="10.0">
+                            <VBox spacing="2.0">
+                                <Label styleClass="page-title" text="Equipment Details (Read-Only)" />
+                                <Label styleClass="page-subtitle"
+                                       text="Inspect technical specifications, maintenance dates, and recent repairs" />
+                            </VBox>
+                            <Region HBox.hgrow="ALWAYS" />
+                            <TextField fx:id="equipmentSearchField" prefWidth="210.0" promptText="Search name, serial, location..." />
+                            <ComboBox fx:id="equipmentCategoryFilterCombo" prefWidth="150.0" />
+                            <Button fx:id="eqSearchBtn" onAction="#handleEquipmentSearch" styleClass="btn-primary" text="Search" />
+                            <Button fx:id="eqResetBtn" onAction="#handleClearEquipmentSearch" styleClass="btn-secondary" text="Reset" />
+                        </HBox>
+
+                        <HBox spacing="16.0" VBox.vgrow="ALWAYS">
+                            <VBox spacing="10.0" styleClass="card" HBox.hgrow="ALWAYS">
+                                <Label fx:id="eqDirectoryTitleLabel" styleClass="section-title, section-heading" text="Equipment Directory" />
+                                <TableView fx:id="equipmentTable" VBox.vgrow="ALWAYS">
+                                    <columns>
+                                        <TableColumn fx:id="eqIdCol" prefWidth="45.0" text="ID" />
+                                        <TableColumn fx:id="eqNameCol" prefWidth="150.0" text="Name" />
+                                        <TableColumn fx:id="eqCategoryCol" prefWidth="115.0" text="Category" />
+                                        <TableColumn fx:id="eqSerialCol" prefWidth="115.0" text="Serial No." />
+                                        <TableColumn fx:id="eqLocationCol" prefWidth="120.0" text="Location" />
+                                        <TableColumn fx:id="eqConditionCol" prefWidth="90.0" text="Condition" />
+                                        <TableColumn fx:id="eqStatusCol" prefWidth="120.0" text="Status" />
+                                    </columns>
+                                </TableView>
+                            </VBox>
+
+                            <VBox prefWidth="310.0" minWidth="280.0" spacing="10.0" styleClass="card">
+                                <Label fx:id="eqSpecsTitleLabel" styleClass="section-title, section-heading" text="Selected Asset Specifications" />
+                                <Label fx:id="eqDetailLabel" wrapText="true" styleClass="page-subtitle"
+                                       text="Select an equipment row to inspect its full details and recent repairs." />
+                            </VBox>
+                        </HBox>
+                    </VBox>
+
+                    <!-- 4. Preventive Maintenance Pane -->
+                    <VBox fx:id="preventivePane" managed="false" spacing="14.0" visible="false">
+                        <HBox alignment="CENTER_LEFT" spacing="12.0">
+                            <VBox spacing="2.0">
+                                <Label styleClass="page-title" text="Assigned Preventive Maintenance" />
+                                <Label styleClass="page-subtitle"
+                                       text="Inspect scheduled preventive servicing assigned to your profile and record completion" />
+                            </VBox>
+                            <Region HBox.hgrow="ALWAYS" />
+                            <Button fx:id="pmRefreshBtn" onAction="#refreshAll" styleClass="btn-secondary" text="Refresh" />
+                        </HBox>
+
+                        <HBox spacing="16.0" VBox.vgrow="ALWAYS">
+                            <VBox spacing="10.0" styleClass="card" HBox.hgrow="ALWAYS">
+                                <TableView fx:id="pmTable" VBox.vgrow="ALWAYS">
+                                    <columns>
+                                        <TableColumn fx:id="pmIdCol" prefWidth="45.0" text="ID" />
+                                        <TableColumn fx:id="pmEquipCol" prefWidth="155.0" text="Equipment" />
+                                        <TableColumn fx:id="pmLocationCol" prefWidth="125.0" text="Location" />
+                                        <TableColumn fx:id="pmSchedCol" prefWidth="100.0" text="Scheduled" />
+                                        <TableColumn fx:id="pmSummaryCol" prefWidth="200.0" text="Summary" />
+                                        <TableColumn fx:id="pmStatusCol" prefWidth="100.0" text="Status" />
+                                    </columns>
+                                </TableView>
+                            </VBox>
+
+                            <VBox prefWidth="320.0" minWidth="290.0" spacing="10.0" styleClass="card">
+                                <Label fx:id="pmCompleteTitleLabel" styleClass="section-title, section-heading" text="Complete Scheduled Service" />
+                                <VBox spacing="3.0">
+                                    <Label styleClass="form-label" text="Service Summary *" />
+                                    <TextField fx:id="pmSummaryField" promptText="Select a task or describe service" />
+                                </VBox>
+                                <VBox spacing="3.0">
+                                    <Label styleClass="form-label" text="Completion Notes" />
+                                    <TextArea fx:id="pmNotesArea" prefRowCount="4" wrapText="true"
+                                              promptText="Calibration values, checks performed..." />
+                                </VBox>
+                                <VBox spacing="3.0">
+                                    <Label styleClass="form-label" text="Service Cost (Optional)" />
+                                    <TextField fx:id="pmCostField" promptText="0.00" />
+                                </VBox>
+                                <Region VBox.vgrow="ALWAYS" />
+                                <Button fx:id="completePmBtn" maxWidth="Infinity" onAction="#handleCompletePreventiveTask"
+                                        styleClass="btn-success" text="Mark Preventive Completed" />
+                            </VBox>
+                        </HBox>
+                    </VBox>
+
+                    <!-- 5. Repair History Pane -->
+                    <VBox fx:id="historyPane" managed="false" spacing="14.0" visible="false">
+                        <HBox alignment="CENTER_LEFT" spacing="12.0">
+                            <VBox spacing="2.0">
+                                <Label styleClass="page-title" text="My Completed Repair History" />
+                                <Label styleClass="page-subtitle"
+                                       text="Maintenance and repair logs recorded under your technician profile" />
+                            </VBox>
+                            <Region HBox.hgrow="ALWAYS" />
+                            <Button fx:id="historyRefreshBtn" onAction="#refreshAll" styleClass="btn-secondary" text="Refresh" />
+                        </HBox>
+
+                        <VBox spacing="10.0" styleClass="card" VBox.vgrow="ALWAYS">
+                            <TableView fx:id="historyTable" VBox.vgrow="ALWAYS">
+                                <columns>
+                                    <TableColumn fx:id="histIdCol" prefWidth="45.0" text="ID" />
+                                    <TableColumn fx:id="histReqIdCol" prefWidth="65.0" text="Req #" />
+                                    <TableColumn fx:id="histEquipCol" prefWidth="160.0" text="Equipment" />
+                                    <TableColumn fx:id="histActionCol" prefWidth="260.0" text="Action Taken" />
+                                    <TableColumn fx:id="histPartsCol" prefWidth="130.0" text="Parts Used" />
+                                    <TableColumn fx:id="histDateCol" prefWidth="105.0" text="Completed" />
+                                    <TableColumn fx:id="histCostCol" prefWidth="80.0" text="Cost" />
+                                </columns>
+                            </TableView>
+                        </VBox>
+                    </VBox>
+
+                    <!-- 6. Profile Settings Pane -->
+                    <VBox fx:id="profilePane" managed="false" visible="false">
+                        <StackPane fx:id="profileHost" VBox.vgrow="ALWAYS" />
+                    </VBox>
+                </StackPane>
+            </VBox>
+        </StackPane>
+        </VBox>
+    </center>
+</BorderPane>
