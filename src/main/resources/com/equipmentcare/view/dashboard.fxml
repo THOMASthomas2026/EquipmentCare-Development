@@ -1,0 +1,226 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.chart.BarChart?>
+<?import javafx.scene.chart.CategoryAxis?>
+<?import javafx.scene.chart.NumberAxis?>
+<?import javafx.scene.chart.PieChart?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<BorderPane xmlns="http://javafx.com/javafx/25"
+            xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.equipmentcare.controller.DashboardController">
+
+    <left>
+        <VBox prefWidth="230.0" spacing="5.0" styleClass="sidebar">
+            <HBox alignment="CENTER_LEFT" spacing="10.0">
+                <StackPane fx:id="sidebarLogoContainer" prefHeight="38.0" prefWidth="38.0" />
+                <VBox spacing="1.0">
+                    <Label styleClass="brand-title" text="EquipmentCare" />
+                    <Label fx:id="brandSubtitleLabel" styleClass="brand-subtitle" text="BLACK TITANIUM" />
+                </VBox>
+            </HBox>
+
+            <Region prefHeight="6.0" />
+            <Region styleClass="sidebar-divider" />
+
+            <Label styleClass="sidebar-section-label" text="COMMAND" />
+            <Button fx:id="navDashboardBtn" maxWidth="Infinity" onAction="#showDashboard"
+                    styleClass="nav-button, nav-button-active" text="Command Center" />
+            <Button fx:id="navEquipmentBtn" maxWidth="Infinity" onAction="#showEquipment"
+                    styleClass="nav-button" text="Asset Inventory" />
+            <Button fx:id="navMaintenanceBtn" maxWidth="Infinity" onAction="#showMaintenance"
+                    styleClass="nav-button" text="Maintenance Queue" />
+            <Button fx:id="navPreventiveBtn" maxWidth="Infinity" onAction="#showPreventive"
+                    styleClass="nav-button" text="Reliability &amp; PM" />
+
+            <Label styleClass="sidebar-section-label" text="OPERATIONS" />
+            <Button fx:id="navTechniciansBtn" maxWidth="Infinity" onAction="#showTechnicians"
+                    styleClass="nav-button" text="Technicians" />
+            <Button fx:id="navUsersBtn" maxWidth="Infinity" onAction="#showUsers"
+                    styleClass="nav-button" text="User Directory" />
+            <Button fx:id="navReportsBtn" maxWidth="Infinity" onAction="#showReports"
+                    styleClass="nav-button" text="Reports &amp; Export" />
+
+            <Label styleClass="sidebar-section-label" text="SYSTEM" />
+            <Button fx:id="navSettingsBtn" maxWidth="Infinity" onAction="#showSettings"
+                    styleClass="nav-button" text="Settings" />
+            <Button fx:id="navProfileBtn" maxWidth="Infinity" onAction="#showProfile"
+                    styleClass="nav-button" text="My Profile" />
+
+            <Region VBox.vgrow="ALWAYS" />
+            <Region styleClass="sidebar-divider" />
+            <HBox alignment="CENTER_LEFT" spacing="9.0" styleClass="sidebar-profile-card">
+                <StackPane fx:id="sidebarAvatarContainer" prefHeight="34.0" prefWidth="34.0" />
+                <VBox spacing="1.0" HBox.hgrow="ALWAYS">
+                    <Label fx:id="signedInUserLabel" styleClass="sidebar-user" text="admin" wrapText="true" />
+                    <Label fx:id="dbPathLabel" styleClass="sidebar-footer" wrapText="true" text="Database ready" />
+                </VBox>
+            </HBox>
+            <Button fx:id="logoutBtn" maxWidth="Infinity" onAction="#handleLogout"
+                    styleClass="logout-button" text="Sign Out" />
+        </VBox>
+    </left>
+
+    <center>
+        <VBox>
+            <!-- Top Navigation Bar -->
+            <HBox alignment="CENTER_LEFT" spacing="12.0" styleClass="top-bar">
+                <Label styleClass="breadcrumb-muted" text="EquipmentCare  /" />
+                <Label fx:id="breadcrumbLabel" styleClass="breadcrumb-active" text="Operations Command Center" />
+                <Region HBox.hgrow="ALWAYS" />
+                <Label fx:id="topDateLabel" styleClass="stat-hint" text="2026-11-28" />
+                <HBox alignment="CENTER_LEFT" onMouseClicked="#showProfile" spacing="8.0" styleClass="top-pill">
+                    <StackPane fx:id="headerAvatarContainer" prefHeight="30.0" prefWidth="30.0" />
+                    <Label fx:id="topUserNameLabel" styleClass="sidebar-user" text="Administrator" />
+                    <Label fx:id="topRoleBadgeLabel" styleClass="status-pill, pill-cyan" text="ADMIN" />
+                </HBox>
+            </HBox>
+
+            <StackPane styleClass="content-area" VBox.vgrow="ALWAYS">
+                <!-- Subtle Background 3D Scientific Satellite on Command Center -->
+                <StackPane fx:id="orbitalBackdropLayer" alignment="TOP_RIGHT" mouseTransparent="true" opacity="0.34" />
+
+                <StackPane fx:id="contentArea">
+                <VBox fx:id="dashboardOverview" spacing="16.0">
+                    <HBox alignment="CENTER_LEFT" spacing="12.0">
+                        <VBox spacing="2.0">
+                            <Label styleClass="page-title" text="Operations Command Center" />
+                            <Label styleClass="page-subtitle"
+                                   text="Real-time telemetry across institutional assets, fault queues, preventive schedules, and engineering staff" />
+                        </VBox>
+                        <Region HBox.hgrow="ALWAYS" />
+                        <Button fx:id="manageAssetsBtn" onAction="#showEquipment" styleClass="btn-primary" text="Manage Assets" />
+                        <Button fx:id="openQueueBtn" onAction="#showMaintenance" styleClass="btn-secondary" text="Open Queue" />
+                        <Button fx:id="refreshBtn" onAction="#refreshDashboard" styleClass="btn-outline" text="Refresh" />
+                    </HBox>
+
+                    <ScrollPane fitToWidth="true" styleClass="transparent-scroll" VBox.vgrow="ALWAYS">
+                        <VBox spacing="14.0">
+                            <!-- Primary KPI Row -->
+                            <HBox spacing="12.0">
+                                <VBox spacing="5.0" styleClass="stat-card, stat-card-blue" HBox.hgrow="ALWAYS">
+                                    <Label fx:id="kpiTotalEqLabel" styleClass="stat-label, kpi-title" text="TOTAL EQUIPMENT" />
+                                    <Label fx:id="totalEquipmentLabel" styleClass="stat-value" text="0" />
+                                    <Label fx:id="operationalEquipmentLabel" styleClass="stat-hint" text="0 Operational" wrapText="true" />
+                                </VBox>
+
+                                <VBox spacing="5.0" styleClass="stat-card, stat-card-amber" HBox.hgrow="ALWAYS">
+                                    <Label fx:id="kpiPendingLabel" styleClass="stat-label, kpi-title" text="PENDING REQUESTS" />
+                                    <Label fx:id="pendingRequestsLabel" styleClass="stat-value" text="0" />
+                                    <Label styleClass="stat-hint" text="Awaiting technician assignment" />
+                                </VBox>
+
+                                <VBox spacing="5.0" styleClass="stat-card, stat-card-teal" HBox.hgrow="ALWAYS">
+                                    <Label fx:id="kpiActiveLabel" styleClass="stat-label, kpi-title" text="ACTIVE REPAIRS" />
+                                    <Label fx:id="activeRequestsLabel" styleClass="stat-value" text="0" />
+                                    <Label fx:id="resolvedRequestsLabel" styleClass="stat-hint" text="0 Resolved total" wrapText="true" />
+                                </VBox>
+
+                                <VBox spacing="5.0" styleClass="stat-card, stat-card-green" HBox.hgrow="ALWAYS">
+                                    <Label fx:id="kpiTechsLabel" styleClass="stat-label, kpi-title" text="AVAILABLE TECHNICIANS" />
+                                    <Label fx:id="availableTechniciansLabel" styleClass="stat-value" text="0" />
+                                    <Label fx:id="totalTechniciansLabel" styleClass="stat-hint" text="0 Registered total" />
+                                </VBox>
+                            </HBox>
+
+                            <!-- Secondary Operational Alerts Row -->
+                            <HBox spacing="12.0">
+                                <VBox spacing="4.0" styleClass="mini-stat-card" HBox.hgrow="ALWAYS">
+                                    <Label fx:id="kpiUnderMaintLabel" styleClass="stat-label, kpi-title" text="UNDER MAINTENANCE" />
+                                    <Label fx:id="underMaintenanceEqLabel" styleClass="mini-stat-value" text="0" />
+                                </VBox>
+                                <VBox spacing="4.0" styleClass="mini-stat-card, mini-stat-warn" HBox.hgrow="ALWAYS">
+                                    <Label fx:id="kpiOverdueReqLabel" styleClass="stat-label, kpi-title" text="OVERDUE REQUESTS" />
+                                    <Label fx:id="overdueRequestsLabel" styleClass="mini-stat-value" text="0" />
+                                </VBox>
+                                <VBox spacing="4.0" styleClass="mini-stat-card" HBox.hgrow="ALWAYS">
+                                    <Label fx:id="kpiUpcomingPmLabel" styleClass="stat-label, kpi-title" text="UPCOMING PM (14D)" />
+                                    <Label fx:id="upcomingPmLabel" styleClass="mini-stat-value" text="0" />
+                                </VBox>
+                                <VBox spacing="4.0" styleClass="mini-stat-card, mini-stat-warn" HBox.hgrow="ALWAYS">
+                                    <Label fx:id="kpiOverduePmLabel" styleClass="stat-label, kpi-title" text="OVERDUE PREVENTIVE" />
+                                    <Label fx:id="overduePmLabel" styleClass="mini-stat-value" text="0" />
+                                </VBox>
+                            </HBox>
+
+                            <!-- Live Analytics Charts -->
+                            <HBox spacing="14.0">
+                                <VBox spacing="8.0" styleClass="card" HBox.hgrow="ALWAYS" prefHeight="240.0">
+                                    <Label fx:id="eqChartTitleLabel" styleClass="section-title, section-heading" text="Equipment Status Distribution" />
+                                    <PieChart fx:id="equipmentStatusChart" VBox.vgrow="ALWAYS" />
+                                </VBox>
+                                <VBox spacing="8.0" styleClass="card" HBox.hgrow="ALWAYS" prefHeight="240.0">
+                                    <Label fx:id="reqChartTitleLabel" styleClass="section-title, section-heading" text="Maintenance Requests by Status" />
+                                    <BarChart fx:id="requestStatusChart" VBox.vgrow="ALWAYS" animated="false">
+                                        <xAxis>
+                                            <CategoryAxis label="Status" />
+                                        </xAxis>
+                                        <yAxis>
+                                            <NumberAxis label="Requests" minorTickCount="0" tickUnit="1.0" />
+                                        </yAxis>
+                                    </BarChart>
+                                </VBox>
+                            </HBox>
+
+                            <HBox spacing="14.0">
+                                <VBox spacing="8.0" styleClass="card" HBox.hgrow="ALWAYS" prefHeight="230.0">
+                                    <Label fx:id="eqCondChartTitleLabel" styleClass="section-title, section-heading" text="Equipment Condition Profile" />
+                                    <BarChart fx:id="equipmentConditionChart" VBox.vgrow="ALWAYS" animated="false">
+                                        <xAxis>
+                                            <CategoryAxis label="Condition" />
+                                        </xAxis>
+                                        <yAxis>
+                                            <NumberAxis label="Assets" minorTickCount="0" tickUnit="1.0" />
+                                        </yAxis>
+                                    </BarChart>
+                                </VBox>
+                                <VBox spacing="8.0" styleClass="card" HBox.hgrow="ALWAYS" prefHeight="230.0">
+                                    <Label fx:id="techWorkloadChartTitleLabel" styleClass="section-title, section-heading" text="Technician Active Workload" />
+                                    <BarChart fx:id="technicianWorkloadChart" VBox.vgrow="ALWAYS" animated="false">
+                                        <xAxis>
+                                            <CategoryAxis label="Technician" />
+                                        </xAxis>
+                                        <yAxis>
+                                            <NumberAxis label="Active Tasks" minorTickCount="0" tickUnit="1.0" />
+                                        </yAxis>
+                                    </BarChart>
+                                </VBox>
+                            </HBox>
+
+                            <!-- Recent Activity Table -->
+                            <VBox spacing="10.0" styleClass="card" prefHeight="270.0">
+                                <HBox alignment="CENTER_LEFT">
+                                    <Label fx:id="recentActivityTitleLabel" styleClass="section-title, section-heading" text="Recent Maintenance Activity" />
+                                    <Region HBox.hgrow="ALWAYS" />
+                                    <Button fx:id="reliabilityBtn" onAction="#showPreventive" styleClass="btn-outline" text="Reliability Center" />
+                                </HBox>
+                                <TableView fx:id="recentRequestsTable" VBox.vgrow="ALWAYS">
+                                    <columns>
+                                        <TableColumn fx:id="reqIdCol" prefWidth="55.0" text="ID" />
+                                        <TableColumn fx:id="reqEquipmentCol" prefWidth="165.0" text="Equipment" />
+                                        <TableColumn fx:id="reqProblemCol" prefWidth="235.0" text="Problem Description" />
+                                        <TableColumn fx:id="reqPriorityCol" prefWidth="95.0" text="Priority" />
+                                        <TableColumn fx:id="reqDateCol" prefWidth="100.0" text="Date" />
+                                        <TableColumn fx:id="reqTechnicianCol" prefWidth="135.0" text="Technician" />
+                                        <TableColumn fx:id="reqStatusCol" prefWidth="115.0" text="Status" />
+                                        <TableColumn fx:id="reqActionsCol" prefWidth="64.0" text="Inspect" />
+                                    </columns>
+                                </TableView>
+                            </VBox>
+                        </VBox>
+                    </ScrollPane>
+                </VBox>
+                </StackPane>
+            </StackPane>
+        </VBox>
+    </center>
+</BorderPane>
