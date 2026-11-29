@@ -1,0 +1,8 @@
+target/
+*.db
+*.sqlite
+*.sqlite3
+*.class
+oauth.properties
+.idea/
+.vscode/
