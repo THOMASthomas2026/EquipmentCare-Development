@@ -343,7 +343,7 @@ public class LoginController {
         }
     }
 
-    private void setPasswordVisible(boolean visible) {
+   private void setPasswordVisible(boolean visible) {
         visiblePasswordField.setVisible(visible);
         visiblePasswordField.setManaged(visible);
         passwordField.setVisible(!visible);
@@ -352,7 +352,7 @@ public class LoginController {
     }
 
     private void showError(String message) {
-       
+        errorLabel.setText(message);
         errorLabel.setVisible(true);
         errorLabel.setManaged(true);
     }
@@ -360,11 +360,12 @@ public class LoginController {
     private void clearError() {
         errorLabel.setText("");
         errorLabel.setVisible(false);
-        
+        errorLabel.setManaged(false);
     }
 
     private void clearMessages() {
-        
+        clearError();
+        UiHelper.clearBanner(infoBanner);
         handleDismissOauthNotice();
     }
 }
