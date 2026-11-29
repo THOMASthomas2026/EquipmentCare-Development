@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.DatePicker?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextArea?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox spacing="14.0" xmlns="http://javafx.com/javafx/25"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="com.equipmentcare.controller.EquipmentController">
+
+    <HBox alignment="CENTER_LEFT" spacing="10.0">
+        <VBox spacing="2.0">
+            <Label styleClass="page-title" text="Equipment Management" />
+            <Label styleClass="page-subtitle" text="Register, search, filter, and track institutional equipment lifecycle" />
+        </VBox>
+        <Region HBox.hgrow="ALWAYS" />
+        <Button fx:id="viewHistoryBtn" onAction="#handleViewDetails" styleClass="btn-secondary" text="View History" />
+    </HBox>
+
+    <Label fx:id="feedbackBanner" managed="false" visible="false" wrapText="true" maxWidth="Infinity" />
+
+    <!-- Search & Multi-Filter Bar -->
+    <HBox alignment="CENTER_LEFT" spacing="8.0" styleClass="filter-bar">
+        <TextField fx:id="searchField" prefWidth="220.0" promptText="Search ID, name, serial, location, model..." HBox.hgrow="ALWAYS" />
+        <ComboBox fx:id="categoryFilterCombo" prefWidth="145.0" />
+        <ComboBox fx:id="statusFilterCombo" prefWidth="140.0" />
+        <ComboBox fx:id="conditionFilterCombo" prefWidth="115.0" />
+        <Button fx:id="searchBtn" onAction="#handleSearch" styleClass="btn-primary" text="Search" />
+        <Button fx:id="resetBtn" onAction="#handleClearSearch" styleClass="btn-secondary" text="Reset" />
+    </HBox>
+
+    <HBox spacing="16.0" VBox.vgrow="ALWAYS">
+        <VBox spacing="10.0" styleClass="card" HBox.hgrow="ALWAYS">
+            <Label fx:id="inventoryTitleLabel" styleClass="section-title, section-heading" text="Equipment Inventory" />
+            <TableView fx:id="equipmentTable" VBox.vgrow="ALWAYS">
+                <columns>
+                    <TableColumn fx:id="idCol" prefWidth="42.0" text="ID" />
+                    <TableColumn fx:id="nameCol" prefWidth="135.0" text="Name" />
+                    <TableColumn fx:id="categoryCol" prefWidth="105.0" text="Category" />
+                    <TableColumn fx:id="serialCol" prefWidth="105.0" text="Serial No." />
+                    <TableColumn fx:id="locationCol" prefWidth="110.0" text="Location" />
+                    <TableColumn fx:id="conditionCol" prefWidth="90.0" text="Condition" />
+                    <TableColumn fx:id="statusCol" prefWidth="120.0" text="Status" />
+                    <TableColumn fx:id="nextPmCol" prefWidth="90.0" text="Next PM" />
+                    <TableColumn fx:id="actionsCol" prefWidth="76.0" text="Actions" />
+                </columns>
+            </TableView>
+        </VBox>
+
+        <VBox prefWidth="360.0" minWidth="330.0" spacing="10.0" styleClass="card">
+            <Label fx:id="detailsTitleLabel" styleClass="section-title, section-heading" text="Equipment Details" />
+
+            <ScrollPane fitToWidth="true" styleClass="transparent-scroll" VBox.vgrow="ALWAYS">
+                <VBox spacing="9.0">
+                    <Label styleClass="form-section-title" text="EQUIPMENT INFORMATION" />
+                    <VBox spacing="3.0">
+                        <Label styleClass="form-label" text="Equipment Name *" />
+                        <TextField fx:id="nameField" promptText="e.g., Dell OptiPlex 7090" />
+                    </VBox>
+
+                    <HBox spacing="8.0">
+                        <VBox spacing="3.0" HBox.hgrow="ALWAYS">
+                            <Label styleClass="form-label" text="Category *" />
+                            <ComboBox fx:id="categoryCombo" editable="true" maxWidth="Infinity" promptText="Category" />
+                        </VBox>
+                        <VBox spacing="3.0" HBox.hgrow="ALWAYS">
+                            <Label styleClass="form-label" text="Serial Number *" />
+                            <TextField fx:id="serialNumberField" promptText="SN-2026-0041" />
+                        </VBox>
+                    </HBox>
+
+                    <HBox spacing="8.0">
+                        <VBox spacing="3.0" HBox.hgrow="ALWAYS">
+                            <Label styleClass="form-label" text="Manufacturer" />
+                            <TextField fx:id="manufacturerField" promptText="Dell / Tektronix" />
+                        </VBox>
+                        <VBox spacing="3.0" HBox.hgrow="ALWAYS">
+                            <Label styleClass="form-label" text="Model" />
+                            <TextField fx:id="modelField" promptText="OptiPlex 7090" />
+                        </VBox>
+                    </HBox>
+
+                    <Label styleClass="form-section-title" text="LOCATION &amp; STATUS" />
+                    <HBox spacing="8.0">
+                        <VBox spacing="3.0" HBox.hgrow="ALWAYS">
+                            <Label styleClass="form-label" text="Location *" />
+                            <TextField fx:id="locationField" promptText="Lab 204, Science Block" />
+                        </VBox>
+                        <VBox spacing="3.0" HBox.hgrow="ALWAYS">
+                            <Label styleClass="form-label" text="Department" />
+                            <TextField fx:id="departmentField" promptText="Computer Science" />
+                        </VBox>
+                    </HBox>
+
+                    <HBox spacing="8.0">
+                        <VBox spacing="3.0" HBox.hgrow="ALWAYS">
+                            <Label styleClass="form-label" text="Condition *" />
+                            <ComboBox fx:id="conditionCombo" maxWidth="Infinity" />
+                        </VBox>
+                        <VBox spacing="3.0" HBox.hgrow="ALWAYS">
+                            <Label styleClass="form-label" text="Status *" />
+                            <ComboBox fx:id="statusCombo" maxWidth="Infinity" />
+                        </VBox>
+                    </HBox>
+
+                    <Label styleClass="form-section-title" text="MAINTENANCE &amp; LIFECYCLE" />
+                    <HBox spacing="8.0">
+                        <VBox spacing="3.0" HBox.hgrow="ALWAYS">
+                            <Label styleClass="form-label" text="Purchase Date" />
+                            <DatePicker fx:id="purchaseDatePicker" maxWidth="Infinity" promptText="Optional" />
+                        </VBox>
+                        <VBox spacing="3.0" HBox.hgrow="ALWAYS">
+                            <Label styleClass="form-label" text="Warranty Expiry" />
+                            <DatePicker fx:id="warrantyExpiryPicker" maxWidth="Infinity" promptText="Optional" />
+                        </VBox>
+                    </HBox>
+
+                    <HBox spacing="8.0">
+                        <VBox spacing="3.0" HBox.hgrow="ALWAYS">
+                            <Label styleClass="form-label" text="PM Interval (Days)" />
+                            <TextField fx:id="pmIntervalField" promptText="e.g., 90" />
+                        </VBox>
+                        <VBox spacing="3.0" HBox.hgrow="ALWAYS">
+                            <Label styleClass="form-label" text="Last PM Date" />
+                            <DatePicker fx:id="lastPmDatePicker" maxWidth="Infinity" />
+                        </VBox>
+                    </HBox>
+
+                    <VBox spacing="3.0">
+                        <Label styleClass="form-label" text="Next Preventive Maintenance Date" />
+                        <DatePicker fx:id="nextPmDatePicker" maxWidth="Infinity" promptText="Auto-calculated if interval set" />
+                    </VBox>
+
+                    <Label styleClass="form-section-title" text="ADDITIONAL DETAILS" />
+                    <VBox spacing="3.0">
+                        <Label styleClass="form-label" text="Description / Notes" />
+                        <TextArea fx:id="descriptionArea" prefRowCount="2" wrapText="true" promptText="Specifications or notes..." />
+                    </VBox>
+                </VBox>
+            </ScrollPane>
+
+            <HBox spacing="8.0">
+                <Button fx:id="addBtn" maxWidth="Infinity" onAction="#handleAdd" styleClass="btn-success" text="Add New" HBox.hgrow="ALWAYS" />
+                <Button fx:id="updateBtn" maxWidth="Infinity" onAction="#handleUpdate" styleClass="btn-primary" text="Update" HBox.hgrow="ALWAYS" />
+            </HBox>
+            <HBox spacing="8.0">
+                <Button fx:id="deleteBtn" maxWidth="Infinity" onAction="#handleDelete" styleClass="btn-danger" text="Delete" HBox.hgrow="ALWAYS" />
+                <Button fx:id="clearBtn" maxWidth="Infinity" onAction="#handleClear" styleClass="btn-secondary" text="Clear Form" HBox.hgrow="ALWAYS" />
+            </HBox>
+        </VBox>
+    </HBox>
+</VBox>
