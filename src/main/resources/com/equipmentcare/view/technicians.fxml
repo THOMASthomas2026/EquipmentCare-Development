@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.CheckBox?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox spacing="14.0" xmlns="http://javafx.com/javafx/25"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="com.equipmentcare.controller.TechnicianController">
+
+    <HBox alignment="CENTER_LEFT" spacing="10.0">
+        <VBox spacing="2.0">
+            <Label styleClass="page-title" text="Technician Management" />
+            <Label styleClass="page-subtitle" text="Manage technician profiles, availability, active status, and assignment workload" />
+        </VBox>
+        <Region HBox.hgrow="ALWAYS" />
+        <Button fx:id="viewTasksBtn" onAction="#handleViewAssignedTasks" styleClass="btn-secondary" text="View Assigned Tasks" />
+        <Button fx:id="refreshBtn" onAction="#handleRefresh" styleClass="btn-secondary" text="Refresh" />
+    </HBox>
+
+    <Label fx:id="feedbackBanner" managed="false" visible="false" wrapText="true" maxWidth="Infinity" />
+
+    <HBox alignment="CENTER_LEFT" spacing="8.0" styleClass="filter-bar">
+        <TextField fx:id="searchField" prefWidth="230.0" promptText="Search name, specialization, phone, email..." HBox.hgrow="ALWAYS" />
+        <ComboBox fx:id="availabilityFilterCombo" prefWidth="145.0" />
+        <Button fx:id="resetBtn" onAction="#handleClearSearch" styleClass="btn-secondary" text="Reset" />
+    </HBox>
+
+    <HBox spacing="16.0" VBox.vgrow="ALWAYS">
+        <VBox spacing="10.0" styleClass="card" HBox.hgrow="ALWAYS">
+            <Label fx:id="techListTitleLabel" styleClass="section-title, section-heading" text="Registered Technicians &amp; Workload" />
+            <TableView fx:id="techniciansTable" VBox.vgrow="ALWAYS">
+                <columns>
+                    <TableColumn fx:id="avatarCol" prefWidth="42.0" text="" />
+                    <TableColumn fx:id="idCol" prefWidth="40.0" text="ID" />
+                    <TableColumn fx:id="nameCol" prefWidth="140.0" text="Full Name" />
+                    <TableColumn fx:id="specializationCol" prefWidth="135.0" text="Specialization" />
+                    <TableColumn fx:id="phoneCol" prefWidth="110.0" text="Phone" />
+                    <TableColumn fx:id="availabilityCol" prefWidth="95.0" text="Availability" />
+                    <TableColumn fx:id="activeTasksCol" prefWidth="68.0" text="Active" />
+                    <TableColumn fx:id="workloadCol" prefWidth="90.0" text="Workload" />
+                    <TableColumn fx:id="accountStatusCol" prefWidth="88.0" text="Status" />
+                    <TableColumn fx:id="actionsCol" prefWidth="72.0" text="Actions" />
+                </columns>
+            </TableView>
+        </VBox>
+
+        <VBox prefWidth="340.0" minWidth="315.0" spacing="11.0" styleClass="card">
+            <Label fx:id="techDetailsTitleLabel" styleClass="section-title, section-heading" text="Technician Details" />
+
+            <VBox spacing="3.0">
+                <Label styleClass="form-label" text="Full Name *" />
+                <TextField fx:id="fullNameField" promptText="e.g., Alex Mwangi" />
+            </VBox>
+
+            <VBox spacing="3.0">
+                <Label styleClass="form-label" text="Specialization *" />
+                <TextField fx:id="specializationField" promptText="e.g., Electrical, IT Hardware, HVAC" />
+            </VBox>
+
+            <VBox spacing="3.0">
+                <Label styleClass="form-label" text="Phone Number *" />
+                <TextField fx:id="phoneField" promptText="e.g., +254 712 345 678" />
+            </VBox>
+
+            <VBox spacing="3.0">
+                <Label styleClass="form-label" text="Email (Optional)" />
+                <TextField fx:id="emailField" promptText="e.g., amwangi@institution.edu" />
+            </VBox>
+
+            <VBox spacing="3.0">
+                <Label styleClass="form-label" text="Availability Status *" />
+                <ComboBox fx:id="availabilityCombo" maxWidth="Infinity" />
+            </VBox>
+
+            <CheckBox fx:id="activeCheck" selected="true" text="Technician profile is active for assignments" />
+
+            <Region VBox.vgrow="ALWAYS" />
+
+            <HBox spacing="8.0">
+                <Button fx:id="addBtn" maxWidth="Infinity" onAction="#handleAdd" styleClass="btn-success" text="Add Technician" HBox.hgrow="ALWAYS" />
+                <Button fx:id="updateBtn" maxWidth="Infinity" onAction="#handleUpdate" styleClass="btn-primary" text="Update" HBox.hgrow="ALWAYS" />
+            </HBox>
+            <HBox spacing="8.0">
+                <Button fx:id="deleteBtn" maxWidth="Infinity" onAction="#handleDelete" styleClass="btn-danger" text="Delete" HBox.hgrow="ALWAYS" />
+                <Button fx:id="clearBtn" maxWidth="Infinity" onAction="#handleClear" styleClass="btn-secondary" text="Clear Form" HBox.hgrow="ALWAYS" />
+            </HBox>
+        </VBox>
+    </HBox>
+</VBox>
