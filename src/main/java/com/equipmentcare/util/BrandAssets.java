@@ -282,5 +282,8 @@ public final class BrandAssets {
 
     // SVGPath import bridge retained cleanly via java class reference inside method bodies
     private static final class SVGPath extends javafx.scene.shape.SVGPath {
+
     }
 }
+
+
