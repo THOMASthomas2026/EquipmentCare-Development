@@ -303,7 +303,6 @@ public final class IconSystem {
             default -> null;
         };
     }
-
     /** Maps workflow, condition, and priority labels to consistent Orbital semantic stroke colors. */
     public static String statusColorFor(String value) {
         if (value == null) {
