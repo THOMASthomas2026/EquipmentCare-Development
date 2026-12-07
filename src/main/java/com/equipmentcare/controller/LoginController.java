@@ -343,7 +343,7 @@ public class LoginController {
         }
     }
 
-    private void setPasswordVisible(boolean visible) {
+   private void setPasswordVisible(boolean visible) {
         visiblePasswordField.setVisible(visible);
         visiblePasswordField.setManaged(visible);
         passwordField.setVisible(!visible);
