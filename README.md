@@ -1,6 +1,6 @@
 ﻿# EquipmentCare
-### Equipment Management and Maintenance System
-
+### Equipment Management and Maintenance System | SIT
+**An Academic Software Development Project at Shaggar Institute of Technology (SIT)**
 A JavaFX desktop application designed to support equipment management, maintenance operations, technician coordination, and maintenance record tracking through a centralized platform.
 
 **Project Status:** In Development
@@ -9,7 +9,7 @@ A JavaFX desktop application designed to support equipment management, maintenan
 
 ## 1. Project Overview
 
-EquipmentCare is a desktop-based equipment management and maintenance system designed to help organizations manage equipment information, coordinate maintenance activities, monitor maintenance requests, and organize equipment-related records.
+EquipmentCare is an academic software development project undertaken at Shaggar Institute of Technology (SIT). It is a desktop-based equipment management and maintenance system designed to help organizations manage equipment information, coordinate maintenance activities, monitor maintenance requests, and organize equipment-related records.
 
 The system includes different user roles, allowing administrators, technicians, and other authorized users to interact with the application according to their responsibilities.
 
@@ -346,7 +346,7 @@ Submit a Pull Request on GitHub for review and integration.
 
 ## 13. Project Team Members
 
-EquipmentCare is developed collaboratively by a team of five Space Science and Engineering students at Shaggar Institute of Technology (SIT).
+EquipmentCare is developed collaboratively by five Space Science and Engineering students at Shaggar Institute of Technology (SIT), as an academic software development project.
 
 | **No.** | **Full Name** | **Position / Responsibilities** |
 |---|---|---|
@@ -368,7 +368,8 @@ Each member contributes to assigned development areas while coordinating changes
 | Property | Details |
 |---|---|
 | Project Name | EquipmentCare |
-| Project Type | Desktop Application |
+| Project Type | Academic Desktop Application |
+| Academic Institution | Shaggar Institute of Technology (SIT) |
 | Primary Language | Java |
 | Java Version | 25 |
 | GUI Framework | JavaFX |
@@ -402,4 +403,5 @@ No license has currently been specified for this repository. Usage and redistrib
 ---
 
 **EquipmentCare — Bringing equipment management and maintenance operations into one organized desktop platform.**
+
 
