@@ -78,45 +78,114 @@ EquipmentCare follows a layered architecture that separates application responsi
 
 ### Project Directory Structure
 
-```text
-EquipmentCare/
+The following directory tree reflects the actual project files and folders.
+
+``text
+EquipmentCare-Official/
 |
 +-- src/
-|   +-- main/
-|   |   +-- java/
-|   |   |   +-- com/equipmentcare/
-|   |   |       +-- MainApp.java
-|   |   |       +-- controller/
-|   |   |       +-- database/
-|   |   |       +-- model/
-|   |   |       +-- service/
-|   |   |       +-- util/
-|   |   |
-|   |   +-- resources/
-|   |       +-- com/equipmentcare/
-|   |           +-- styles/
-|   |           |   +-- styles.css
-|   |           +-- view/
-|   |               +-- dashboard.fxml
-|   |               +-- equipment.fxml
-|   |               +-- login.fxml
-|   |               +-- maintenance.fxml
-|   |               +-- preventive.fxml
-|   |               +-- technicians.fxml
-|   |               +-- reports.fxml
-|   |               +-- settings.fxml
-|   |
-|   +-- test/
-|       +-- java/
-|           +-- com/equipmentcare/
+|   +---main
+|   |   +---java
+|   |   |   \---com
+|   |   |       \---equipmentcare
+|   |   |           |   MainApp.java
+|   |   |           |   
+|   |   |           +---controller
+|   |   |           |       DashboardController.java
+|   |   |           |       EquipmentController.java
+|   |   |           |       ForgotPasswordController.java
+|   |   |           |       LoginController.java
+|   |   |           |       MaintenanceController.java
+|   |   |           |       PreventiveMaintenanceController.java
+|   |   |           |       ProfileController.java
+|   |   |           |       RegisterController.java
+|   |   |           |       ReportsController.java
+|   |   |           |       SettingsController.java
+|   |   |           |       StudentDashboardController.java
+|   |   |           |       TechnicianController.java
+|   |   |           |       TechnicianDashboardController.java
+|   |   |           |       UserController.java
+|   |   |           |       
+|   |   |           +---database
+|   |   |           |       AuthTokenDAO.java
+|   |   |           |       Database.java
+|   |   |           |       EquipmentDAO.java
+|   |   |           |       MaintenanceDAO.java
+|   |   |           |       PreventiveMaintenanceDAO.java
+|   |   |           |       SettingsDAO.java
+|   |   |           |       TechnicianDAO.java
+|   |   |           |       UserDAO.java
+|   |   |           |       
+|   |   |           +---model
+|   |   |           |       Equipment.java
+|   |   |           |       MaintenanceRecord.java
+|   |   |           |       MaintenanceRequest.java
+|   |   |           |       PreventiveMaintenanceLog.java
+|   |   |           |       Role.java
+|   |   |           |       Technician.java
+|   |   |           |       User.java
+|   |   |           |       
+|   |   |           +---service
+|   |   |           |       AccessControlService.java
+|   |   |           |       AuthService.java
+|   |   |           |       EmailService.java
+|   |   |           |       EquipmentService.java
+|   |   |           |       MaintenanceService.java
+|   |   |           |       OAuthService.java
+|   |   |           |       PasswordResetService.java
+|   |   |           |       PreventiveMaintenanceService.java
+|   |   |           |       ProfilePhotoService.java
+|   |   |           |       SettingsService.java
+|   |   |           |       TechnicianService.java
+|   |   |           |       UserService.java
+|   |   |           |       
+|   |   |           \---util
+|   |   |                   BrandAssets.java
+|   |   |                   IconSystem.java
+|   |   |                   OrbitalSpacecraft3D.java
+|   |   |                   UiHelper.java
+|   |   |                   
+|   |   \---resources
+|   |       \---com
+|   |           \---equipmentcare
+|   |               +---styles
+|   |               |       styles.css
+|   |               |       
+|   |               \---view
+|   |                       dashboard.fxml
+|   |                       equipment.fxml
+|   |                       forgot_password.fxml
+|   |                       login.fxml
+|   |                       maintenance.fxml
+|   |                       preventive.fxml
+|   |                       profile.fxml
+|   |                       register.fxml
+|   |                       reports.fxml
+|   |                       settings.fxml
+|   |                       student_dashboard.fxml
+|   |                       technicians.fxml
+|   |                       technician_dashboard.fxml
+|   |                       users.fxml
+|   |                       
+|   \---test
+|       \---java
+|           \---com
+|               \---equipmentcare
+|                       AuthProfileAndPhotoTest.java
+|                       AuthServiceTest.java
+|                       EquipmentServiceTest.java
+|                       FxmlSmokeTest.java
+|                       MaintenanceAndTechnicianServiceTest.java
+|                       PreventiveSettingsAndWorkflowTest.java
+|                       RbacAndMigrationTest.java
+|                       
 |
++-- .gitignore
 +-- oauth.properties.example
 +-- OAUTH_SETUP.md
 +-- pom.xml
-+-- .gitignore
 +-- README.md
-```
-
+``
 ## 5. Core System Modules
 
 ### 5.1 Authentication and User Management
@@ -403,5 +472,6 @@ No license has currently been specified for this repository. Usage and redistrib
 ---
 
 **EquipmentCare — Bringing equipment management and maintenance operations into one organized desktop platform.**
+
 
 
