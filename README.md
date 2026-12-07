@@ -344,7 +344,26 @@ Submit a Pull Request on GitHub for review and integration.
 - Communicate before modifying shared application components.
 - Keep the main branch synchronized with approved contributions.
 
-## 13. Project Information
+## 13. Project Team Members
+
+EquipmentCare is developed collaboratively by a team of five Space Science and Engineering students at Shaggar Institute of Technology (SIT).
+
+| **No.** | **Full Name** | **Position / Responsibilities** |
+|---|---|---|
+| 1 | **Thomas Tadege Eshibel** | Project Lead and Integration Coordinator – Project coordination, system architecture, GitHub repository management, development integration, and overall project direction. |
+| 2 | **Rekik Fekadu Sime** | Authentication and Login Development – Login interface, authentication workflows, and related application components. |
+| 3 | **Tesifaeyesus Habitamu Mihirete** | Branding and Visual Assets – Application branding, visual assets, icon system, and graphical presentation components. |
+| 4 | **Alazar Teshome Beyene** | User Interface Support – Reusable interface utilities and UI helper components. |
+| 5 | **Ebisa Mokonnen Dibaba** | Visual Development and 3D Graphics – 3D visual components and spacecraft visualization integration. |
+
+### Team Collaboration
+
+All team members contribute to the development, integration, testing, and improvement of EquipmentCare. The team uses Git and GitHub for version control, source-code management, and collaboration.
+
+Each member contributes to assigned development areas while coordinating changes to shared application components to maintain consistency and integration across the system.
+
+---
+## 14. Project Information
 
 | Property | Details |
 |---|---|
@@ -362,7 +381,7 @@ Submit a Pull Request on GitHub for review and integration.
 | Source Code Hosting | GitHub |
 | Project Status | In Development |
 
-## 14. Screenshots and Application Preview
+## 15. Screenshots and Application Preview
 
 Application screenshots will be added as development progresses.
 
@@ -376,10 +395,11 @@ Planned previews include:
 - Technician dashboard.
 - Reports and settings.
 
-## 15. License
+## 16. License
 
 No license has currently been specified for this repository. Usage and redistribution permissions should be established by adding an appropriate license file.
 
 ---
 
 **EquipmentCare — Bringing equipment management and maintenance operations into one organized desktop platform.**
+
