@@ -88,9 +88,9 @@
                                         <Region HBox.hgrow="ALWAYS" />
                                         <Label styleClass="landing-preview-chip" text="CENTRALIZED" />
                                     </HBox>
-                                    <Region styleClass="landing-progress-track">
+                                    <StackPane styleClass="landing-progress-track">
                                         <Region styleClass="landing-progress-fill" />
-                                    </Region>
+                                    </StackPane>
                                 </VBox>
                             </GridPane>
                         </VBox>
