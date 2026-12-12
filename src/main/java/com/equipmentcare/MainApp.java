@@ -6,6 +6,7 @@ import com.equipmentcare.model.Role;
 import com.equipmentcare.service.AuthService;
 import com.equipmentcare.util.BrandAssets;
 import com.equipmentcare.util.UiHelper;
+import com.equipmentcare.util.ThemeManager;
 import javafx.application.Application;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Node;
@@ -134,6 +135,7 @@ public class MainApp extends Application {
             } else {
                 mainScene.setRoot(root);
             }
+            ThemeManager.apply(mainScene);
             primaryStage.setTitle(title);
             return loader.getController();
         } catch (IOException e) {
