@@ -87,9 +87,6 @@
             </HBox>
 
             <StackPane styleClass="content-area" VBox.vgrow="ALWAYS">
-                <!-- Subtle Background 3D Scientific Satellite on Command Center -->
-                <StackPane fx:id="orbitalBackdropLayer" alignment="TOP_RIGHT" mouseTransparent="true" opacity="0.34" />
-
                 <StackPane fx:id="contentArea">
                 <VBox fx:id="dashboardOverview" spacing="16.0">
                     <HBox alignment="CENTER_LEFT" spacing="12.0">

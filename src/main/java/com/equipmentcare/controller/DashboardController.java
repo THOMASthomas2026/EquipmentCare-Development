@@ -13,7 +13,6 @@ import com.equipmentcare.service.SettingsService;
 import com.equipmentcare.service.TechnicianService;
 import com.equipmentcare.util.BrandAssets;
 import com.equipmentcare.util.IconSystem;
-import com.equipmentcare.util.OrbitalSpacecraft3D;
 import com.equipmentcare.util.UiHelper;
 import com.equipmentcare.util.ThemeManager;
 import javafx.collections.FXCollections;
@@ -73,7 +72,6 @@ public class DashboardController {
     @FXML private Label dbPathLabel;
 
     @FXML private StackPane contentArea;
-    @FXML private StackPane orbitalBackdropLayer;
     @FXML private VBox dashboardOverview;
 
     @FXML private Label kpiTotalEqLabel;
@@ -129,10 +127,6 @@ public class DashboardController {
 
         if (sidebarLogoContainer != null) {
             sidebarLogoContainer.getChildren().setAll(MainApp.createBrandLogo(38));
-        }
-        if (orbitalBackdropLayer != null) {
-            Node bgSatellite = OrbitalSpacecraft3D.createSpacecraftViewport(430, 300, false, 0.88);
-            orbitalBackdropLayer.getChildren().setAll(bgSatellite);
         }
         if (brandSubtitleLabel != null) {
             brandSubtitleLabel.setText(settingsService.getInstitutionName());
@@ -247,9 +241,6 @@ public class DashboardController {
             breadcrumbLabel.setText("Operations Command Center");
         }
         contentArea.getChildren().setAll(dashboardOverview);
-        if (orbitalBackdropLayer != null) {
-            orbitalBackdropLayer.setVisible(true);
-        }
         UiHelper.playSubtleEntrance(dashboardOverview);
         if (brandSubtitleLabel != null) {
             brandSubtitleLabel.setText(settingsService.getInstitutionName());
@@ -306,9 +297,6 @@ public class DashboardController {
             profileCtrl.setOnProfileUpdated(this::refreshProfileBadge);
             if (breadcrumbLabel != null) {
                 breadcrumbLabel.setText("Profile & Account Settings");
-            }
-            if (orbitalBackdropLayer != null) {
-                orbitalBackdropLayer.setVisible(false);
             }
             contentArea.getChildren().setAll(view);
             UiHelper.playSubtleEntrance(view);
@@ -470,9 +458,6 @@ public class DashboardController {
             Node view = FXMLLoader.load(resource);
             if (breadcrumbLabel != null) {
                 breadcrumbLabel.setText(sectionName);
-            }
-            if (orbitalBackdropLayer != null) {
-                orbitalBackdropLayer.setVisible(false);
             }
             contentArea.getChildren().setAll(view);
             UiHelper.playSubtleEntrance(view);
