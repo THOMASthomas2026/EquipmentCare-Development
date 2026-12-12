@@ -12,14 +12,14 @@ import java.util.prefs.Preferences;
  */
 public final class ThemeManager {
     private static final String LIGHT_CLASS = "theme-light";
-    private static final String THEME_KEY = "theme";
+    private static final String THEME_KEY = "theme-v2";
     private static final Preferences STORE = Preferences.userNodeForPackage(ThemeManager.class);
 
     private ThemeManager() {
     }
 
     public static boolean isLight() {
-        return "light".equalsIgnoreCase(STORE.get(THEME_KEY, "dark"));
+        return "light".equalsIgnoreCase(STORE.get(THEME_KEY, "light"));
     }
 
     public static void apply(Scene scene) {
@@ -41,7 +41,10 @@ public final class ThemeManager {
         if (button == null) {
             return;
         }
-        button.setText(isLight() ? "Dark mode" : "Light mode");
+        boolean light = isLight();
+        button.setGraphic(IconSystem.create(light ? IconSystem.Icon.SUN : IconSystem.Icon.MOON,
+                14, light ? "#FFC928" : "#F5F3EC"));
+        button.setText(light ? "Light" : "Dark");
         button.setTooltip(new Tooltip(isLight()
                 ? "Switch to dark mode"
                 : "Switch to light mode"));

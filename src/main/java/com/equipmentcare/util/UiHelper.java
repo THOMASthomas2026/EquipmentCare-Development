@@ -63,6 +63,8 @@ public final class UiHelper {
         if (!pane.getStyleClass().contains("titanium-dialog")) {
             pane.getStyleClass().add("titanium-dialog");
         }
+        alert.setOnShown(event -> ThemeManager.apply(pane.getScene()));
+        ThemeManager.apply(pane.getScene());
     }
 
     public static void showSuccessBanner(Label banner, String message) {
