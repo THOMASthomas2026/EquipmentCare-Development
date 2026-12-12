@@ -1,0 +1,179 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.TitledPane?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<StackPane styleClass="landing-page"
+           xmlns="http://javafx.com/javafx/25"
+           xmlns:fx="http://javafx.com/fxml/1"
+           fx:controller="com.equipmentcare.controller.LandingController">
+    <ScrollPane fx:id="landingScroll" fitToWidth="true" hbarPolicy="NEVER" styleClass="landing-scroll" vbarPolicy="AS_NEEDED">
+        <VBox fx:id="landingContent" styleClass="landing-content">
+            <VBox fx:id="homeSection" styleClass="landing-section landing-hero">
+                <HBox alignment="CENTER_LEFT" styleClass="landing-nav">
+                    <HBox alignment="CENTER_LEFT" spacing="12" styleClass="landing-brand-lockup">
+                        <StackPane fx:id="brandLogo" styleClass="landing-brand-logo" />
+                        <VBox spacing="2">
+                            <Label styleClass="landing-brand-name" text="EquipmentCare" />
+                            <Label styleClass="landing-brand-tag" text="PRECISION MAINTENANCE OPERATIONS" />
+                        </VBox>
+                    </HBox>
+                    <Region HBox.hgrow="ALWAYS" />
+                    <HBox alignment="CENTER" spacing="4" styleClass="landing-nav-links">
+                        <Button onAction="#handleHome" styleClass="landing-nav-link" text="Home" />
+                        <Button onAction="#handleAbout" styleClass="landing-nav-link" text="About" />
+                        <Button onAction="#handleFeatures" styleClass="landing-nav-link" text="Features" />
+                        <Button onAction="#handleProcess" styleClass="landing-nav-link" text="How it works" />
+                        <Button onAction="#handleFaq" styleClass="landing-nav-link" text="FAQ" />
+                    </HBox>
+                    <Region HBox.hgrow="ALWAYS" />
+                    <Button fx:id="themeToggleBtn" onAction="#handleToggleTheme" styleClass="landing-theme-toggle" text="Theme" />
+                    <Button onAction="#handleGetStarted" styleClass="landing-nav-cta" text="Get started" />
+                </HBox>
+
+                <GridPane styleClass="landing-hero-grid">
+                    <columnConstraints>
+                        <ColumnConstraints percentWidth="58" />
+                        <ColumnConstraints percentWidth="42" />
+                    </columnConstraints>
+                    <VBox spacing="22" styleClass="landing-hero-copy" GridPane.columnIndex="0">
+                        <Label styleClass="landing-kicker" text="EQUIPMENT MANAGEMENT PLATFORM" />
+                        <Label styleClass="landing-hero-title" text="Smarter equipment management.&#10;Greater reliability." wrapText="true" />
+                        <Label styleClass="landing-hero-description" text="EquipmentCare helps organize equipment information, monitor maintenance activities, and support more efficient equipment management through a centralized platform." wrapText="true" />
+                        <HBox alignment="CENTER_LEFT" spacing="12">
+                            <Button fx:id="heroGetStartedBtn" onAction="#handleGetStarted" styleClass="landing-primary-button" text="Get started" />
+                            <Button fx:id="heroExploreBtn" onAction="#handleFeatures" styleClass="landing-secondary-button" text="Explore features" />
+                        </HBox>
+                        <HBox alignment="CENTER_LEFT" spacing="18" styleClass="landing-hero-meta">
+                            <Label styleClass="landing-meta-item" text="01  ORGANIZE" />
+                            <Label styleClass="landing-meta-item" text="02  MAINTAIN" />
+                            <Label styleClass="landing-meta-item" text="03  INSPECT" />
+                        </HBox>
+                    </VBox>
+                    <VBox spacing="16" styleClass="landing-hero-visual" GridPane.columnIndex="1">
+                        <HBox alignment="CENTER_LEFT" spacing="10" styleClass="landing-visual-caption">
+                            <Label styleClass="landing-status-dot" text="●" />
+                            <Label text="WORKSPACE OVERVIEW" />
+                        </HBox>
+                        <VBox spacing="16" styleClass="landing-preview-card">
+                            <HBox alignment="CENTER_LEFT">
+                                <VBox spacing="3">
+                                    <Label styleClass="landing-preview-kicker" text="EQUIPMENTCARE / OVERVIEW" />
+                                    <Label styleClass="landing-preview-title" text="Maintenance workspace" />
+                                </VBox>
+                                <Region HBox.hgrow="ALWAYS" />
+                                <Label styleClass="landing-preview-chip" text="READY" />
+                            </HBox>
+                            <GridPane hgap="10" vgap="10" styleClass="landing-preview-grid">
+                                <VBox styleClass="landing-metric" GridPane.columnIndex="0" GridPane.rowIndex="0">
+                                    <Label styleClass="landing-metric-value" text="Records" />
+                                    <Label styleClass="landing-metric-label" text="Equipment information" />
+                                </VBox>
+                                <VBox styleClass="landing-metric" GridPane.columnIndex="1" GridPane.rowIndex="0">
+                                    <Label styleClass="landing-metric-value" text="Requests" />
+                                    <Label styleClass="landing-metric-label" text="Maintenance workflow" />
+                                </VBox>
+                                <VBox styleClass="landing-metric landing-metric-wide" GridPane.columnIndex="0" GridPane.columnSpan="2" GridPane.rowIndex="1">
+                                    <HBox alignment="CENTER_LEFT">
+                                        <Label styleClass="landing-metric-label" text="Workspace visibility" />
+                                        <Region HBox.hgrow="ALWAYS" />
+                                        <Label styleClass="landing-preview-chip" text="CENTRALIZED" />
+                                    </HBox>
+                                    <Region styleClass="landing-progress-track">
+                                        <Region styleClass="landing-progress-fill" />
+                                    </Region>
+                                </VBox>
+                            </GridPane>
+                        </VBox>
+                    </VBox>
+                </GridPane>
+            </VBox>
+
+            <VBox fx:id="aboutSection" styleClass="landing-section landing-about">
+                <Label styleClass="landing-kicker" text="THE EQUIPMENTCARE APPROACH" />
+                <Label styleClass="landing-section-title" text="One platform. Better equipment management." wrapText="true" />
+                <Label styleClass="landing-section-description" text="EquipmentCare brings equipment records and maintenance activity into one clear workspace. The result is a more organized way to understand what is in service, what needs attention, and where work stands." wrapText="true" />
+            </VBox>
+
+            <VBox fx:id="featuresSection" styleClass="landing-section">
+                <Label styleClass="landing-kicker" text="BUILT AROUND THE WORK" />
+                <Label styleClass="landing-section-title" text="Clarity for every maintenance decision." wrapText="true" />
+                <GridPane hgap="14" vgap="14" styleClass="landing-feature-grid">
+                    <VBox styleClass="landing-feature-card" GridPane.columnIndex="0" GridPane.rowIndex="0">
+                        <Label styleClass="landing-feature-index" text="01" />
+                        <Label styleClass="landing-feature-title" text="Equipment records" />
+                        <Label styleClass="landing-feature-description" text="Keep equipment details organized and available in one dependable place." wrapText="true" />
+                    </VBox>
+                    <VBox styleClass="landing-feature-card" GridPane.columnIndex="1" GridPane.rowIndex="0">
+                        <Label styleClass="landing-feature-index" text="02" />
+                        <Label styleClass="landing-feature-title" text="Maintenance tracking" />
+                        <Label styleClass="landing-feature-description" text="Follow maintenance requests and repair history through a structured workflow." wrapText="true" />
+                    </VBox>
+                    <VBox styleClass="landing-feature-card" GridPane.columnIndex="2" GridPane.rowIndex="0">
+                        <Label styleClass="landing-feature-index" text="03" />
+                        <Label styleClass="landing-feature-title" text="Role-aware workspace" />
+                        <Label styleClass="landing-feature-description" text="Give administrators, technicians, and student requesters the views they need." wrapText="true" />
+                    </VBox>
+                    <VBox styleClass="landing-feature-card" GridPane.columnIndex="0" GridPane.rowIndex="1">
+                        <Label styleClass="landing-feature-index" text="04" />
+                        <Label styleClass="landing-feature-title" text="Reports and visibility" />
+                        <Label styleClass="landing-feature-description" text="Review the information that supports better day-to-day equipment decisions." wrapText="true" />
+                    </VBox>
+                    <VBox styleClass="landing-feature-card" GridPane.columnIndex="1" GridPane.rowIndex="1">
+                        <Label styleClass="landing-feature-index" text="05" />
+                        <Label styleClass="landing-feature-title" text="Search and organization" />
+                        <Label styleClass="landing-feature-description" text="Find the records and maintenance context you need without unnecessary friction." wrapText="true" />
+                    </VBox>
+                    <VBox styleClass="landing-feature-card" GridPane.columnIndex="2" GridPane.rowIndex="1">
+                        <Label styleClass="landing-feature-index" text="06" />
+                        <Label styleClass="landing-feature-title" text="Secure access" />
+                        <Label styleClass="landing-feature-description" text="Use the existing EquipmentCare sign-in flow to reach the right workspace." wrapText="true" />
+                    </VBox>
+                </GridPane>
+            </VBox>
+
+            <VBox fx:id="processSection" styleClass="landing-section landing-process">
+                <Label styleClass="landing-kicker" text="HOW IT WORKS" />
+                <Label styleClass="landing-section-title" text="A focused path from access to action." wrapText="true" />
+                <HBox spacing="16" styleClass="landing-process-row">
+                    <VBox styleClass="landing-process-step"><Label styleClass="landing-step-number" text="01" /><Label styleClass="landing-feature-title" text="Access the platform" /><Label styleClass="landing-feature-description" text="Open EquipmentCare and explore the public workspace overview." wrapText="true" /></VBox>
+                    <VBox styleClass="landing-process-step"><Label styleClass="landing-step-number" text="02" /><Label styleClass="landing-feature-title" text="Secure login" /><Label styleClass="landing-feature-description" text="Enter through the existing authentication screen when you are ready to work." wrapText="true" /></VBox>
+                    <VBox styleClass="landing-process-step"><Label styleClass="landing-step-number" text="03" /><Label styleClass="landing-feature-title" text="Manage equipment" /><Label styleClass="landing-feature-description" text="Use the available role-based tools to manage equipment information and maintenance." wrapText="true" /></VBox>
+                </HBox>
+            </VBox>
+
+            <VBox fx:id="faqSection" styleClass="landing-section landing-faq">
+                <Label styleClass="landing-kicker" text="QUESTIONS, ANSWERED" />
+                <Label styleClass="landing-section-title" text="A clear starting point." />
+                <VBox spacing="8">
+                    <TitledPane expanded="false" text="What is EquipmentCare?"><content><Label styleClass="landing-faq-answer" text="EquipmentCare is a JavaFX desktop platform for organizing equipment information and maintenance activity." wrapText="true" /></content></TitledPane>
+                    <TitledPane expanded="false" text="Who is the platform intended for?"><content><Label styleClass="landing-faq-answer" text="The application provides role-aware workspaces for administrators, technicians, and student requesters." wrapText="true" /></content></TitledPane>
+                    <TitledPane expanded="false" text="Do I need an account to explore the landing page?"><content><Label styleClass="landing-faq-answer" text="No. The public landing page is available before sign-in. An account is required to open an authenticated workspace." wrapText="true" /></content></TitledPane>
+                    <TitledPane expanded="false" text="How do I access the dashboard?"><content><Label styleClass="landing-faq-answer" text="Select Get started, sign in with your registered credentials, and EquipmentCare will open your role-appropriate dashboard." wrapText="true" /></content></TitledPane>
+                </VBox>
+            </VBox>
+
+            <VBox styleClass="landing-section landing-cta">
+                <Label styleClass="landing-kicker" text="READY WHEN YOU ARE" />
+                <Label styleClass="landing-section-title" text="Ready to manage equipment smarter?" wrapText="true" />
+                <Label styleClass="landing-section-description" text="Get started with EquipmentCare and explore a more organized approach to equipment management." wrapText="true" />
+                <Button fx:id="finalGetStartedBtn" onAction="#handleGetStarted" styleClass="landing-primary-button" text="Get started" />
+            </VBox>
+
+            <HBox styleClass="landing-footer" alignment="CENTER_LEFT">
+                <VBox spacing="4"><Label styleClass="landing-footer-brand" text="EquipmentCare" /><Label styleClass="landing-footer-copy" text="A precision workspace for equipment and maintenance management." wrapText="true" /></VBox>
+                <Region HBox.hgrow="ALWAYS" />
+                <VBox alignment="CENTER_RIGHT" spacing="4"><Button fx:id="footerGetStartedBtn" onAction="#handleGetStarted" styleClass="landing-footer-link" text="Open sign in" /><Label styleClass="landing-footer-copy" text="SHAGGAR INSTITUTE OF TECHNOLOGY · ACADEMIC PROJECT" /></VBox>
+            </HBox>
+        </VBox>
+    </ScrollPane>
+</StackPane>

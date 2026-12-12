@@ -55,13 +55,18 @@ public class MainApp extends Application {
         if (AuthService.tryAutoLoginFromRememberMe()) {
             showDashboard();
         } else {
-            showLogin();
+            showLanding();
         }
         primaryStage.show();
     }
 
     public static void showLogin() {
         showLogin(null, null);
+    }
+
+    /** Displays the public, unauthenticated product overview. */
+    public static void showLanding() {
+        setRoot("/com/equipmentcare/view/landing.fxml", "EquipmentCare - Equipment Management Platform");
     }
 
     public static void showLogin(String infoMessage, String prefillIdentifier) {
