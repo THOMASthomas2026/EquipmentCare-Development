@@ -43,7 +43,7 @@ public final class ThemeManager {
         }
         boolean light = isLight();
         button.setGraphic(IconSystem.create(light ? IconSystem.Icon.SUN : IconSystem.Icon.MOON,
-                14, light ? "#FFC928" : "#F5F3EC"));
+                14, light ? "#B09A70" : "#F1EEE6"));
         button.setText(light ? "Light" : "Dark");
         button.setTooltip(new Tooltip(isLight()
                 ? "Switch to dark mode"

@@ -61,21 +61,21 @@ public final class BrandAssets {
         Arc orbitBack = new Arc(32.0, 32.0, 22.5, 9.2, 24, 308);
         orbitBack.setType(ArcType.OPEN);
         orbitBack.setFill(Color.TRANSPARENT);
-        orbitBack.setStroke(Color.web("#FFC928"));
+        orbitBack.setStroke(Color.web("#B09A70"));
         orbitBack.setStrokeWidth(2.4);
         orbitBack.setStrokeLineCap(StrokeLineCap.ROUND);
 
         Arc orbitAccent = new Arc(32.0, 32.0, 22.5, 9.2, 195, 130);
         orbitAccent.setType(ArcType.OPEN);
         orbitAccent.setFill(Color.TRANSPARENT);
-        orbitAccent.setStroke(Color.web("#FFE08A"));
+        orbitAccent.setStroke(Color.web("#D9C9A7"));
         orbitAccent.setStrokeWidth(2.6);
         orbitAccent.setStrokeLineCap(StrokeLineCap.ROUND);
 
         // Orbital telemetry satellite marker riding upper-right trajectory
         Circle markerHalo = new Circle(51.5, 27.6, 5.2, Color.web("#101010"));
         Circle markerDot = new Circle(51.5, 27.6, 3.3, Color.web("#F5F3EC"));
-        markerDot.setStroke(Color.web("#FFE08A"));
+        markerDot.setStroke(Color.web("#D9C9A7"));
         markerDot.setStrokeWidth(1.4);
 
         orbitGroup.getChildren().addAll(orbitBack, orbitAccent, markerHalo, markerDot);
@@ -100,10 +100,10 @@ public final class BrandAssets {
 
         // Inner deep-blue core aperture + vertical alignment crosshair bar
         Circle innerAperture = new Circle(32.0, 32.0, 5.4, Color.web("#101010"));
-        innerAperture.setStroke(Color.web("#FFC928"));
+        innerAperture.setStroke(Color.web("#B09A70"));
         innerAperture.setStrokeWidth(1.6);
 
-        Circle coreBeacon = new Circle(32.0, 32.0, 2.0, Color.web("#FFE08A"));
+        Circle coreBeacon = new Circle(32.0, 32.0, 2.0, Color.web("#D9C9A7"));
 
         emblem.getChildren().addAll(backdrop, outerCore, innerAperture, coreBeacon, orbitGroup);
 
@@ -139,7 +139,7 @@ public final class BrandAssets {
 
         Label tag = new Label(subtitleText);
         tag.setFont(Font.font("Segoe UI", FontWeight.BOLD, Math.max(9.0, iconSize * 0.19)));
-        tag.setTextFill(Color.web("#FFC928"));
+        tag.setTextFill(Color.web("#B09A70"));
 
         VBox textCol = new VBox(1.5, title, tag);
         textCol.setAlignment(Pos.CENTER_LEFT);
@@ -238,7 +238,7 @@ public final class BrandAssets {
                     iv.setClip(new Circle(radius, radius, radius));
 
                     Circle ring = new Circle(radius, Color.TRANSPARENT);
-                    ring.setStroke(Color.web("#FFC928"));
+                    ring.setStroke(Color.web("#B09A70"));
                     ring.setStrokeWidth(Math.max(1.2, diameter * 0.04));
 
                     StackPane wrap = new StackPane(iv, ring);
@@ -255,7 +255,7 @@ public final class BrandAssets {
         bg.setFill(new LinearGradient(0, 0, 1, 1, true, CycleMethod.NO_CYCLE,
                 new Stop(0, Color.web("#232323")),
                 new Stop(1, Color.web("#4A3B16"))));
-        bg.setStroke(Color.web("#FFC928"));
+        bg.setStroke(Color.web("#B09A70"));
         bg.setStrokeWidth(Math.max(1.2, diameter * 0.04));
 
         Label initials = new Label(extractInitials(fullName));
