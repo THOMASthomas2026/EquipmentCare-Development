@@ -45,6 +45,9 @@
 
         <ScrollPane fitToWidth="true" styleClass="login-form-scroll" HBox.hgrow="ALWAYS">
             <VBox spacing="12.0" styleClass="login-form-panel">
+                <HBox alignment="CENTER_RIGHT">
+                    <Button fx:id="themeToggleBtn" onAction="#handleToggleTheme" styleClass="theme-toggle" text="Light mode" />
+                </HBox>
                 <VBox spacing="3.0">
                     <Label styleClass="login-form-title" text="Create Student Account" />
                     <Label styleClass="page-subtitle" text="Fill in your details below to register with EquipmentCare" />

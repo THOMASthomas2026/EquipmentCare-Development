@@ -52,6 +52,9 @@
             <ScrollPane fitToWidth="true" fitToHeight="true" styleClass="login-form-scroll">
                 <VBox alignment="CENTER_LEFT" spacing="13.0" styleClass="login-form-panel">
                     <VBox spacing="4.0">
+                        <HBox alignment="CENTER_RIGHT">
+                            <Button fx:id="themeToggleBtn" onAction="#handleToggleTheme" styleClass="theme-toggle" text="Light mode" />
+                        </HBox>
                         <Label fx:id="formTitleLabel" styleClass="login-form-title" text="Welcome Back" />
                         <Label fx:id="formSubtitleLabel" styleClass="page-subtitle" wrapText="true"
                                text="Sign in with your username or email to access your EquipmentCare workspace" />

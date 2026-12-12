@@ -15,8 +15,249 @@
     -fx-text-fill: #F2F5FC;
 }
 
+/* A compact action that remains readable in either visual mode. */
+.theme-toggle {
+    -fx-background-color: #10182A;
+    -fx-border-color: #2A3A59;
+    -fx-border-radius: 16;
+    -fx-background-radius: 16;
+    -fx-text-fill: #B9C9E4;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-padding: 6 11 6 11;
+    -fx-cursor: hand;
+}
+
+.theme-toggle:hover {
+    -fx-background-color: #1B2945;
+    -fx-border-color: #6E9CFF;
+    -fx-text-fill: #FFFFFF;
+}
+
 .label {
     -fx-text-fill: #F2F5FC;
+}
+
+/* ========================================================================== 
+   LIGHT MODE
+   The same visual language with warmer surfaces, calm ink, and restrained blue.
+   Applied by ThemeManager to the scene root; dark mode remains the default.
+   ========================================================================== */
+.theme-light {
+    -fx-background-color: #F4F7FB;
+    -fx-text-fill: #172033;
+}
+
+.theme-light .label {
+    -fx-text-fill: #172033;
+}
+
+.theme-light .sidebar {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: transparent #DCE4F0 transparent transparent;
+}
+
+.theme-light .brand-title,
+.theme-light .sidebar-user,
+.theme-light .page-title,
+.theme-light .section-title,
+.theme-light .breadcrumb-active,
+.theme-light .card .label {
+    -fx-text-fill: #172033;
+}
+
+.theme-light .brand-subtitle,
+.theme-light .form-section-title {
+    -fx-text-fill: #2865C7;
+}
+
+.theme-light .sidebar-section-label,
+.theme-light .sidebar-footer,
+.theme-light .breadcrumb-muted,
+.theme-light .page-subtitle,
+.theme-light .stat-hint,
+.theme-light .form-label {
+    -fx-text-fill: #66758C;
+}
+
+.theme-light .sidebar-divider,
+.theme-light .top-bar {
+    -fx-border-color: transparent transparent #DCE4F0 transparent;
+}
+
+.theme-light .sidebar-divider {
+    -fx-background-color: #DCE4F0;
+}
+
+.theme-light .nav-button {
+    -fx-text-fill: #53627A;
+}
+
+.theme-light .nav-button:hover,
+.theme-light .nav-button-active {
+    -fx-background-color: #EDF3FF;
+    -fx-text-fill: #1E4F9F;
+}
+
+.theme-light .nav-button-active {
+    -fx-border-color: transparent transparent transparent #357CF6;
+}
+
+.theme-light .sidebar-profile-card,
+.theme-light .top-pill,
+.theme-light .logout-button,
+.theme-light .card,
+.theme-light .stat-card,
+.theme-light .chart-card,
+.theme-light .table-card {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: #DCE4F0;
+}
+
+.theme-light .top-pill:hover {
+    -fx-background-color: #F0F5FD;
+    -fx-border-color: #357CF6;
+}
+
+.theme-light .content-area,
+.theme-light .workspace,
+.theme-light .scroll-pane,
+.theme-light .scroll-pane > .viewport {
+    -fx-background-color: #F4F7FB;
+}
+
+.theme-light .theme-toggle {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: #C9D6E8;
+    -fx-text-fill: #315B9B;
+}
+
+.theme-light .theme-toggle:hover {
+    -fx-background-color: #EDF3FF;
+    -fx-border-color: #357CF6;
+    -fx-text-fill: #1E4F9F;
+}
+
+.theme-light .text-field,
+.theme-light .password-field,
+.theme-light .text-area,
+.theme-light .combo-box,
+.theme-light .date-picker {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: #C9D6E8;
+    -fx-text-fill: #172033;
+    -fx-prompt-text-fill: #8B98AA;
+}
+
+.theme-light .text-field:focused,
+.theme-light .password-field:focused,
+.theme-light .text-area:focused,
+.theme-light .combo-box:focused,
+.theme-light .date-picker:focused {
+    -fx-border-color: #357CF6;
+    -fx-background-color: #FFFFFF;
+}
+
+.theme-light .table-view,
+.theme-light .table-view .virtual-flow,
+.theme-light .table-view .corner,
+.theme-light .table-view .filler,
+.theme-light .table-view .column-header-background {
+    -fx-background-color: #FFFFFF;
+}
+
+.theme-light .table-view .column-header {
+    -fx-background-color: #EEF3F9;
+    -fx-border-color: #DCE4F0;
+    -fx-text-fill: #53627A;
+}
+
+.theme-light .table-row-cell {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: transparent transparent #EDF1F6 transparent;
+    -fx-text-fill: #26344A;
+}
+
+.theme-light .table-row-cell:filled:hover,
+.theme-light .table-row-cell:filled:selected {
+    -fx-background-color: #EDF3FF;
+    -fx-text-fill: #172033;
+}
+
+.theme-light .table-cell {
+    -fx-text-fill: #26344A;
+}
+
+.theme-light .login-backdrop {
+    -fx-background-color: #E9EFF7;
+}
+
+.theme-light .login-shell {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: #D3DFEE;
+    -fx-effect: dropshadow(gaussian, rgba(30, 55, 90, 0.16), 30, 0.18, 0, 12);
+}
+
+.theme-light .login-brand-panel {
+    -fx-background-color: linear-gradient(to bottom right, #F8FBFF, #EAF2FC);
+    -fx-border-color: transparent #DCE4F0 transparent transparent;
+}
+
+.theme-light .login-form-scroll,
+.theme-light .login-form-scroll > .viewport,
+.theme-light .login-form-panel {
+    -fx-background-color: #FFFFFF;
+}
+
+.theme-light .login-form-title,
+.theme-light .login-hero-headline,
+.theme-light .login-hero-sub {
+    -fx-text-fill: #172033;
+}
+
+.theme-light .login-brand-subtitle,
+.theme-light .login-feature-item,
+.theme-light .login-brand-footer,
+.theme-light .login-badge-text {
+    -fx-text-fill: #5E718A;
+}
+
+.theme-light .login-input,
+.theme-light .btn-oauth,
+.theme-light .btn-toggle-password {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: #C9D6E8;
+    -fx-text-fill: #172033;
+}
+
+.theme-light .btn-oauth:hover,
+.theme-light .btn-toggle-password:hover {
+    -fx-background-color: #EDF3FF;
+    -fx-border-color: #357CF6;
+    -fx-text-fill: #1E4F9F;
+}
+
+.theme-light .auth-or-label {
+    -fx-text-fill: #8B98AA;
+}
+
+.theme-light .auth-or-line,
+.theme-light .login-divider {
+    -fx-background-color: #DCE4F0;
+}
+
+.theme-light .oauth-notice-card {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: #C9D6E8;
+}
+
+.theme-light .scroll-bar:vertical,
+.theme-light .scroll-bar:horizontal {
+    -fx-background-color: #EEF3F9;
+}
+
+.theme-light .scroll-bar .thumb {
+    -fx-background-color: #C1CDDC;
 }
 
 /* ScrollBars */

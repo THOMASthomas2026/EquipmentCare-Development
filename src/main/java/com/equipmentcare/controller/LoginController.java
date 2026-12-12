@@ -7,6 +7,7 @@ import com.equipmentcare.util.BrandAssets;
 import com.equipmentcare.util.IconSystem;
 import com.equipmentcare.util.OrbitalSpacecraft3D;
 import com.equipmentcare.util.UiHelper;
+import com.equipmentcare.util.ThemeManager;
 import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
@@ -46,6 +47,7 @@ public class LoginController {
     @FXML private Button googleButton;
     @FXML private Button githubButton;
     @FXML private Button emailOptionButton;
+    @FXML private Button themeToggleBtn;
 
     @FXML private VBox oauthNoticeCard;
     @FXML private Label oauthNoticeTitleLabel;
@@ -100,6 +102,7 @@ public class LoginController {
         visiblePasswordField.textProperty().bindBidirectional(passwordField.textProperty());
         setPasswordVisible(false);
         clearMessages();
+        ThemeManager.configureToggle(themeToggleBtn, usernameField.getScene());
 
         usernameField.textProperty().addListener((obs, oldVal, newVal) -> clearError());
         passwordField.textProperty().addListener((obs, oldVal, newVal) -> clearError());
@@ -108,6 +111,12 @@ public class LoginController {
                 (passwordField.isVisible() ? passwordField : visiblePasswordField).requestFocus());
         passwordField.setOnAction(event -> handleLogin());
         visiblePasswordField.setOnAction(event -> handleLogin());
+    }
+
+    @FXML
+    public void handleToggleTheme() {
+        ThemeManager.toggle(themeToggleBtn.getScene());
+        ThemeManager.configureToggle(themeToggleBtn, themeToggleBtn.getScene());
     }
 
     public void prefillIdentifier(String identifier) {
