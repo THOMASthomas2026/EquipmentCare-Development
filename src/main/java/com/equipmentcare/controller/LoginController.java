@@ -65,7 +65,7 @@ public class LoginController {
     public void initialize() {
         if (logoContainer != null) {
             logoContainer.getChildren().setAll(
-                    BrandAssets.createFullLogo(40, true, "ORBIT CORE • ENGINEERING INTELLIGENCE"));
+                    BrandAssets.createFullLogo(40, true, "EQUIPMENT MANAGEMENT & MAINTENANCE SYSTEM"));
         }
         if (illustrationContainer != null) {
             illustrationContainer.getChildren().setAll(
@@ -177,8 +177,8 @@ public class LoginController {
             usernameField.setPromptText("you@institution.edu");
             emailOptionButton.setText("Use Username or Email");
         } else {
-            formTitleLabel.setText("Welcome Back");
-            formSubtitleLabel.setText("Sign in with your username or email to access your EquipmentCare workspace");
+            formTitleLabel.setText("Sign in to EquipmentCare");
+            formSubtitleLabel.setText("Enter your credentials to access the equipment management workspace.");
             identifierLabel.setText("Username or Email");
             usernameField.setPromptText("Enter username or email");
             emailOptionButton.setText("Continue with Email");
