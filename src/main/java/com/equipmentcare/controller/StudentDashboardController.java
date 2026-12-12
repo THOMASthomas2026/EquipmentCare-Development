@@ -14,6 +14,7 @@ import com.equipmentcare.service.SettingsService;
 import com.equipmentcare.util.BrandAssets;
 import com.equipmentcare.util.IconSystem;
 import com.equipmentcare.util.UiHelper;
+import com.equipmentcare.util.ThemeManager;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
@@ -76,6 +77,7 @@ public class StudentDashboardController {
     @FXML private Label breadcrumbLabel;
     @FXML private Label topDateLabel;
     @FXML private Label topUserNameLabel;
+    @FXML private Button themeToggleBtn;
     @FXML private Label signedInUserLabel;
     @FXML private Label feedbackBanner;
 
@@ -203,8 +205,15 @@ public class StudentDashboardController {
             IconSystem.applyToLabel(topDateLabel, IconSystem.Icon.CALENDAR_CLOCK, 14, IconSystem.COLOR_MUTED);
         }
         applyIcons();
+        ThemeManager.configureToggle(themeToggleBtn, overviewPane.getScene());
         showOverview();
         refreshAll();
+    }
+
+    @FXML
+    public void handleToggleTheme() {
+        ThemeManager.toggle(overviewPane.getScene());
+        ThemeManager.configureToggle(themeToggleBtn, overviewPane.getScene());
     }
 
     private void applyIcons() {
