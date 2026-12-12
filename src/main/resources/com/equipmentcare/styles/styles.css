@@ -2109,3 +2109,24 @@
 .theme-light .login-brand-panel .login-hero-sub { -fx-text-fill: #D9C9A7; }
 .theme-light .login-form-panel .auth-link { -fx-text-fill: #6D5B3D; }
 .theme-light .login-form-panel .auth-link:hover { -fx-text-fill: #20211F; }
+
+/* Sidebar remains a dark navigation surface in light mode. Keep its brand
+   lockup and portal identity on the sidebar's semantic light-on-dark scale;
+   the broader .theme-light .brand-subtitle rule must not override it. */
+.theme-light .sidebar .brand-title { -fx-text-fill: #F1EEE6; }
+.theme-light .sidebar .brand-subtitle {
+    -fx-text-fill: #D9C9A7;
+    -fx-font-size: 10px;
+    -fx-font-weight: bold;
+    -fx-letter-spacing: 1px;
+}
+.theme-light .sidebar .sidebar-section-label { -fx-text-fill: #D9D5CC; }
+.theme-light .sidebar .sidebar-divider { -fx-background-color: #383932; }
+
+.brand-lockup {
+    -fx-alignment: CENTER_LEFT;
+    -fx-spacing: 10;
+    -fx-padding: 0 2 0 2;
+}
+.brand-lockup .brand-title { -fx-text-fill: #F1EEE6; -fx-font-size: 17px; }
+.brand-lockup .brand-subtitle { -fx-text-fill: #D9C9A7; -fx-font-size: 10px; }

@@ -21,7 +21,7 @@
 
     <left>
         <VBox prefWidth="230.0" spacing="5.0" styleClass="sidebar">
-            <HBox alignment="CENTER_LEFT" spacing="10.0">
+            <HBox alignment="CENTER_LEFT" spacing="10.0" styleClass="brand-lockup">
                 <StackPane fx:id="sidebarLogoContainer" prefHeight="38.0" prefWidth="38.0" />
                 <VBox spacing="1.0">
                     <Label styleClass="brand-title" text="EquipmentCare" />
