@@ -1895,3 +1895,124 @@
 .theme-light .btn-oauth:hover { -fx-background-color: #F3EEE1; -fx-border-color: #B09A70; }
 .theme-light .login-form-panel .check-box .box { -fx-background-color: #FFFFFF; -fx-border-color: #C7C1B5; }
 .theme-light .login-form-panel .check-box:selected .mark { -fx-background-color: #20211F; }
+
+/* ==========================================================================
+   LIGHT THEME CONTRAST AUDIT
+   Explicit overrides for nested JavaFX skins that otherwise retain the dark
+   palette when the scene root receives .theme-light.
+   ========================================================================== */
+
+.theme-light .sidebar-profile-card,
+.theme-light .top-pill {
+    -fx-background-color: #22231F;
+    -fx-border-color: #383932;
+}
+
+.theme-light .sidebar-profile-card .sidebar-user,
+.theme-light .top-pill .sidebar-user {
+    -fx-text-fill: #F1EEE6;
+}
+
+.theme-light .sidebar-profile-card .sidebar-footer {
+    -fx-text-fill: #A7A69D;
+}
+
+.theme-light .stat-value,
+.theme-light .mini-stat-value,
+.theme-light .empty-state-title,
+.theme-light .table-cell {
+    -fx-text-fill: #20211F;
+}
+
+.theme-light .stat-label,
+.theme-light .stat-hint,
+.theme-light .empty-state-subtitle {
+    -fx-text-fill: #77766F;
+}
+
+.theme-light .btn-danger {
+    -fx-background-color: #FFF5F5;
+    -fx-border-color: #D9A2A2;
+    -fx-text-fill: #8F3F3F;
+}
+
+.theme-light .btn-danger:hover {
+    -fx-background-color: #FDE8EA;
+    -fx-border-color: #B85A5A;
+    -fx-text-fill: #7A3030;
+}
+
+.theme-light .banner-success { -fx-text-fill: #4E7D52; }
+.theme-light .banner-error, .theme-light .login-error-label { -fx-text-fill: #963F45; }
+.theme-light .banner-info { -fx-text-fill: #6D5B3D; }
+
+.theme-light .pill-green { -fx-text-fill: #4E7D52; }
+.theme-light .pill-blue, .theme-light .pill-cyan { -fx-text-fill: #6D5B3D; }
+.theme-light .pill-amber { -fx-text-fill: #8A5B16; }
+.theme-light .pill-red { -fx-text-fill: #963F45; }
+.theme-light .pill-neutral { -fx-text-fill: #5F605C; }
+
+.theme-light .tab-pane .tab {
+    -fx-background-color: #FAF9F5;
+    -fx-border-color: #D9D5CC;
+}
+
+.theme-light .tab-pane .tab .tab-label,
+.theme-light .tab-pane .tab:selected .tab-label {
+    -fx-text-fill: #20211F;
+}
+
+.theme-light .tab-pane .tab:selected {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: #B09A70 #D9D5CC transparent #D9D5CC;
+}
+
+.theme-light .chart-plot-background { -fx-background-color: #FAF9F5; }
+.theme-light .chart-vertical-grid-lines,
+.theme-light .chart-horizontal-grid-lines { -fx-stroke: #E3E0D7; }
+.theme-light .chart-legend-item,
+.theme-light .axis-label { -fx-text-fill: #77766F; }
+.theme-light .axis { -fx-tick-label-fill: #77766F; }
+
+.theme-light .date-picker .text-field {
+    -fx-background-color: transparent;
+    -fx-text-fill: #20211F;
+    -fx-prompt-text-fill: #77766F;
+}
+
+.theme-light .date-picker .arrow-button { -fx-background-color: #F1EEE6; }
+.theme-light .date-picker .arrow-button .arrow { -fx-background-color: #77766F; }
+.theme-light .date-picker-popup {
+    -fx-background-color: #FAF9F5;
+    -fx-border-color: #D9D5CC;
+}
+.theme-light .date-picker-popup .month-year-pane { -fx-background-color: #F1EEE6; }
+.theme-light .date-picker-popup .month-year-pane .label { -fx-text-fill: #20211F; }
+.theme-light .date-picker-popup .day-cell { -fx-background-color: #FAF9F5; -fx-text-fill: #20211F; }
+.theme-light .date-picker-popup .day-cell:hover { -fx-background-color: #F3EEE1; }
+.theme-light .date-picker-popup .selected { -fx-background-color: #B09A70; -fx-text-fill: #20211F; }
+
+.theme-light .combo-box .list-cell,
+.theme-light .combo-box-popup .list-view,
+.theme-light .combo-box-popup .list-view .list-cell {
+    -fx-background-color: #FAF9F5;
+    -fx-text-fill: #20211F;
+}
+
+.theme-light .combo-box-popup .list-view .list-cell:hover,
+.theme-light .combo-box-popup .list-view .list-cell:selected {
+    -fx-background-color: #F3EEE1;
+    -fx-text-fill: #20211F;
+}
+
+.theme-light .tooltip {
+    -fx-background-color: #22231F;
+    -fx-text-fill: #F1EEE6;
+    -fx-border-color: #4D4E48;
+}
+
+.theme-light .login-brand-panel .login-hero-headline { -fx-text-fill: #F1EEE6; }
+.theme-light .login-brand-panel .login-hero-headline-secondary { -fx-text-fill: #D9D5CC; }
+.theme-light .login-brand-panel .login-hero-sub { -fx-text-fill: #D9C9A7; }
+.theme-light .login-form-panel .auth-link { -fx-text-fill: #6D5B3D; }
+.theme-light .login-form-panel .auth-link:hover { -fx-text-fill: #20211F; }
