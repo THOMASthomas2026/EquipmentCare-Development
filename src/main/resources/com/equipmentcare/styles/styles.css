@@ -1896,6 +1896,99 @@
 .theme-light .login-form-panel .check-box .box { -fx-background-color: #FFFFFF; -fx-border-color: #C7C1B5; }
 .theme-light .login-form-panel .check-box:selected .mark { -fx-background-color: #20211F; }
 
+/* Premium authentication card and integrated password visibility control. */
+.login-auth-panel {
+    -fx-background-color: #292A25;
+    -fx-border-color: #383932;
+    -fx-border-width: 1;
+    -fx-border-radius: 11;
+    -fx-background-radius: 11;
+    -fx-padding: 12;
+}
+
+.login-auth-panel .login-form-scroll,
+.login-auth-panel .login-form-scroll > .viewport,
+.login-auth-panel .login-form-panel {
+    -fx-background-color: transparent;
+}
+
+.login-auth-panel .login-form-panel {
+    -fx-padding: 28 30 26 30;
+}
+
+.login-security-kicker {
+    -fx-text-fill: #B09A70;
+    -fx-font-size: 10px;
+    -fx-font-weight: bold;
+    -fx-letter-spacing: 1.4px;
+}
+
+.password-input-shell {
+    -fx-min-height: 40px;
+    -fx-pref-height: 40px;
+    -fx-max-width: Infinity;
+}
+
+.password-input-shell .login-input {
+    -fx-padding: 0 44 0 12;
+}
+
+.password-visibility-toggle {
+    -fx-min-width: 34px;
+    -fx-pref-width: 34px;
+    -fx-max-width: 34px;
+    -fx-min-height: 34px;
+    -fx-pref-height: 34px;
+    -fx-max-height: 34px;
+    -fx-padding: 0;
+    -fx-alignment: CENTER;
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-background-radius: 6;
+    -fx-border-radius: 6;
+    -fx-content-display: GRAPHIC_ONLY;
+    -fx-graphic-text-gap: 0;
+    -fx-cursor: hand;
+}
+
+.password-visibility-toggle:hover {
+    -fx-background-color: rgba(176,154,112,0.16);
+    -fx-border-color: #B09A70;
+}
+
+.password-visibility-toggle:focused {
+    -fx-background-color: rgba(176,154,112,0.12);
+    -fx-border-color: #D9C9A7;
+}
+
+.password-visibility-toggle:selected {
+    -fx-background-color: rgba(176,154,112,0.18);
+    -fx-border-color: #B09A70;
+}
+
+.theme-light .login-auth-panel {
+    -fx-background-color: #FAF9F5;
+    -fx-border-color: #D9D5CC;
+}
+
+.theme-light .login-auth-panel .login-form-scroll,
+.theme-light .login-auth-panel .login-form-scroll > .viewport,
+.theme-light .login-auth-panel .login-form-panel {
+    -fx-background-color: transparent;
+}
+
+.theme-light .login-security-kicker { -fx-text-fill: #6D5B3D; }
+.theme-light .password-visibility-toggle { -fx-text-fill: #6D5B3D; }
+.theme-light .password-visibility-toggle:hover {
+    -fx-background-color: #F3EEE1;
+    -fx-border-color: #B09A70;
+}
+.theme-light .password-visibility-toggle:focused,
+.theme-light .password-visibility-toggle:selected {
+    -fx-background-color: #EAE2D0;
+    -fx-border-color: #B09A70;
+}
+
 /* ==========================================================================
    LIGHT THEME CONTRAST AUDIT
    Explicit overrides for nested JavaFX skins that otherwise retain the dark

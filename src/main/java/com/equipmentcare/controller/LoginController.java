@@ -74,7 +74,6 @@ public class LoginController {
 
         IconSystem.applyToButton(loginButton, IconSystem.Icon.LOG_IN, 16, IconSystem.COLOR_ON_PRIMARY);
         IconSystem.applyToButton(emailOptionButton, IconSystem.Icon.MAIL, 15, IconSystem.COLOR_DEFAULT);
-        IconSystem.applyToButton(togglePasswordBtn, IconSystem.Icon.EYE, 14, IconSystem.COLOR_DEFAULT);
 
         if (dismissOauthNoticeBtn != null) {
             dismissOauthNoticeBtn.setGraphic(IconSystem.create(IconSystem.Icon.X, 13, IconSystem.COLOR_DEFAULT));
@@ -177,8 +176,8 @@ public class LoginController {
             usernameField.setPromptText("you@institution.edu");
             emailOptionButton.setText("Use Username or Email");
         } else {
-            formTitleLabel.setText("Sign in to EquipmentCare");
-            formSubtitleLabel.setText("Enter your credentials to access the equipment management workspace.");
+            formTitleLabel.setText("Welcome Back");
+            formSubtitleLabel.setText("Sign in to your EquipmentCare workspace using your registered credentials.");
             identifierLabel.setText("Username or Email");
             usernameField.setPromptText("Enter username or email");
             emailOptionButton.setText("Continue with Email");
@@ -346,11 +345,23 @@ public class LoginController {
     }
 
     private void setPasswordVisible(boolean visible) {
+        int caretPosition = visiblePasswordField.isVisible()
+                ? visiblePasswordField.getCaretPosition()
+                : passwordField.getCaretPosition();
         visiblePasswordField.setVisible(visible);
         visiblePasswordField.setManaged(visible);
         passwordField.setVisible(!visible);
         passwordField.setManaged(!visible);
-        togglePasswordBtn.setText(visible ? "Hide" : "Show");
+        TextField activeField = visible ? visiblePasswordField : passwordField;
+        activeField.requestFocus();
+        activeField.positionCaret(Math.min(caretPosition, activeField.getText().length()));
+        togglePasswordBtn.setGraphic(IconSystem.create(
+                visible ? IconSystem.Icon.EYE_OFF : IconSystem.Icon.EYE,
+                16,
+                IconSystem.COLOR_DEFAULT));
+        togglePasswordBtn.setTooltip(new Tooltip(visible ? "Hide password" : "Show password"));
+        togglePasswordBtn.setAccessibleText(visible ? "Hide password" : "Show password");
+        togglePasswordBtn.setText("");
     }
 
     private void showError(String message) {
