@@ -49,16 +49,17 @@
         </VBox>
 
         <!-- RIGHT (~43%): CONTAINED AUTHENTICATION PANEL + OVERLAY TOAST -->
-        <StackPane minWidth="410.0" prefWidth="455.0" maxWidth="475.0">
+        <StackPane minWidth="410.0" prefWidth="455.0" maxWidth="475.0" styleClass="login-auth-panel">
             <ScrollPane fitToWidth="true" fitToHeight="true" styleClass="login-form-scroll">
                 <VBox alignment="CENTER_LEFT" spacing="16.0" styleClass="login-form-panel">
                     <VBox spacing="4.0">
                         <HBox alignment="CENTER_RIGHT">
                             <Button fx:id="themeToggleBtn" onAction="#handleToggleTheme" styleClass="theme-toggle" text="Light mode" />
                         </HBox>
-                        <Label fx:id="formTitleLabel" styleClass="login-form-title" text="Sign in to EquipmentCare" />
+                        <Label styleClass="login-security-kicker" text="SECURE ACCESS" />
+                        <Label fx:id="formTitleLabel" styleClass="login-form-title" text="Welcome Back" />
                         <Label fx:id="formSubtitleLabel" styleClass="page-subtitle" wrapText="true"
-                               text="Enter your credentials to access the equipment management workspace." />
+                               text="Sign in to your EquipmentCare workspace using your registered credentials." />
                     </VBox>
 
                     <Label fx:id="infoBanner" managed="false" visible="false" wrapText="true" maxWidth="Infinity" />
@@ -71,7 +72,7 @@
 
                     <VBox spacing="5.0">
                         <Label styleClass="form-label" text="Password" />
-                        <HBox alignment="CENTER_LEFT" spacing="8.0">
+                        <StackPane styleClass="password-input-shell" HBox.hgrow="ALWAYS">
                             <StackPane HBox.hgrow="ALWAYS">
                                 <PasswordField fx:id="passwordField" prefHeight="40.0"
                                                promptText="Enter password" styleClass="login-input" />
@@ -79,8 +80,13 @@
                                            promptText="Enter password" styleClass="login-input" visible="false" />
                             </StackPane>
                             <ToggleButton fx:id="togglePasswordBtn" onAction="#handleTogglePassword"
-                                          prefHeight="40.0" prefWidth="76.0" styleClass="btn-toggle-password" text="Show" />
-                        </HBox>
+                                          accessibleText="Show password" focusTraversable="true"
+                                          styleClass="password-visibility-toggle" text="" StackPane.alignment="CENTER_RIGHT">
+                                <StackPane.margin>
+                                    <Insets right="5.0" />
+                                </StackPane.margin>
+                            </ToggleButton>
+                        </StackPane>
                     </VBox>
 
                     <HBox alignment="CENTER_LEFT" spacing="8.0">
