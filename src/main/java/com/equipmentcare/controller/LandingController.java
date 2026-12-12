@@ -26,6 +26,7 @@ public class LandingController {
     @FXML private VBox processSection;
     @FXML private VBox faqSection;
     @FXML private StackPane brandLogo;
+    @FXML private StackPane footerLogo;
     @FXML private Button themeToggleBtn;
     @FXML private Button heroGetStartedBtn;
     @FXML private Button heroExploreBtn;
@@ -38,8 +39,12 @@ public class LandingController {
             brandLogo.getChildren().setAll(
                     BrandAssets.createFullLogo(38, true, "EQUIPMENT MANAGEMENT & MAINTENANCE SYSTEM"));
         }
+        if (footerLogo != null) {
+            footerLogo.getChildren().setAll(
+                    BrandAssets.createFullLogo(30, true, "EQUIPMENTCARE / ACADEMIC PROJECT"));
+        }
         ThemeManager.configureToggle(themeToggleBtn, landingScroll.getScene());
-        applyIcon(heroGetStartedBtn, IconSystem.Icon.ARROW_LEFT);
+        applyIcon(heroGetStartedBtn, IconSystem.Icon.LOG_IN);
         applyIcon(finalGetStartedBtn, IconSystem.Icon.LOG_IN);
         applyIcon(footerGetStartedBtn, IconSystem.Icon.LOG_IN);
     }
