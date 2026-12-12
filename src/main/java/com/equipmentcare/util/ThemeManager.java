@@ -19,7 +19,7 @@ public final class ThemeManager {
     }
 
     public static boolean isLight() {
-        return "light".equalsIgnoreCase(STORE.get(THEME_KEY, "light"));
+        return "light".equalsIgnoreCase(STORE.get(THEME_KEY, "dark"));
     }
 
     public static void apply(Scene scene) {
