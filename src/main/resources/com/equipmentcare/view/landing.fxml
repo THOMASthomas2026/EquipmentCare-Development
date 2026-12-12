@@ -232,6 +232,19 @@
                     </HBox>
                 </VBox>
 
+                <VBox styleClass="landing-section landing-team">
+                    <Label styleClass="landing-kicker" text="MEET THE TEAM" />
+                    <Label styleClass="landing-section-title" text="The people behind the platform." wrapText="true" />
+                    <HBox alignment="CENTER_LEFT" spacing="28" styleClass="landing-team-member">
+                        <StackPane fx:id="founderPhoto" prefHeight="196" prefWidth="196" styleClass="landing-founder-photo" />
+                        <VBox spacing="8" styleClass="landing-team-copy">
+                            <Label styleClass="landing-team-name" text="Thomas Tadege Eshibel" />
+                            <Label styleClass="landing-team-role" text="PROJECT LEAD AND INTEGRATION COORDINATOR" />
+                            <Label styleClass="landing-team-description" text="Contributing to the design and development of EquipmentCare, with a focus on building a practical, organized, and user-friendly equipment management application." wrapText="true" />
+                        </VBox>
+                    </HBox>
+                </VBox>
+
                 <VBox fx:id="faqSection" styleClass="landing-section landing-faq">
                     <Label styleClass="landing-kicker" text="QUESTIONS, ANSWERED" />
                     <Label styleClass="landing-section-title" text="Questions about EquipmentCare?" />
