@@ -15,6 +15,7 @@ import com.equipmentcare.util.BrandAssets;
 import com.equipmentcare.util.IconSystem;
 import com.equipmentcare.util.OrbitalSpacecraft3D;
 import com.equipmentcare.util.UiHelper;
+import com.equipmentcare.util.ThemeManager;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
@@ -51,6 +52,7 @@ public class DashboardController {
     @FXML private Label topDateLabel;
     @FXML private Label topUserNameLabel;
     @FXML private Label topRoleBadgeLabel;
+    @FXML private Button themeToggleBtn;
     @FXML private Button navDashboardBtn;
     @FXML private Button navEquipmentBtn;
     @FXML private Button navMaintenanceBtn;
@@ -183,7 +185,14 @@ public class DashboardController {
         }
 
         applyIcons();
+        ThemeManager.configureToggle(themeToggleBtn, contentArea.getScene());
         refreshDashboard();
+    }
+
+    @FXML
+    public void handleToggleTheme() {
+        ThemeManager.toggle(contentArea.getScene());
+        ThemeManager.configureToggle(themeToggleBtn, contentArea.getScene());
     }
 
     private void applyIcons() {
