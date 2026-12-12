@@ -2208,6 +2208,11 @@
 .landing-nav-link:hover,
 .landing-nav-link:focused,
 .landing-footer-link:hover { -fx-text-fill: #F1EEE6; }
+.landing-nav-link-active {
+    -fx-text-fill: #F1EEE6;
+    -fx-border-color: transparent transparent #B09A70 transparent;
+    -fx-border-width: 0 0 2 0;
+}
 .landing-theme-toggle {
     -fx-border-color: #383932;
     -fx-border-radius: 6;
@@ -2311,6 +2316,17 @@
     -fx-spacing: 10;
     -fx-min-height: 142;
 }
+.landing-feature-icon {
+    -fx-alignment: CENTER_LEFT;
+    -fx-min-width: 28;
+    -fx-min-height: 28;
+    -fx-max-width: 28;
+    -fx-max-height: 28;
+    -fx-background-color: rgba(176,154,112,0.12);
+    -fx-background-radius: 5;
+    -fx-border-color: rgba(176,154,112,0.30);
+    -fx-border-radius: 5;
+}
 .landing-feature-card:hover { -fx-background-color: #292A25; -fx-border-color: #B09A70; }
 .landing-feature-index,.landing-step-number { -fx-text-fill: #B09A70; -fx-font-size: 11px; -fx-font-weight: bold; -fx-letter-spacing: 1px; }
 .landing-feature-title { -fx-text-fill: #F1EEE6; -fx-font-size: 15px; -fx-font-weight: bold; }
@@ -2357,6 +2373,7 @@
 .theme-light .landing-nav-link:hover,
 .theme-light .landing-nav-link:focused,
 .theme-light .landing-footer-link:hover { -fx-text-fill: #20211F; }
+.theme-light .landing-nav-link-active { -fx-text-fill: #20211F; -fx-border-color: transparent transparent #B09A70 transparent; }
 .theme-light .landing-theme-toggle { -fx-border-color: #C7C2B7; }
 .theme-light .landing-secondary-button { -fx-border-color: #C7C2B7; -fx-text-fill: #20211F; }
 .theme-light .landing-secondary-button:hover { -fx-border-color: #B09A70; -fx-text-fill: #6D5B3D; }
@@ -2372,6 +2389,7 @@
 .theme-light .landing-feature-card,
 .theme-light .landing-process-step { -fx-background-color: #FAF9F5; -fx-border-color: #D9D5CC; }
 .theme-light .landing-feature-card:hover { -fx-background-color: #F3EEE1; -fx-border-color: #B09A70; }
+.theme-light .landing-feature-icon { -fx-background-color: rgba(176,154,112,0.10); -fx-border-color: #D9C9A7; }
 .theme-light .landing-faq .titled-pane { -fx-background-color: #FAF9F5; -fx-border-color: #D9D5CC; }
 .theme-light .landing-faq .titled-pane > .title > .text { -fx-fill: #20211F; }
 .theme-light .landing-faq .titled-pane > .content { -fx-background-color: #FAF9F5; -fx-border-color: #D9D5CC transparent transparent transparent; }
