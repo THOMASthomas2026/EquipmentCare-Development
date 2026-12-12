@@ -20,17 +20,17 @@ import javafx.scene.shape.StrokeLineJoin;
  */
 public final class IconSystem {
 
-    public static final String COLOR_DEFAULT = "#A6A6A6";
-    public static final String COLOR_MUTED = "#858585";
-    public static final String COLOR_PRIMARY = "#F5F3EC";
-    public static final String COLOR_ON_PRIMARY = "#101010";
-    public static final String COLOR_ON_SUCCESS = "#101010";
-    public static final String COLOR_ACCENT = "#FFC928";
-    public static final String COLOR_SOFT_BLUE = "#FFE08A";
-    public static final String COLOR_CYAN = "#D6B44A";
-    public static final String COLOR_SUCCESS = "#76B77F";
-    public static final String COLOR_WARNING = "#D9A441";
-    public static final String COLOR_DANGER = "#D06D6D";
+    public static final String COLOR_DEFAULT = "#A7A69D";
+    public static final String COLOR_MUTED = "#77766F";
+    public static final String COLOR_PRIMARY = "#F1EEE6";
+    public static final String COLOR_ON_PRIMARY = "#181917";
+    public static final String COLOR_ON_SUCCESS = "#181917";
+    public static final String COLOR_ACCENT = "#B09A70";
+    public static final String COLOR_SOFT_BLUE = "#D9C9A7";
+    public static final String COLOR_CYAN = "#B09A70";
+    public static final String COLOR_SUCCESS = "#6E9E72";
+    public static final String COLOR_WARNING = "#B88C4A";
+    public static final String COLOR_DANGER = "#C46565";
 
     public enum Icon {
         LAYOUT_DASHBOARD(
