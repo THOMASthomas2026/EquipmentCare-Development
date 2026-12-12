@@ -11,8 +11,12 @@ import javafx.fxml.FXML;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.shape.Circle;
+import javafx.geometry.Rectangle2D;
 import javafx.util.Duration;
 
 /**
@@ -31,6 +35,7 @@ public class LandingController {
     @FXML private VBox faqSection;
     @FXML private StackPane brandLogo;
     @FXML private StackPane footerLogo;
+    @FXML private StackPane founderPhoto;
     @FXML private StackPane equipmentIcon;
     @FXML private StackPane maintenanceIcon;
     @FXML private StackPane preventiveIcon;
@@ -57,6 +62,7 @@ public class LandingController {
             footerLogo.getChildren().setAll(
                     BrandAssets.createFullLogo(30, true, "EQUIPMENTCARE / ACADEMIC PROJECT"));
         }
+        loadFounderPhoto();
         ThemeManager.configureToggle(themeToggleBtn, landingScroll.getScene());
         applyIcon(heroGetStartedBtn, IconSystem.Icon.LOG_IN);
         applyIcon(finalGetStartedBtn, IconSystem.Icon.LOG_IN);
@@ -136,6 +142,29 @@ public class LandingController {
         if (target != null) {
             target.getChildren().setAll(IconSystem.create(icon, 19, "#B09A70"));
         }
+    }
+
+    private void loadFounderPhoto() {
+        if (founderPhoto == null) {
+            return;
+        }
+        var resource = getClass().getResource("/com/equipmentcare/assets/team/thomas-tadege-eshibel.png");
+        if (resource == null) {
+            return;
+        }
+        Image image = new Image(resource.toExternalForm(), false);
+        double cropSize = Math.min(image.getWidth(), image.getHeight());
+        double cropX = (image.getWidth() - cropSize) / 2.0;
+        double cropY = (image.getHeight() - cropSize) / 2.0;
+
+        ImageView portrait = new ImageView(image);
+        portrait.setViewport(new Rectangle2D(cropX, cropY, cropSize, cropSize));
+        portrait.setFitWidth(178);
+        portrait.setFitHeight(178);
+        portrait.setPreserveRatio(false);
+        portrait.setClip(new Circle(89, 89, 89));
+        portrait.setAccessibleText("Portrait of Thomas Tadege Eshibel");
+        founderPhoto.getChildren().setAll(portrait);
     }
 
     private void setActiveNav(Button active) {

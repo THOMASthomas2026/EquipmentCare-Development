@@ -2463,6 +2463,58 @@
 .theme-light .landing-app-window-bar { -fx-background-color: #292A25; -fx-border-color: transparent transparent #383932 transparent; }
 .theme-light .landing-feature-card-featured { -fx-background-color: #F3EEE1; }
 .theme-light .landing-faq .titled-pane:expanded > .title { -fx-background-color: #F3EEE1; }
+
+/* Founder profile: editorial, single-member composition ready for future additions. */
+.landing-team {
+    -fx-background-color: #181917;
+    -fx-border-color: #383932 transparent;
+    -fx-border-width: 1 0;
+}
+.landing-team-member {
+    -fx-padding: 18 22 8 0;
+    -fx-max-width: 760;
+}
+.landing-founder-photo {
+    -fx-background-color: #22231F;
+    -fx-border-color: #B09A70;
+    -fx-border-width: 2;
+    -fx-border-radius: 999;
+    -fx-background-radius: 999;
+    -fx-padding: 7;
+    -fx-min-width: 196;
+    -fx-pref-width: 196;
+    -fx-max-width: 196;
+    -fx-min-height: 196;
+    -fx-pref-height: 196;
+    -fx-max-height: 196;
+}
+.landing-team-copy {
+    -fx-padding: 4 0 4 0;
+    -fx-max-width: 470;
+}
+.landing-team-name {
+    -fx-text-fill: #F1EEE6;
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+}
+.landing-team-role {
+    -fx-text-fill: #B09A70;
+    -fx-font-size: 10px;
+    -fx-font-weight: bold;
+    -fx-letter-spacing: 1.2px;
+}
+.landing-team-description {
+    -fx-text-fill: #A7A69D;
+    -fx-font-size: 13px;
+    -fx-line-spacing: 3px;
+}
+.theme-light .landing-team {
+    -fx-background-color: #FAF9F5;
+    -fx-border-color: #D9D5CC transparent;
+}
+.theme-light .landing-founder-photo { -fx-background-color: #F1EEE6; -fx-border-color: #B09A70; }
+.theme-light .landing-team-name { -fx-text-fill: #20211F; }
+.theme-light .landing-team-description { -fx-text-fill: #77766F; }
 .theme-light .landing-faq .titled-pane { -fx-background-color: #FAF9F5; -fx-border-color: #D9D5CC; }
 .theme-light .landing-faq .titled-pane > .title > .text { -fx-fill: #20211F; }
 .theme-light .landing-faq .titled-pane > .content { -fx-background-color: #FAF9F5; -fx-border-color: #D9D5CC transparent transparent transparent; }
