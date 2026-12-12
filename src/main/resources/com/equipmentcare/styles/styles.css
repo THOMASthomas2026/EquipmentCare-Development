@@ -2390,6 +2390,79 @@
 .theme-light .landing-process-step { -fx-background-color: #FAF9F5; -fx-border-color: #D9D5CC; }
 .theme-light .landing-feature-card:hover { -fx-background-color: #F3EEE1; -fx-border-color: #B09A70; }
 .theme-light .landing-feature-icon { -fx-background-color: rgba(176,154,112,0.10); -fx-border-color: #D9C9A7; }
+
+/* Product showcase and editorial card hierarchy. */
+.landing-showcase {
+    -fx-background-color: #22231F;
+    -fx-border-color: #383932 transparent;
+    -fx-border-width: 1 0;
+}
+.landing-showcase-grid { -fx-vgap: 22; -fx-padding: 12 0 0 0; }
+.landing-showcase-copy { -fx-padding: 22 24 22 0; }
+.landing-showcase-tags { -fx-padding: 8 0 0 0; }
+.landing-showcase-tag {
+    -fx-text-fill: #D9C9A7;
+    -fx-background-color: rgba(176,154,112,0.12);
+    -fx-border-color: rgba(176,154,112,0.30);
+    -fx-border-radius: 4;
+    -fx-background-radius: 4;
+    -fx-padding: 6 8;
+    -fx-font-size: 9px;
+    -fx-font-weight: bold;
+    -fx-letter-spacing: 1px;
+}
+.landing-app-window {
+    -fx-background-color: #181917;
+    -fx-border-color: #4D4E48;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.28), 24, 0.18, 0, 10);
+}
+.landing-app-window-bar {
+    -fx-background-color: #292A25;
+    -fx-border-color: transparent transparent #383932 transparent;
+    -fx-padding: 10 14;
+    -fx-spacing: 12;
+}
+.landing-window-controls { -fx-alignment: CENTER_LEFT; }
+.landing-window-dot { -fx-text-fill: #B09A70; -fx-font-size: 8px; }
+.landing-window-dot:first-child { -fx-text-fill: #C46565; }
+.landing-app-window-title { -fx-text-fill: #A7A69D; -fx-font-size: 10px; -fx-font-weight: bold; }
+.landing-app-window-status { -fx-text-fill: #77766F; -fx-font-size: 9px; -fx-letter-spacing: 1px; }
+.landing-app-window-body { -fx-padding: 16; }
+.landing-app-sidebar { -fx-background-color: #22231F; -fx-padding: 10; -fx-pref-width: 112; -fx-min-width: 100; }
+.landing-app-sidebar-brand { -fx-text-fill: #B09A70; -fx-font-size: 8px; -fx-font-weight: bold; -fx-letter-spacing: 1px; -fx-padding: 0 0 10 0; }
+.landing-app-sidebar-item,
+.landing-app-sidebar-active { -fx-text-fill: #77766F; -fx-font-size: 10px; -fx-padding: 6 7; }
+.landing-app-sidebar-active { -fx-background-color: rgba(176,154,112,0.13); -fx-text-fill: #F1EEE6; -fx-border-color: transparent transparent transparent #B09A70; -fx-border-width: 0 0 0 2; }
+.landing-app-main { -fx-padding: 4 2 0 2; }
+.landing-app-kicker { -fx-text-fill: #77766F; -fx-font-size: 8px; -fx-font-weight: bold; -fx-letter-spacing: 1px; }
+.landing-app-heading { -fx-text-fill: #F1EEE6; -fx-font-size: 15px; -fx-font-weight: bold; }
+.landing-app-chip { -fx-text-fill: #D9C9A7; -fx-background-color: rgba(176,154,112,0.12); -fx-background-radius: 4; -fx-padding: 5 7; -fx-font-size: 8px; -fx-font-weight: bold; -fx-letter-spacing: 1px; }
+.landing-app-summary-row { -fx-padding: 2 0 4 0; }
+.landing-app-summary { -fx-background-color: #22231F; -fx-border-color: #383932; -fx-border-radius: 5; -fx-background-radius: 5; -fx-padding: 10; -fx-spacing: 4; -fx-pref-width: 120; }
+.landing-app-summary-title { -fx-text-fill: #F1EEE6; -fx-font-size: 10px; -fx-font-weight: bold; }
+.landing-app-summary-copy { -fx-text-fill: #77766F; -fx-font-size: 9px; }
+.landing-app-list { -fx-background-color: #22231F; -fx-border-color: #383932; -fx-border-radius: 5; -fx-background-radius: 5; -fx-padding: 10; }
+.landing-app-list-head { -fx-text-fill: #77766F; -fx-font-size: 8px; -fx-font-weight: bold; -fx-letter-spacing: 1px; -fx-padding: 0 0 4 0; }
+.landing-app-list-head .label { -fx-text-fill: #77766F; }
+.landing-app-list-row { -fx-border-color: #383932 transparent transparent transparent; -fx-padding: 8 0 0 0; -fx-text-fill: #A7A69D; -fx-font-size: 10px; }
+.landing-app-list-row .label { -fx-text-fill: #A7A69D; }
+.landing-app-list-row .landing-app-row-status { -fx-text-fill: #D9C9A7; -fx-font-size: 8px; -fx-font-weight: bold; -fx-letter-spacing: 1px; }
+.landing-feature-card-featured { -fx-background-color: #292A25; -fx-min-height: 166; }
+.landing-feature-card-featured .landing-feature-title { -fx-font-size: 17px; }
+
+.landing-faq .titled-pane:expanded { -fx-border-color: #B09A70; }
+.landing-faq .titled-pane:expanded > .title { -fx-background-color: rgba(176,154,112,0.10); }
+.landing-faq .titled-pane > .title > .arrow-button { -fx-background-color: transparent; }
+.landing-faq .titled-pane > .title > .arrow-button .arrow { -fx-background-color: #B09A70; }
+
+.theme-light .landing-showcase { -fx-background-color: #FAF9F5; -fx-border-color: #D9D5CC transparent; }
+.theme-light .landing-showcase-tag { -fx-text-fill: #6D5B3D; -fx-background-color: #F3EEE1; -fx-border-color: #D9C9A7; }
+.theme-light .landing-app-window { -fx-background-color: #20211F; -fx-border-color: #4D4E48; }
+.theme-light .landing-app-window-bar { -fx-background-color: #292A25; -fx-border-color: transparent transparent #383932 transparent; }
+.theme-light .landing-feature-card-featured { -fx-background-color: #F3EEE1; }
+.theme-light .landing-faq .titled-pane:expanded > .title { -fx-background-color: #F3EEE1; }
 .theme-light .landing-faq .titled-pane { -fx-background-color: #FAF9F5; -fx-border-color: #D9D5CC; }
 .theme-light .landing-faq .titled-pane > .title > .text { -fx-fill: #20211F; }
 .theme-light .landing-faq .titled-pane > .content { -fx-background-color: #FAF9F5; -fx-border-color: #D9D5CC transparent transparent transparent; }
