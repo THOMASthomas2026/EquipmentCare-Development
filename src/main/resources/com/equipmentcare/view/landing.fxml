@@ -106,11 +106,74 @@
                     <Label styleClass="landing-section-description" text="EquipmentCare brings equipment records, maintenance requests, and service history into one desktop workspace. It gives teams a clearer place to review the information they already use." wrapText="true" />
                 </VBox>
 
+                <VBox styleClass="landing-section landing-showcase">
+                    <Label styleClass="landing-kicker" text="THE WORKSPACE" />
+                    <GridPane styleClass="landing-showcase-grid">
+                        <columnConstraints>
+                            <ColumnConstraints percentWidth="36" />
+                            <ColumnConstraints percentWidth="64" />
+                        </columnConstraints>
+                        <VBox spacing="18" styleClass="landing-showcase-copy" GridPane.columnIndex="0">
+                            <Label styleClass="landing-section-title" text="See EquipmentCare in action." wrapText="true" />
+                            <Label styleClass="landing-section-description" text="The application brings the next useful view closer: equipment records, maintenance requests, scheduled work, and the information each role needs to act." wrapText="true" />
+                            <HBox spacing="8" styleClass="landing-showcase-tags">
+                                <Label styleClass="landing-showcase-tag" text="EQUIPMENT" />
+                                <Label styleClass="landing-showcase-tag" text="MAINTENANCE" />
+                                <Label styleClass="landing-showcase-tag" text="REPORTS" />
+                            </HBox>
+                        </VBox>
+                        <VBox styleClass="landing-app-window" GridPane.columnIndex="1">
+                            <HBox alignment="CENTER_LEFT" styleClass="landing-app-window-bar">
+                                <HBox spacing="5" styleClass="landing-window-controls">
+                                    <Label styleClass="landing-window-dot" text="●" />
+                                    <Label styleClass="landing-window-dot" text="●" />
+                                    <Label styleClass="landing-window-dot" text="●" />
+                                </HBox>
+                                <Label styleClass="landing-app-window-title" text="EquipmentCare / Operations" />
+                                <Region HBox.hgrow="ALWAYS" />
+                                <Label styleClass="landing-app-window-status" text="WORKSPACE" />
+                            </HBox>
+                            <HBox styleClass="landing-app-window-body" spacing="14">
+                                <VBox styleClass="landing-app-sidebar" spacing="10">
+                                    <Label styleClass="landing-app-sidebar-brand" text="EQUIPMENTCARE" />
+                                    <Label styleClass="landing-app-sidebar-active" text="Overview" />
+                                    <Label styleClass="landing-app-sidebar-item" text="Equipment" />
+                                    <Label styleClass="landing-app-sidebar-item" text="Maintenance" />
+                                    <Label styleClass="landing-app-sidebar-item" text="Reports" />
+                                </VBox>
+                                <VBox styleClass="landing-app-main" spacing="12" HBox.hgrow="ALWAYS">
+                                    <HBox alignment="CENTER_LEFT">
+                                        <VBox spacing="2"><Label styleClass="landing-app-kicker" text="OPERATIONS OVERVIEW" /><Label styleClass="landing-app-heading" text="Keep the work visible." /></VBox>
+                                        <Region HBox.hgrow="ALWAYS" />
+                                        <Label styleClass="landing-app-chip" text="LIVE VIEW" />
+                                    </HBox>
+                                    <HBox spacing="8" styleClass="landing-app-summary-row">
+                                        <VBox styleClass="landing-app-summary"><Label styleClass="landing-app-summary-title" text="Equipment" /><Label styleClass="landing-app-summary-copy" text="Records and status" /></VBox>
+                                        <VBox styleClass="landing-app-summary"><Label styleClass="landing-app-summary-title" text="Requests" /><Label styleClass="landing-app-summary-copy" text="Work in progress" /></VBox>
+                                        <VBox styleClass="landing-app-summary"><Label styleClass="landing-app-summary-title" text="Schedules" /><Label styleClass="landing-app-summary-copy" text="Planned maintenance" /></VBox>
+                                    </HBox>
+                                    <VBox styleClass="landing-app-list" spacing="8">
+                                        <HBox styleClass="landing-app-list-head"><Label text="WORKSPACE VIEW" /><Region HBox.hgrow="ALWAYS" /><Label text="STATUS" /></HBox>
+                                        <HBox styleClass="landing-app-list-row"><Label text="Equipment register" /><Region HBox.hgrow="ALWAYS" /><Label styleClass="landing-app-row-status" text="AVAILABLE" /></HBox>
+                                        <HBox styleClass="landing-app-list-row"><Label text="Maintenance queue" /><Region HBox.hgrow="ALWAYS" /><Label styleClass="landing-app-row-status" text="TRACKED" /></HBox>
+                                        <HBox styleClass="landing-app-list-row"><Label text="Service history" /><Region HBox.hgrow="ALWAYS" /><Label styleClass="landing-app-row-status" text="VISIBLE" /></HBox>
+                                    </VBox>
+                                </VBox>
+                            </HBox>
+                        </VBox>
+                    </GridPane>
+                </VBox>
+
                 <VBox fx:id="featuresSection" styleClass="landing-section">
                     <Label styleClass="landing-kicker" text="BUILT AROUND THE WORK" />
                     <Label styleClass="landing-section-title" text="Everything organized in one place." wrapText="true" />
                     <GridPane hgap="14" vgap="14" styleClass="landing-feature-grid">
-                        <VBox styleClass="landing-feature-card" GridPane.columnIndex="0" GridPane.rowIndex="0">
+                        <columnConstraints>
+                            <ColumnConstraints percentWidth="33.33" />
+                            <ColumnConstraints percentWidth="33.33" />
+                            <ColumnConstraints percentWidth="33.34" />
+                        </columnConstraints>
+                        <VBox styleClass="landing-feature-card landing-feature-card-featured" GridPane.columnIndex="0" GridPane.columnSpan="2" GridPane.rowIndex="0">
                             <StackPane fx:id="equipmentIcon" styleClass="landing-feature-icon" />
                             <Label styleClass="landing-feature-index" text="01" />
                             <Label styleClass="landing-feature-title" text="Equipment records" />
