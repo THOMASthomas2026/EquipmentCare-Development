@@ -43,7 +43,7 @@ public final class BrandAssets {
     /**
      * Orbit Core emblem:
      * Precision chamfered central engineering core surrounded by a tilted orbital ring
-     * and an orbiting telemetry marker node. Clean white, silver, soft blue & deep blue geometry.
+     * and an orbiting telemetry marker node. Clean warm white, charcoal, and gold geometry.
      */
     public static Node createIconLogo(double size) {
         Group emblem = new Group();
@@ -51,9 +51,9 @@ public final class BrandAssets {
         // Subtle deep-space frame circle
         Circle backdrop = new Circle(32.0, 32.0, 29.0);
         backdrop.setFill(new LinearGradient(0, 0, 1, 1, true, CycleMethod.NO_CYCLE,
-                new Stop(0, Color.web("#0B1020")),
-                new Stop(1, Color.web("#10182A"))));
-        backdrop.setStroke(Color.web("#1C2942"));
+                new Stop(0, Color.web("#101010")),
+                new Stop(1, Color.web("#191919"))));
+        backdrop.setStroke(Color.web("#303030"));
         backdrop.setStrokeWidth(1.5);
 
         // Tilted orbital ring arc (open sweep behind & across core)
@@ -61,21 +61,21 @@ public final class BrandAssets {
         Arc orbitBack = new Arc(32.0, 32.0, 22.5, 9.2, 24, 308);
         orbitBack.setType(ArcType.OPEN);
         orbitBack.setFill(Color.TRANSPARENT);
-        orbitBack.setStroke(Color.web("#357CF6"));
+        orbitBack.setStroke(Color.web("#FFC928"));
         orbitBack.setStrokeWidth(2.4);
         orbitBack.setStrokeLineCap(StrokeLineCap.ROUND);
 
         Arc orbitAccent = new Arc(32.0, 32.0, 22.5, 9.2, 195, 130);
         orbitAccent.setType(ArcType.OPEN);
         orbitAccent.setFill(Color.TRANSPARENT);
-        orbitAccent.setStroke(Color.web("#79AAFF"));
+        orbitAccent.setStroke(Color.web("#FFE08A"));
         orbitAccent.setStrokeWidth(2.6);
         orbitAccent.setStrokeLineCap(StrokeLineCap.ROUND);
 
         // Orbital telemetry satellite marker riding upper-right trajectory
-        Circle markerHalo = new Circle(51.5, 27.6, 5.2, Color.web("#0B1020"));
-        Circle markerDot = new Circle(51.5, 27.6, 3.3, Color.web("#F2F5FC"));
-        markerDot.setStroke(Color.web("#79AAFF"));
+        Circle markerHalo = new Circle(51.5, 27.6, 5.2, Color.web("#101010"));
+        Circle markerDot = new Circle(51.5, 27.6, 3.3, Color.web("#F5F3EC"));
+        markerDot.setStroke(Color.web("#FFE08A"));
         markerDot.setStrokeWidth(1.4);
 
         orbitGroup.getChildren().addAll(orbitBack, orbitAccent, markerHalo, markerDot);
@@ -93,17 +93,17 @@ public final class BrandAssets {
                 20.5, 27.0
         );
         outerCore.setFill(new LinearGradient(0, 0, 1, 1, true, CycleMethod.NO_CYCLE,
-                new Stop(0, Color.web("#F2F5FC")),
-                new Stop(1, Color.web("#A5B5CE"))));
-        outerCore.setStroke(Color.web("#151E32"));
+                new Stop(0, Color.web("#F5F3EC")),
+                new Stop(1, Color.web("#A6A6A6"))));
+        outerCore.setStroke(Color.web("#232323"));
         outerCore.setStrokeWidth(1.2);
 
         // Inner deep-blue core aperture + vertical alignment crosshair bar
-        Circle innerAperture = new Circle(32.0, 32.0, 5.4, Color.web("#080D18"));
-        innerAperture.setStroke(Color.web("#357CF6"));
+        Circle innerAperture = new Circle(32.0, 32.0, 5.4, Color.web("#101010"));
+        innerAperture.setStroke(Color.web("#FFC928"));
         innerAperture.setStrokeWidth(1.6);
 
-        Circle coreBeacon = new Circle(32.0, 32.0, 2.0, Color.web("#79AAFF"));
+        Circle coreBeacon = new Circle(32.0, 32.0, 2.0, Color.web("#FFE08A"));
 
         emblem.getChildren().addAll(backdrop, outerCore, innerAperture, coreBeacon, orbitGroup);
 
@@ -135,11 +135,11 @@ public final class BrandAssets {
 
         Label title = new Label("EquipmentCare");
         title.setFont(Font.font("Segoe UI", FontWeight.BOLD, Math.max(16, iconSize * 0.44)));
-        title.setTextFill(darkBackground ? Color.web("#F2F5FC") : Color.web("#0F172A"));
+        title.setTextFill(darkBackground ? Color.web("#F5F3EC") : Color.web("#191919"));
 
         Label tag = new Label(subtitleText);
         tag.setFont(Font.font("Segoe UI", FontWeight.BOLD, Math.max(9.0, iconSize * 0.19)));
-        tag.setTextFill(Color.web("#79AAFF"));
+        tag.setTextFill(Color.web("#FFC928"));
 
         VBox textCol = new VBox(1.5, title, tag);
         textCol.setAlignment(Pos.CENTER_LEFT);
@@ -184,7 +184,7 @@ public final class BrandAssets {
     public static Node createGithubIcon(double size) {
         SVGPath mark = new SVGPath();
         mark.setContent("M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.57.11.78-.25.78-.55 0-.27-.01-1.17-.02-2.12-3.2.69-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.71.08-.71 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.23-1.28-5.23-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.06 11.06 0 0 1 5.8 0c2.21-1.49 3.18-1.18 3.18-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.39-5.25 5.67.41.36.78 1.06.78 2.14 0 1.55-.01 2.8-.01 3.18 0 .31.21.67.79.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z");
-        mark.setFill(Color.web("#F2F5FC"));
+        mark.setFill(Color.web("#F5F3EC"));
         double scale = size / 24.0;
         mark.getTransforms().add(new Scale(scale, scale, 0, 0));
         return new Group(mark);
@@ -238,7 +238,7 @@ public final class BrandAssets {
                     iv.setClip(new Circle(radius, radius, radius));
 
                     Circle ring = new Circle(radius, Color.TRANSPARENT);
-                    ring.setStroke(Color.web("#357CF6"));
+                    ring.setStroke(Color.web("#FFC928"));
                     ring.setStrokeWidth(Math.max(1.2, diameter * 0.04));
 
                     StackPane wrap = new StackPane(iv, ring);
@@ -253,13 +253,13 @@ public final class BrandAssets {
 
         Circle bg = new Circle(radius);
         bg.setFill(new LinearGradient(0, 0, 1, 1, true, CycleMethod.NO_CYCLE,
-                new Stop(0, Color.web("#151E32")),
-                new Stop(1, Color.web("#1E3560"))));
-        bg.setStroke(Color.web("#357CF6"));
+                new Stop(0, Color.web("#232323")),
+                new Stop(1, Color.web("#4A3B16"))));
+        bg.setStroke(Color.web("#FFC928"));
         bg.setStrokeWidth(Math.max(1.2, diameter * 0.04));
 
         Label initials = new Label(extractInitials(fullName));
-        initials.setTextFill(Color.web("#F2F5FC"));
+        initials.setTextFill(Color.web("#F5F3EC"));
         initials.setFont(Font.font("Segoe UI", FontWeight.BOLD, Math.max(10.0, diameter * 0.36)));
 
         StackPane fallback = new StackPane(bg, initials);
