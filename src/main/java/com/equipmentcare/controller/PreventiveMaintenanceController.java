@@ -1,9 +1,9 @@
 package com.equipmentcare.controller;
 
 import com.equipmentcare.MainApp;
-import com.equipmentcare.model.Equipment;
-import com.equipmentcare.model.PreventiveMaintenanceLog;
-import com.equipmentcare.model.Technician;
+import com.equipmentcare.model.Models.Equipment;
+import com.equipmentcare.model.Models.PreventiveMaintenanceLog;
+import com.equipmentcare.model.Models.Technician;
 import com.equipmentcare.service.AccessControlService;
 import com.equipmentcare.service.EquipmentService;
 import com.equipmentcare.service.PreventiveMaintenanceService;
