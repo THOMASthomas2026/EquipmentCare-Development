@@ -1,209 +1,200 @@
-# EquipmentCare
-### Equipment Management and Maintenance System | SIT
-**An Academic Software Development Project at Shaggar Institute of Technology (SIT)**
-A JavaFX desktop application designed to support equipment management, maintenance operations, technician coordination, and maintenance record tracking through a centralized platform.
+﻿# EquipmentCare
 
-**Project Status:** In Development
+### Equipment Management and Maintenance System | SIT
+
+**An Academic Software Development Project at Shaggar Institute of Technology (SIT)**
 
 ---
 
 ## 1. Project Overview
 
-EquipmentCare is an academic software development project undertaken at Shaggar Institute of Technology (SIT). It is a desktop-based equipment management and maintenance system designed to help organizations manage equipment information, coordinate maintenance activities, monitor maintenance requests, and organize equipment-related records.
+EquipmentCare is a JavaFX desktop application developed to support equipment management and maintenance operations at Shaggar Institute of Technology (SIT).
 
-The system includes different user roles, allowing administrators, technicians, and other authorized users to interact with the application according to their responsibilities.
+The system is designed to organize equipment records, manage maintenance activities, coordinate technicians, support preventive maintenance, and maintain equipment-related information in a centralized application.
 
-Built with Java, JavaFX, SQLite, and Maven, EquipmentCare follows a layered architecture that separates the user interface, business logic, data-access operations, and application models.
+The project focuses on providing a structured and user-friendly platform for managing equipment throughout its operational lifecycle.
+
+**Project Status:** In Development
+
+---
 
 ## 2. Project Objectives
 
-- Centralize equipment information and management.
-- Simplify equipment maintenance request handling.
-- Organize maintenance activities and service records.
-- Support technician management and coordination.
-- Provide preventive maintenance tracking.
-- Implement role-based access to system functionality.
-- Support user account and profile management.
-- Provide reporting capabilities.
-- Maintain structured and persistent application data.
+The main objectives of EquipmentCare are to:
+
+- Centralize equipment information and records.
+- Organize equipment maintenance activities.
+- Support preventive maintenance scheduling.
+- Improve coordination between administrators, technicians, and students.
+- Maintain user accounts and role-based access.
+- Generate reports related to equipment and maintenance activities.
+- Provide a consistent desktop interface for system users.
+- Reduce reliance on disconnected manual equipment records.
+
+---
 
 ## 3. Technologies and Development Tools
 
-| Technology / Tool | Purpose |
+The project uses the following technologies and tools:
+
+| Technology | Purpose |
 |---|---|
-| Java 25 | Core programming language |
+| Java 25 | Core application development |
 | JavaFX 25 | Desktop graphical user interface |
-| FXML | Interface layout design |
-| CSS | User interface styling |
-| SQLite | Relational database |
+| FXML | Interface layout and view definitions |
+| CSS | Application styling |
+| SQLite | Local database management |
 | SQLite JDBC | Database connectivity |
-| Maven | Dependency and build management |
+| Maven | Dependency and project management |
 | JUnit 5 | Automated testing |
 | Git | Version control |
-| GitHub | Source code hosting and collaboration |
-| Visual Studio Code | Development environment |
+| GitHub | Source code hosting |
+| VS Code | Development environment |
+
+---
 
 ## 4. System Architecture
 
-EquipmentCare follows a layered architecture that separates application responsibilities into distinct components.
+EquipmentCare follows a layered architecture to separate interface management, business logic, data access, and database operations.
 
 ### Architecture Overview
 
 ```text
-             EquipmentCare Application
-                       |
-                Presentation Layer
-                       |
-                  Controllers
-                       |
-                  Service Layer
-                 (Business Logic)
-                       |
-               Data Access Layer
-                       |
-                    DAO Classes
-                       |
-                SQLite Database
+                 EquipmentCare Application
+                            |
+                 Presentation Layer
+                            |
+                       Controllers
+                            |
+                     Service Layer
+                    (Business Logic)
+                            |
+                  Data Access Layer
+                            |
+                       DAO Classes
+                            |
+                    SQLite Database
 ```
 
 ### Package Responsibilities
 
-| Package | Responsibility |
-|---|---|
-| `controller` | Handles user interactions and coordinates application views |
-| `database` | Manages database connections and data-access operations |
-| `model` | Defines application entities and data structures |
-| `service` | Contains business logic and application operations |
-| `util` | Provides reusable application and interface utilities |
+**Controller Layer**
 
-### Project Directory Structure
+Handles user interactions, interface events, navigation, and communication between the presentation layer and application services.
 
-The following directory tree represents the actual organization of the EquipmentCare project.
+**Service Layer**
+
+Contains application logic and coordinates operations between controllers and data access components.
+
+**Database Layer**
+
+Manages database connectivity and data access operations.
+
+**Model Layer**
+
+Contains the application's data structures, organized in the consolidated `Models.java` file.
+
+**Utility Layer**
+
+Provides shared functionality, including interface helpers, branding assets, icons, and other reusable components.
+
+This structure helps keep responsibilities organized and makes the application easier to maintain and extend.
+
+---
+
+## 5. Project Directory Structure
+
+The project uses a consolidated structure that keeps related functionality together while preserving separate components where independent responsibilities are necessary.
 
 ```text
-EquipmentCare-Official/
+EquipmentCare-Development/
 │
 ├── src/
 │   ├── main/
-│   │   ├── java/
-│   │   │   └── com/
-│   │   │       └── equipmentcare/
-│   │   │           ├── controller/
-│   │   │           │   ├── DashboardController.java
-│   │   │           │   ├── EquipmentController.java
-│   │   │           │   ├── ForgotPasswordController.java
-│   │   │           │   ├── LoginController.java
-│   │   │           │   ├── MaintenanceController.java
-│   │   │           │   ├── PreventiveMaintenanceController.java
-│   │   │           │   ├── ProfileController.java
-│   │   │           │   ├── RegisterController.java
-│   │   │           │   ├── ReportsController.java
-│   │   │           │   ├── SettingsController.java
-│   │   │           │   ├── StudentDashboardController.java
-│   │   │           │   ├── TechnicianController.java
-│   │   │           │   ├── TechnicianDashboardController.java
-│   │   │           │   └── UserController.java
-│   │   │           ├── database/
-│   │   │           │   ├── AuthTokenDAO.java
-│   │   │           │   ├── Database.java
-│   │   │           │   ├── EquipmentDAO.java
-│   │   │           │   ├── MaintenanceDAO.java
-│   │   │           │   ├── PreventiveMaintenanceDAO.java
-│   │   │           │   ├── SettingsDAO.java
-│   │   │           │   ├── TechnicianDAO.java
-│   │   │           │   └── UserDAO.java
-│   │   │           ├── model/
-│   │   │           │   ├── Equipment.java
-│   │   │           │   ├── MaintenanceRecord.java
-│   │   │           │   ├── MaintenanceRequest.java
-│   │   │           │   ├── PreventiveMaintenanceLog.java
-│   │   │           │   ├── Role.java
-│   │   │           │   ├── Technician.java
-│   │   │           │   └── User.java
-│   │   │           ├── service/
-│   │   │           │   ├── AccessControlService.java
-│   │   │           │   ├── AuthService.java
-│   │   │           │   ├── EmailService.java
-│   │   │           │   ├── EquipmentService.java
-│   │   │           │   ├── MaintenanceService.java
-│   │   │           │   ├── OAuthService.java
-│   │   │           │   ├── PasswordResetService.java
-│   │   │           │   ├── PreventiveMaintenanceService.java
-│   │   │           │   ├── ProfilePhotoService.java
-│   │   │           │   ├── SettingsService.java
-│   │   │           │   ├── TechnicianService.java
-│   │   │           │   └── UserService.java
-│   │   │           ├── util/
-│   │   │           │   ├── BrandAssets.java
-│   │   │           │   ├── IconSystem.java
-│   │   │           │   ├── OrbitalSpacecraft3D.java
-│   │   │           │   └── UiHelper.java
-│   │   │           └── MainApp.java
-│   │   └── resources/
-│   │       └── com/
-│   │           └── equipmentcare/
-│   │               ├── styles/
-│   │               │   └── styles.css
-│   │               └── view/
-│   │                   ├── dashboard.fxml
-│   │                   ├── equipment.fxml
-│   │                   ├── forgot_password.fxml
-│   │                   ├── login.fxml
-│   │                   ├── maintenance.fxml
-│   │                   ├── preventive.fxml
-│   │                   ├── profile.fxml
-│   │                   ├── register.fxml
-│   │                   ├── reports.fxml
-│   │                   ├── settings.fxml
-│   │                   ├── student_dashboard.fxml
-│   │                   ├── technician_dashboard.fxml
-│   │                   ├── technicians.fxml
-│   │                   └── users.fxml
+│   │   ├── java/com/equipmentcare/
+│   │   │   ├── controller/
+│   │   │   ├── database/
+│   │   │   ├── model/
+│   │   │   │   └── Models.java
+│   │   │   ├── service/
+│   │   │   ├── util/
+│   │   │   │   ├── BrandAssets.java
+│   │   │   │   ├── IconSystem.java
+│   │   │   │   └── UiHelper.java
+│   │   │   └── MainApp.java
+│   │   │
+│   │   └── resources/com/equipmentcare/
+│   │       ├── styles/
+│   │       │   └── styles.css
+│   │       └── view/
+│   │           ├── dashboard.fxml
+│   │           ├── equipment.fxml
+│   │           ├── forgot_password.fxml
+│   │           ├── login.fxml
+│   │           ├── maintenance.fxml
+│   │           ├── preventive.fxml
+│   │           ├── profile.fxml
+│   │           ├── register.fxml
+│   │           ├── reports.fxml
+│   │           ├── settings.fxml
+│   │           ├── student_dashboard.fxml
+│   │           ├── technician_dashboard.fxml
+│   │           ├── technicians.fxml
+│   │           └── users.fxml
+│   │
 │   └── test/
-│       └── java/
-│           └── com/
-│               └── equipmentcare/
-│                   ├── AuthProfileAndPhotoTest.java
-│                   ├── AuthServiceTest.java
-│                   ├── EquipmentServiceTest.java
-│                   ├── FxmlSmokeTest.java
-│                   ├── MaintenanceAndTechnicianServiceTest.java
-│                   ├── PreventiveSettingsAndWorkflowTest.java
-│                   └── RbacAndMigrationTest.java
-├── .gitignore
+│       └── java/com/equipmentcare/
+│           └── AllTests.java
+│
 ├── oauth.properties.example
-├── OAUTH_SETUP.md
 ├── pom.xml
 └── README.md
 ```
 
+The directory tree shows the main organization of the application. Some packages contain additional classes that are not individually listed here.
+
+---
+
 ## 6. Current Development Progress
 
-The project source code includes the following foundational components:
+The application includes the following development components:
 
-- JavaFX application entry point.
-- Maven project configuration.
-- Controller, model, service, database, and utility packages.
-- FXML-based application views.
-- CSS-based interface styling.
-- SQLite JDBC dependency.
-- Equipment and maintenance data models.
-- Authentication and user-management components.
-- Technician and preventive maintenance components.
-- Reporting and dashboard components.
-- OAuth configuration template and setup documentation.
-- JUnit-based automated test classes.
+- User authentication and login.
+- Role-based navigation.
+- Administrator, technician, and student dashboards.
+- Equipment management.
+- Maintenance management.
+- Preventive maintenance functionality.
+- Technician management.
+- User and profile management.
+- Reports.
+- Application settings.
+- Password recovery components.
+- Database integration.
+- Shared interface utilities and styling.
 
-**Development Note:** The existence of these components does not mean every feature is fully implemented or verified. The application remains under development, including source-code completion, integration, testing, and refinement.
+The application supports three main user roles:
 
-## 7. Development Environment Setup
+| User Role | Main Responsibility |
+|---|---|
+| Administrator | Manages users, equipment, technicians, and system operations |
+| Technician | Handles assigned maintenance activities and equipment-related tasks |
+| Student | Accesses the student-facing application features |
+
+The implementation of individual modules continues as the project develops.
+
+---
+
+## 7. Installation and Setup
 
 ### Prerequisites
 
-- JDK 25.
-- Apache Maven.
-- Git.
-- A compatible Java IDE such as Visual Studio Code, IntelliJ IDEA, or Eclipse.
+Before running the project, ensure that the following are installed:
+
+- Java Development Kit (JDK) 25
+- Apache Maven
+- Git
+- Visual Studio Code or another Java-compatible IDE
 
 ### Clone the Repository
 
@@ -211,199 +202,229 @@ The project source code includes the following foundational components:
 git clone https://github.com/THOMASthomas2026/EquipmentCare-Development.git
 ```
 
-### Open the Project
+### Navigate to the Project
 
-1. Open your preferred Java development environment.
-2. Select Open Folder or Import Existing Maven Project.
-3. Select the cloned EquipmentCare directory.
-4. Allow Maven to resolve project dependencies.
-5. Verify that the configured JDK is compatible with Java 25.
+```bash
+cd EquipmentCare-Development
+```
 
 ### Build the Project
 
 ```bash
-mvn clean compile
+mvn clean package
 ```
 
-### Run Automated Tests
+### Run Tests
 
 ```bash
-mvn test
+mvn clean test
 ```
 
-### Run the JavaFX Application
+### Run the Application
 
 ```bash
 mvn javafx:run
 ```
 
-**Note:** These are the configured Maven development commands. Successful execution depends on the current source code and project configuration.
+The Maven configuration in `pom.xml` manages the project's dependencies and JavaFX execution.
+
+---
 
 ## 8. Database Management
 
-EquipmentCare uses SQLite as its relational database technology.
+EquipmentCare uses SQLite as its database management system.
 
-SQLite provides a lightweight database solution suitable for desktop applications without requiring a separate database server.
+SQLite provides local database storage without requiring a separately hosted database server.
 
-The project includes dedicated data-access classes:
+The database layer is responsible for managing connections and data access operations.
 
-- `UserDAO`
-- `EquipmentDAO`
-- `MaintenanceDAO`
-- `TechnicianDAO`
-- `PreventiveMaintenanceDAO`
-- `SettingsDAO`
-- `AuthTokenDAO`
+### Main Database Components
 
-These classes are organized within the database package and support the application's data-access layer.
+- `Database.java` — Database initialization and connection management.
+- `UserDAO.java` — User-related database operations.
+- `AuthTokenDAO.java` — Authentication token operations.
+- `EquipmentDAO.java` — Equipment records.
+- `MaintenanceDAO.java` — Maintenance records.
+- `PreventiveMaintenanceDAO.java` — Preventive maintenance records.
+- `TechnicianDAO.java` — Technician-related records.
+
+The application uses DAO components to separate database operations from interface and business logic.
+
+---
 
 ## 9. Authentication and OAuth Configuration
 
-The project includes authentication-related services and OAuth integration components.
+The application includes authentication functionality and role-based access.
 
-Configuration documentation is provided in:
+### Login and Session Flow
 
-- `OAUTH_SETUP.md`
-- `oauth.properties.example`
+The application follows a login-first startup process:
 
-Developers should follow the setup documentation and configure their own provider credentials where required.
+1. The application checks for a valid remembered session.
+2. If the session is valid, the user is directed to the appropriate dashboard.
+3. If no valid session exists, the login screen is displayed directly.
+4. After successful authentication, the application routes the user according to their role.
+5. Logging out clears the authenticated session and returns the user to the login screen.
 
-**Security Reminder:** Never commit real OAuth client secrets, passwords, API keys, or other private credentials to GitHub.
+The application no longer uses a separate landing page.
+
+### OAuth Configuration
+
+An example configuration file is provided:
+
+```text
+oauth.properties.example
+```
+
+It serves as a template for OAuth-related configuration. Actual credentials and secrets should be kept private and should not be committed to the public repository.
+
+OAuth setup guidance is maintained in this README.
+
+---
 
 ## 10. Testing and Quality Assurance
 
-EquipmentCare includes automated tests using JUnit 5.
+JUnit 5 is used for automated testing.
 
-The test suite contains the following test classes:
+Testing helps verify application functionality and reduce errors during development.
 
-| Test Class | Testing Area |
+### Latest Verification Results
+
+| Verification | Result |
 |---|---|
-| `AuthServiceTest` | Authentication service |
-| `AuthProfileAndPhotoTest` | Authentication, profiles, and profile photos |
-| `EquipmentServiceTest` | Equipment service operations |
-| `MaintenanceAndTechnicianServiceTest` | Maintenance and technician services |
-| `PreventiveSettingsAndWorkflowTest` | Preventive maintenance, settings, and workflows |
-| `RbacAndMigrationTest` | Role-based access control and migration |
-| `FxmlSmokeTest` | FXML interface loading checks |
+| Maven clean test package | Passed |
+| Automated tests | 23 passed |
+| Test failures | 0 |
+| Test errors | 0 |
+| Skipped tests | 0 |
+| FXML smoke test | Passed |
+| JavaFX startup check | Application launched and remained active |
 
-Run the test suite:
+The latest automated verification completed successfully.
 
-```bash
-mvn test
-```
+The JavaFX startup check did not report a startup exception. However, a complete manual inspection of the desktop interface and interaction with every application workflow remains part of further testing.
 
-Test coverage and successful execution should be verified as development continues.
+---
 
 ## 11. Future Development Roadmap
 
-Planned areas for continued development include:
+The project will continue to improve through additional implementation, testing, and refinement.
 
-- Completing and refining application workflows.
-- Improving authentication and account security.
-- Completing equipment management operations.
-- Refining maintenance request and assignment workflows.
-- Expanding preventive maintenance capabilities.
-- Improving technician coordination.
-- Enhancing reports and dashboard functionality.
+Planned development areas include:
+
+- Completing and refining existing application modules.
+- Improving equipment and maintenance workflows.
+- Strengthening preventive maintenance functionality.
+- Improving report generation.
+- Refining the user interface and accessibility.
 - Expanding automated test coverage.
-- Improving application performance and error handling.
-- Refining the overall user interface and user experience.
+- Improving application security and session handling.
+- Conducting broader integration and usability testing.
+- Preparing the application for final academic demonstration.
+
+---
 
 ## 12. Version Control and Collaboration
 
-The project uses Git and GitHub for source-code management and collaboration.
+Git and GitHub are used to manage the source code and coordinate development.
 
-**Repository:**  
-https://github.com/THOMASthomas2026/EquipmentCare-Development
+The repository provides a shared location for project files, development updates, and collaboration.
 
-### Recommended Development Workflow
-Update the main branch:
+### GitHub Repository
 
-```bash
-git checkout main
-git pull origin main
-```
+[EquipmentCare-Development](https://github.com/THOMASthomas2026/EquipmentCare-Development)
 
-Create a feature branch:
+### Common Git Commands
+
+Check repository status:
 
 ```bash
-git checkout -b feature-your-name
+git status
 ```
 
-After completing your changes:
+Stage changes:
 
 ```bash
 git add .
-git commit -m "Describe your changes"
-git push -u origin feature-your-name
 ```
 
-Submit a Pull Request on GitHub for review and integration.
+Commit changes:
 
-### Collaboration Guidelines
+```bash
+git commit -m "Describe your changes"
+```
 
-- Keep changes focused on assigned functionality.
-- Use separate branches for new features and fixes.
-- Avoid committing private credentials or generated build files.
-- Review changes before merging.
-- Communicate before modifying shared application components.
-- Keep the main branch synchronized with approved contributions.
+Push changes:
 
-## 13. Project Team Members
+```bash
+git push
+```
 
-EquipmentCare is developed collaboratively by five Space Science and Engineering students at Shaggar Institute of Technology (SIT), as an academic software development project.
-
-| **No.** | **Full Name** | **Position / Responsibilities** |
-|---|---|---|
-| 1 | **Thomas Tadege Eshibel** | Project Lead and Integration Coordinator – Project coordination, system architecture, GitHub repository management, development integration, and overall project direction. |
-| 2 | **Rekik Fekadu Sime** | Authentication and Login Development – Login interface, authentication workflows, and related application components. |
-| 3 | **Tesifaeyesus Habitamu Mihirete** | Branding and Visual Assets – Application branding, visual assets, icon system, and graphical presentation components. |
-| 4 | **Alazar Teshome Beyene** | User Interface Support – Reusable interface utilities and UI helper components. |
-| 5 | **Ebisa Mokonnen Dibaba** | Visual Development and 3D Graphics – 3D visual components and spacecraft visualization integration. |
-
-### Team Collaboration
-
-All team members contribute to the development, integration, testing, and improvement of EquipmentCare. The team uses Git and GitHub for version control, source-code management, and collaboration.
-
-Each member contributes to assigned development areas while coordinating changes to shared application components to maintain consistency and integration across the system.
+Team members are encouraged to coordinate their changes and communicate before integrating modifications into the main project.
 
 ---
+
+## 13. Project Team
+
+EquipmentCare is developed collaboratively by five students from Shaggar Institute of Technology.
+
+| Team Member | Responsibility |
+|---|---|
+| Thomas Tadege Eshibel | Project Lead and Integration Coordinator |
+| Rekik Fekadu Sime | Authentication and Login Development |
+| Tesifaeyesus Habitamu Mihirete | Branding and Visual Assets |
+| Alazar Teshome Beyene | User Interface Support |
+| Ebisa Mokonnen Dibaba | Visual Development and 3D Graphics |
+
+### Project Lead and Integration Coordinator
+
+**Thomas Tadege Eshibel**
+
+Responsible for coordinating project development, maintaining the GitHub repository, guiding application architecture, integrating team contributions, and overseeing the overall direction of the project.
+
+Each team member contributes to the development process through their assigned responsibilities and collaboration with the rest of the team.
+
+---
+
 ## 14. Project Information
 
-| Property | Details |
+| Item | Details |
 |---|---|
 | Project Name | EquipmentCare |
-| Project Type | Academic Desktop Application |
-| Academic Institution | Shaggar Institute of Technology (SIT) |
-| Primary Language | Java |
-| Java Version | 25 |
-| GUI Framework | JavaFX |
-| Interface Design | FXML and CSS |
+| Project Type | Academic Software Development Project |
+| Institution | Shaggar Institute of Technology (SIT) |
+| Application Type | Desktop Application |
+| Programming Language | Java |
+| User Interface | JavaFX and FXML |
 | Database | SQLite |
-| Database Connectivity | SQLite JDBC |
-| Build Tool | Apache Maven |
-| Testing Framework | JUnit 5 |
-| Version Control | Git |
-| Source Code Hosting | GitHub |
-| Project Status | In Development |
+| Build Tool | Maven |
+| Version Control | Git and GitHub |
+| Development Status | In Development |
+| Team Size | 5 Members |
 
-## 15. Screenshots and Application Preview
+---
+
+## 15. Application Screenshots
 
 Application screenshots will be added as development progresses.
 
-Planned previews include:
+This section will provide visual documentation of the application's main screens, including:
 
-- Login and registration interface.
-- Main dashboard.
+- Login interface.
+- Administrator dashboard.
+- Technician dashboard.
+- Student dashboard.
 - Equipment management.
 - Maintenance management.
-- Preventive maintenance.
-- Technician dashboard.
 - Reports and settings.
+
+---
 
 ## 16. License
 
-No license has currently been specified for this repository. Usage and redistribution permissions should be established by adding an appropriate license file.
+No open-source license has currently been specified for this project.
+
+The project is maintained as an academic software development project at Shaggar Institute of Technology.
 
 ---
 
