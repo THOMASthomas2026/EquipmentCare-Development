@@ -2,8 +2,8 @@ package com.equipmentcare.controller;
 
 import com.equipmentcare.MainApp;
 import com.equipmentcare.database.MaintenanceDAO;
-import com.equipmentcare.model.MaintenanceRequest;
-import com.equipmentcare.model.Technician;
+import com.equipmentcare.model.Models.MaintenanceRequest;
+import com.equipmentcare.model.Models.Technician;
 import com.equipmentcare.service.AccessControlService;
 import com.equipmentcare.service.SettingsService;
 import com.equipmentcare.service.TechnicianService;
