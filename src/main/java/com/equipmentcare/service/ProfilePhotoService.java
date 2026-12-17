@@ -2,8 +2,8 @@ package com.equipmentcare.service;
 
 import com.equipmentcare.database.Database;
 import com.equipmentcare.database.UserDAO;
-import com.equipmentcare.model.Role;
-import com.equipmentcare.model.User;
+import com.equipmentcare.model.Models.Role;
+import com.equipmentcare.model.Models.User;
 
 import javax.imageio.ImageIO;
 import java.awt.Graphics2D;
