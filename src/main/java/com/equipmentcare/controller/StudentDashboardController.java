@@ -1,11 +1,11 @@
 package com.equipmentcare.controller;
 
 import com.equipmentcare.MainApp;
-import com.equipmentcare.model.Equipment;
-import com.equipmentcare.model.MaintenanceRecord;
-import com.equipmentcare.model.MaintenanceRequest;
-import com.equipmentcare.model.Role;
-import com.equipmentcare.model.User;
+import com.equipmentcare.model.Models.Equipment;
+import com.equipmentcare.model.Models.MaintenanceRecord;
+import com.equipmentcare.model.Models.MaintenanceRequest;
+import com.equipmentcare.model.Models.Role;
+import com.equipmentcare.model.Models.User;
 import com.equipmentcare.service.AccessControlService;
 import com.equipmentcare.service.AuthService;
 import com.equipmentcare.service.EquipmentService;
@@ -14,7 +14,6 @@ import com.equipmentcare.service.SettingsService;
 import com.equipmentcare.util.BrandAssets;
 import com.equipmentcare.util.IconSystem;
 import com.equipmentcare.util.UiHelper;
-import com.equipmentcare.util.ThemeManager;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
@@ -147,7 +146,7 @@ public class StudentDashboardController {
 
     @FXML
     public void initialize() {
-        User student = AccessControlService.requireRole(Role.STUDENT);
+        AccessControlService.requireRole(Role.STUDENT);
         UiHelper.clearBanner(feedbackBanner);
 
         if (sidebarLogoContainer != null) {
@@ -205,15 +204,15 @@ public class StudentDashboardController {
             IconSystem.applyToLabel(topDateLabel, IconSystem.Icon.CALENDAR_CLOCK, 14, IconSystem.COLOR_MUTED);
         }
         applyIcons();
-        ThemeManager.configureToggle(themeToggleBtn, overviewPane.getScene());
+        UiHelper.configureThemeToggle(themeToggleBtn, overviewPane.getScene());
         showOverview();
         refreshAll();
     }
 
     @FXML
     public void handleToggleTheme() {
-        ThemeManager.toggle(overviewPane.getScene());
-        ThemeManager.configureToggle(themeToggleBtn, overviewPane.getScene());
+        UiHelper.toggleTheme(overviewPane.getScene());
+        UiHelper.configureThemeToggle(themeToggleBtn, overviewPane.getScene());
     }
 
     private void applyIcons() {
