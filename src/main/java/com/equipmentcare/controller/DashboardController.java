@@ -2,8 +2,8 @@ package com.equipmentcare.controller;
 
 import com.equipmentcare.MainApp;
 import com.equipmentcare.database.Database;
-import com.equipmentcare.model.MaintenanceRequest;
-import com.equipmentcare.model.User;
+import com.equipmentcare.model.Models.MaintenanceRequest;
+import com.equipmentcare.model.Models.User;
 import com.equipmentcare.service.AccessControlService;
 import com.equipmentcare.service.AuthService;
 import com.equipmentcare.service.EquipmentService;
@@ -14,7 +14,6 @@ import com.equipmentcare.service.TechnicianService;
 import com.equipmentcare.util.BrandAssets;
 import com.equipmentcare.util.IconSystem;
 import com.equipmentcare.util.UiHelper;
-import com.equipmentcare.util.ThemeManager;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
@@ -123,7 +122,7 @@ public class DashboardController {
 
     @FXML
     public void initialize() {
-        User admin = AccessControlService.requireAdmin();
+        AccessControlService.requireAdmin();
 
         if (sidebarLogoContainer != null) {
             sidebarLogoContainer.getChildren().setAll(MainApp.createBrandLogo(38));
@@ -179,14 +178,14 @@ public class DashboardController {
         }
 
         applyIcons();
-        ThemeManager.configureToggle(themeToggleBtn, contentArea.getScene());
+        UiHelper.configureThemeToggle(themeToggleBtn, contentArea.getScene());
         refreshDashboard();
     }
 
     @FXML
     public void handleToggleTheme() {
-        ThemeManager.toggle(contentArea.getScene());
-        ThemeManager.configureToggle(themeToggleBtn, contentArea.getScene());
+        UiHelper.toggleTheme(contentArea.getScene());
+        UiHelper.configureThemeToggle(themeToggleBtn, contentArea.getScene());
     }
 
     private void applyIcons() {
