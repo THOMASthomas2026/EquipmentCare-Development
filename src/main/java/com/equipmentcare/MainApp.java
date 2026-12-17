@@ -2,11 +2,10 @@ package com.equipmentcare;
 
 import com.equipmentcare.controller.LoginController;
 import com.equipmentcare.database.Database;
-import com.equipmentcare.model.Role;
+import com.equipmentcare.model.Models.Role;
 import com.equipmentcare.service.AuthService;
 import com.equipmentcare.util.BrandAssets;
 import com.equipmentcare.util.UiHelper;
-import com.equipmentcare.util.ThemeManager;
 import javafx.application.Application;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Node;
@@ -55,18 +54,13 @@ public class MainApp extends Application {
         if (AuthService.tryAutoLoginFromRememberMe()) {
             showDashboard();
         } else {
-            showLanding();
+            showLogin();
         }
         primaryStage.show();
     }
 
     public static void showLogin() {
         showLogin(null, null);
-    }
-
-    /** Displays the public, unauthenticated product overview. */
-    public static void showLanding() {
-        setRoot("/com/equipmentcare/view/landing.fxml", "EquipmentCare - Equipment Management Platform");
     }
 
     public static void showLogin(String infoMessage, String prefillIdentifier) {
@@ -140,7 +134,7 @@ public class MainApp extends Application {
             } else {
                 mainScene.setRoot(root);
             }
-            ThemeManager.apply(mainScene);
+            UiHelper.applyTheme(mainScene);
             primaryStage.setTitle(title);
             return loader.getController();
         } catch (IOException e) {
