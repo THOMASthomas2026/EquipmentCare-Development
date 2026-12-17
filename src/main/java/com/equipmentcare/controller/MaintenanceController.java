@@ -1,10 +1,10 @@
 package com.equipmentcare.controller;
 
 import com.equipmentcare.MainApp;
-import com.equipmentcare.model.Equipment;
-import com.equipmentcare.model.MaintenanceRecord;
-import com.equipmentcare.model.MaintenanceRequest;
-import com.equipmentcare.model.Technician;
+import com.equipmentcare.model.Models.Equipment;
+import com.equipmentcare.model.Models.MaintenanceRecord;
+import com.equipmentcare.model.Models.MaintenanceRequest;
+import com.equipmentcare.model.Models.Technician;
 import com.equipmentcare.service.AccessControlService;
 import com.equipmentcare.service.EquipmentService;
 import com.equipmentcare.service.MaintenanceService;
