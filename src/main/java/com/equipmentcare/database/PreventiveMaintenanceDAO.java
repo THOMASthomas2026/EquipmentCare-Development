@@ -1,6 +1,6 @@
 package com.equipmentcare.database;
 
-import com.equipmentcare.model.PreventiveMaintenanceLog;
+import com.equipmentcare.model.Models.PreventiveMaintenanceLog;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;

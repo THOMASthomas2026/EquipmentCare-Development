@@ -1,7 +1,7 @@
 package com.equipmentcare.database;
 
-import com.equipmentcare.model.Role;
-import com.equipmentcare.model.User;
+import com.equipmentcare.model.Models.Role;
+import com.equipmentcare.model.Models.User;
 import com.equipmentcare.service.AuthService;
 
 import java.io.IOException;

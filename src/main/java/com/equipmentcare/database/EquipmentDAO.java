@@ -1,6 +1,6 @@
 package com.equipmentcare.database;
 
-import com.equipmentcare.model.Equipment;
+import com.equipmentcare.model.Models.Equipment;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
