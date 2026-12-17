@@ -1,7 +1,7 @@
 package com.equipmentcare.controller;
 
 import com.equipmentcare.MainApp;
-import com.equipmentcare.model.User;
+import com.equipmentcare.model.Models.User;
 import com.equipmentcare.service.AccessControlService;
 import com.equipmentcare.service.AuthService;
 import com.equipmentcare.service.ProfilePhotoService;
