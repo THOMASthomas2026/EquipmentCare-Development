@@ -5,7 +5,6 @@ import com.equipmentcare.service.PasswordResetService;
 import com.equipmentcare.util.BrandAssets;
 import com.equipmentcare.util.IconSystem;
 import com.equipmentcare.util.UiHelper;
-import com.equipmentcare.util.ThemeManager;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Hyperlink;
@@ -42,14 +41,14 @@ public class ForgotPasswordController {
         IconSystem.applyToButton(sendTokenButton, IconSystem.Icon.MAIL, 15, IconSystem.COLOR_ON_PRIMARY);
         IconSystem.applyToButton(resetPasswordButton, IconSystem.Icon.KEY, 15, IconSystem.COLOR_ON_SUCCESS);
         IconSystem.applyToLabel(backToLoginLink, IconSystem.Icon.ARROW_LEFT, 14, IconSystem.COLOR_SOFT_BLUE);
-        ThemeManager.configureToggle(themeToggleBtn, emailField.getScene());
+        UiHelper.configureThemeToggle(themeToggleBtn, emailField.getScene());
         UiHelper.clearBanner(feedbackBanner);
     }
 
     @FXML
     public void handleToggleTheme() {
-        ThemeManager.toggle(themeToggleBtn.getScene());
-        ThemeManager.configureToggle(themeToggleBtn, themeToggleBtn.getScene());
+        UiHelper.toggleTheme(themeToggleBtn.getScene());
+        UiHelper.configureThemeToggle(themeToggleBtn, themeToggleBtn.getScene());
     }
 
     @FXML
