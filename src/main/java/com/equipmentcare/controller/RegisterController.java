@@ -1,13 +1,12 @@
 package com.equipmentcare.controller;
 
 import com.equipmentcare.MainApp;
-import com.equipmentcare.model.User;
+import com.equipmentcare.model.Models.User;
 import com.equipmentcare.service.ProfilePhotoService;
 import com.equipmentcare.service.UserService;
 import com.equipmentcare.util.BrandAssets;
 import com.equipmentcare.util.IconSystem;
 import com.equipmentcare.util.UiHelper;
-import com.equipmentcare.util.ThemeManager;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
@@ -67,7 +66,7 @@ public class RegisterController {
 
         visiblePasswordField.textProperty().bindBidirectional(passwordField.textProperty());
         setPasswordVisible(false);
-        ThemeManager.configureToggle(themeToggleBtn, usernameField.getScene());
+        UiHelper.configureThemeToggle(themeToggleBtn, usernameField.getScene());
         UiHelper.clearBanner(feedbackBanner);
         renderAvatarPreview();
 
@@ -80,8 +79,8 @@ public class RegisterController {
 
     @FXML
     public void handleToggleTheme() {
-        ThemeManager.toggle(themeToggleBtn.getScene());
-        ThemeManager.configureToggle(themeToggleBtn, themeToggleBtn.getScene());
+        UiHelper.toggleTheme(themeToggleBtn.getScene());
+        UiHelper.configureThemeToggle(themeToggleBtn, themeToggleBtn.getScene());
     }
 
     @FXML
