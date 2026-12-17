@@ -16,11 +16,16 @@ import javafx.util.Callback;
 import javafx.util.Duration;
 
 import java.net.URL;
+import java.util.prefs.Preferences;
 
 /**
  * Shared Black Titanium UI utilities for inline banners, transitions, status pills, styled dialogs, and CSV escaping.
  */
 public final class UiHelper {
+
+    private static final String LIGHT_THEME_CLASS = "theme-light";
+    private static final String THEME_KEY = "theme-v2";
+    private static final Preferences THEME_STORE = Preferences.userNodeForPackage(UiHelper.class);
 
     private UiHelper() {
     }
@@ -63,8 +68,8 @@ public final class UiHelper {
         if (!pane.getStyleClass().contains("titanium-dialog")) {
             pane.getStyleClass().add("titanium-dialog");
         }
-        alert.setOnShown(event -> ThemeManager.apply(pane.getScene()));
-        ThemeManager.apply(pane.getScene());
+        alert.setOnShown(event -> UiHelper.applyTheme(pane.getScene()));
+        UiHelper.applyTheme(pane.getScene());
     }
 
     public static void showSuccessBanner(Label banner, String message) {
@@ -177,5 +182,39 @@ public final class UiHelper {
         }
         String escaped = value.replace("\"", "\"\"");
         return "\"" + escaped + "\"";
+    }
+
+    /** Applies the persisted application theme to a scene. */
+    public static void applyTheme(javafx.scene.Scene scene) {
+        if (scene == null || scene.getRoot() == null) {
+            return;
+        }
+        scene.getRoot().getStyleClass().remove(LIGHT_THEME_CLASS);
+        if (isLightTheme()) {
+            scene.getRoot().getStyleClass().add(LIGHT_THEME_CLASS);
+        }
+    }
+
+    /** Toggles and persists the application theme. */
+    public static void toggleTheme(javafx.scene.Scene scene) {
+        THEME_STORE.put(THEME_KEY, isLightTheme() ? "dark" : "light");
+        applyTheme(scene);
+    }
+
+    /** Configures a theme toggle button using the shared icon system. */
+    public static void configureThemeToggle(javafx.scene.control.Button button, javafx.scene.Scene scene) {
+        if (button == null) {
+            return;
+        }
+        boolean light = isLightTheme();
+        button.setGraphic(IconSystem.create(light ? IconSystem.Icon.SUN : IconSystem.Icon.MOON,
+                14, light ? "#B09A70" : "#F1EEE6"));
+        button.setText(light ? "Light" : "Dark");
+        button.setTooltip(new javafx.scene.control.Tooltip(light
+                ? "Switch to dark mode" : "Switch to light mode"));
+    }
+
+    private static boolean isLightTheme() {
+        return "light".equalsIgnoreCase(THEME_STORE.get(THEME_KEY, "dark"));
     }
 }
