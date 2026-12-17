@@ -1,8 +1,8 @@
 package com.equipmentcare.service;
 
 import com.equipmentcare.database.TechnicianDAO;
-import com.equipmentcare.model.Technician;
-import com.equipmentcare.model.User;
+import com.equipmentcare.model.Models.Technician;
+import com.equipmentcare.model.Models.User;
 
 import java.sql.SQLException;
 import java.util.List;

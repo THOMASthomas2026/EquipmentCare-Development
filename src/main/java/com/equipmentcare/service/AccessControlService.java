@@ -1,9 +1,9 @@
 package com.equipmentcare.service;
 
-import com.equipmentcare.model.MaintenanceRequest;
-import com.equipmentcare.model.PreventiveMaintenanceLog;
-import com.equipmentcare.model.Role;
-import com.equipmentcare.model.User;
+import com.equipmentcare.model.Models.MaintenanceRequest;
+import com.equipmentcare.model.Models.PreventiveMaintenanceLog;
+import com.equipmentcare.model.Models.Role;
+import com.equipmentcare.model.Models.User;
 
 import java.util.Arrays;
 import java.util.Set;
