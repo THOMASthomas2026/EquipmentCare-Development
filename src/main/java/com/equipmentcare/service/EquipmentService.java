@@ -1,7 +1,7 @@
 package com.equipmentcare.service;
 
 import com.equipmentcare.database.EquipmentDAO;
-import com.equipmentcare.model.Equipment;
+import com.equipmentcare.model.Models.Equipment;
 
 import java.sql.SQLException;
 import java.time.LocalDate;

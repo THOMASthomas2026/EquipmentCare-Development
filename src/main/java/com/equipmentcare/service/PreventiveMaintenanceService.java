@@ -2,10 +2,10 @@ package com.equipmentcare.service;
 
 import com.equipmentcare.database.EquipmentDAO;
 import com.equipmentcare.database.PreventiveMaintenanceDAO;
-import com.equipmentcare.model.Equipment;
-import com.equipmentcare.model.PreventiveMaintenanceLog;
-import com.equipmentcare.model.Role;
-import com.equipmentcare.model.User;
+import com.equipmentcare.model.Models.Equipment;
+import com.equipmentcare.model.Models.PreventiveMaintenanceLog;
+import com.equipmentcare.model.Models.Role;
+import com.equipmentcare.model.Models.User;
 
 import java.sql.SQLException;
 import java.time.LocalDate;
