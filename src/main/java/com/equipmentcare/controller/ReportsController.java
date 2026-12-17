@@ -1,10 +1,10 @@
 package com.equipmentcare.controller;
 
 import com.equipmentcare.database.MaintenanceDAO;
-import com.equipmentcare.model.MaintenanceRecord;
-import com.equipmentcare.model.MaintenanceRequest;
-import com.equipmentcare.model.Role;
-import com.equipmentcare.model.Technician;
+import com.equipmentcare.model.Models.MaintenanceRecord;
+import com.equipmentcare.model.Models.MaintenanceRequest;
+import com.equipmentcare.model.Models.Role;
+import com.equipmentcare.model.Models.Technician;
 import com.equipmentcare.service.AccessControlService;
 import com.equipmentcare.service.EquipmentService;
 import com.equipmentcare.service.MaintenanceService;
