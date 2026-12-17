@@ -1,7 +1,7 @@
 package com.equipmentcare.database;
 
-import com.equipmentcare.model.MaintenanceRecord;
-import com.equipmentcare.model.MaintenanceRequest;
+import com.equipmentcare.model.Models.MaintenanceRecord;
+import com.equipmentcare.model.Models.MaintenanceRequest;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
