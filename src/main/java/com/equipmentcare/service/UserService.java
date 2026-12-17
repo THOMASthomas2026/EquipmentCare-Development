@@ -2,8 +2,8 @@ package com.equipmentcare.service;
 
 import com.equipmentcare.database.AuthTokenDAO;
 import com.equipmentcare.database.UserDAO;
-import com.equipmentcare.model.Role;
-import com.equipmentcare.model.User;
+import com.equipmentcare.model.Models.Role;
+import com.equipmentcare.model.Models.User;
 
 import java.io.IOException;
 import java.nio.file.Path;
