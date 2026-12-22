@@ -226,7 +226,10 @@ public class DashboardController {
                     box.setAlignment(Pos.CENTER);
                 }
 
-                //override
+                @Override
+                protected void updateItem(Void item, boolean empty) {
+                    super.updateItem(item, empty);
+                    setGraphic(empty ? null : box);
                 }
             });
         }
