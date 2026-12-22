@@ -41,85 +41,180 @@ import java.util.Map;
 
 /**
  * Main navigation shell and operations dashboard controller for ADMINISTRATOR users.
+ *
+ * <p>This controller has two responsibilities:</p>
+ * <ul>
+ *   <li><strong>Navigation:</strong> loads each administrator screen into a shared content
+ *       area and keeps the breadcrumb and active sidebar button in sync.</li>
+ *   <li><strong>Dashboard:</strong> displays KPI values, charts and recent maintenance
+ *       requests supplied by the service layer.</li>
+ * </ul>
+ *
+ * <p>Access is checked with {@link AccessControlService#requireAdmin()} on initialization,
+ * on navigation and on every dashboard refresh.</p>
+ *
+ * @see EquipmentService
+ * @see MaintenanceService
+ * @see TechnicianService
+ * @see PreventiveMaintenanceService
+ * @see SettingsService
  */
 public class DashboardController {
 
+    /** Sidebar container that holds the brand logo. */
     @FXML private StackPane sidebarLogoContainer;
+    /** Institution name shown under the sidebar brand. */
     @FXML private Label brandSubtitleLabel;
+    /** Title of the section currently on screen. */
     @FXML private Label breadcrumbLabel;
+    /** Current date shown in the top bar. */
     @FXML private Label topDateLabel;
+    /** Full name of the signed-in user in the top bar. */
     @FXML private Label topUserNameLabel;
+    /** Role badge of the signed-in user in the top bar. */
     @FXML private Label topRoleBadgeLabel;
+    /** Switches the application theme. */
     @FXML private Button themeToggleBtn;
+    /** Sidebar button for the dashboard overview. */
     @FXML private Button navDashboardBtn;
+    /** Sidebar button for the equipment screen. */
     @FXML private Button navEquipmentBtn;
+    /** Sidebar button for the maintenance screen. */
     @FXML private Button navMaintenanceBtn;
+    /** Sidebar button for the preventive maintenance screen. */
     @FXML private Button navPreventiveBtn;
+    /** Sidebar button for the technicians screen. */
     @FXML private Button navTechniciansBtn;
+    /** Sidebar button for the users screen. */
     @FXML private Button navUsersBtn;
+    /** Sidebar button for the reports screen. */
     @FXML private Button navReportsBtn;
+    /** Sidebar button for the settings screen. */
     @FXML private Button navSettingsBtn;
+    /** Sidebar button for the profile screen. */
     @FXML private Button navProfileBtn;
+    /** Button that starts the logout flow. */
     @FXML private Button logoutBtn;
+    /** Dashboard shortcut for managing assets. */
     @FXML private Button manageAssetsBtn;
+    /** Dashboard shortcut for the maintenance queue. */
     @FXML private Button openQueueBtn;
+    /** Button for refreshing the dashboard. */
     @FXML private Button refreshBtn;
+    /** Dashboard shortcut for reliability and preventive maintenance. */
     @FXML private Button reliabilityBtn;
+    /** Sidebar container for the user's avatar. */
     @FXML private StackPane sidebarAvatarContainer;
+    /** Top bar container for the user's avatar. */
     @FXML private StackPane headerAvatarContainer;
+    /** Full name of the signed-in user in the sidebar. */
     @FXML private Label signedInUserLabel;
+    /** File name of the database in use. */
     @FXML private Label dbPathLabel;
 
+    /** Host pane whose content is replaced on navigation. */
     @FXML private StackPane contentArea;
+    /** Root node of the dashboard overview, reused when returning to it. */
     @FXML private VBox dashboardOverview;
 
+    /** Caption of the total equipment KPI card. */
     @FXML private Label kpiTotalEqLabel;
+    /** Caption of the pending requests KPI card. */
     @FXML private Label kpiPendingLabel;
+    /** Caption of the active requests KPI card. */
     @FXML private Label kpiActiveLabel;
+    /** Caption of the technicians KPI card. */
     @FXML private Label kpiTechsLabel;
+    /** Caption of the equipment under maintenance KPI card. */
     @FXML private Label kpiUnderMaintLabel;
+    /** Caption of the overdue requests KPI card. */
     @FXML private Label kpiOverdueReqLabel;
+    /** Caption of the upcoming preventive maintenance KPI card. */
     @FXML private Label kpiUpcomingPmLabel;
+    /** Caption of the overdue preventive maintenance KPI card. */
     @FXML private Label kpiOverduePmLabel;
+    /** Title of the equipment status chart. */
     @FXML private Label eqChartTitleLabel;
+    /** Title of the request status chart. */
     @FXML private Label reqChartTitleLabel;
+    /** Title of the equipment condition chart. */
     @FXML private Label eqCondChartTitleLabel;
+    /** Title of the technician workload chart. */
     @FXML private Label techWorkloadChartTitleLabel;
+    /** Title of the recent requests section. */
     @FXML private Label recentActivityTitleLabel;
 
+    /** Total number of equipment items. */
     @FXML private Label totalEquipmentLabel;
+    /** Summary of operational and out-of-service equipment. */
     @FXML private Label operationalEquipmentLabel;
+    /** Number of pending requests. */
     @FXML private Label pendingRequestsLabel;
+    /** Number of active requests (assigned plus in progress). */
     @FXML private Label activeRequestsLabel;
+    /** Summary of assigned, in-progress and resolved requests. */
     @FXML private Label resolvedRequestsLabel;
+    /** Number of available technicians. */
     @FXML private Label availableTechniciansLabel;
+    /** Number of registered technicians. */
     @FXML private Label totalTechniciansLabel;
+    /** Number of requests past the configured overdue threshold. */
     @FXML private Label overdueRequestsLabel;
+    /** Number of equipment items with preventive maintenance due within 14 days. */
     @FXML private Label upcomingPmLabel;
+    /** Number of equipment items with overdue preventive maintenance. */
     @FXML private Label overduePmLabel;
+    /** Number of equipment items under maintenance. */
     @FXML private Label underMaintenanceEqLabel;
 
+    /** Pie chart of equipment by status. */
     @FXML private PieChart equipmentStatusChart;
+    /** Bar chart of maintenance requests by status. */
     @FXML private BarChart<String, Number> requestStatusChart;
+    /** Bar chart of equipment by condition. */
     @FXML private BarChart<String, Number> equipmentConditionChart;
+    /** Bar chart of active tasks per active technician. */
     @FXML private BarChart<String, Number> technicianWorkloadChart;
 
+    /** Table of the most recent maintenance requests. */
     @FXML private TableView<MaintenanceRequest> recentRequestsTable;
+    /** Request ID column. */
     @FXML private TableColumn<MaintenanceRequest, Number> reqIdCol;
+    /** Equipment name column. */
     @FXML private TableColumn<MaintenanceRequest, String> reqEquipmentCol;
+    /** Problem description column. */
     @FXML private TableColumn<MaintenanceRequest, String> reqProblemCol;
+    /** Priority column, rendered as a badge. */
     @FXML private TableColumn<MaintenanceRequest, String> reqPriorityCol;
+    /** Request date column. */
     @FXML private TableColumn<MaintenanceRequest, LocalDate> reqDateCol;
+    /** Technician name column. */
     @FXML private TableColumn<MaintenanceRequest, String> reqTechnicianCol;
+    /** Status column, rendered as a badge. */
     @FXML private TableColumn<MaintenanceRequest, String> reqStatusCol;
+    /** Actions column containing the view-details button. */
     @FXML private TableColumn<MaintenanceRequest, Void> reqActionsCol;
 
+    /** Provides equipment counts and breakdowns. */
     private final EquipmentService equipmentService = new EquipmentService();
+    /** Provides maintenance request counts and lists. */
     private final MaintenanceService maintenanceService = new MaintenanceService();
+    /** Provides technician counts and workload. */
     private final TechnicianService technicianService = new TechnicianService();
+    /** Provides upcoming and overdue preventive maintenance. */
     private final PreventiveMaintenanceService preventiveService = new PreventiveMaintenanceService();
+    /** Provides the institution name and overdue threshold. */
     private final SettingsService settingsService = new SettingsService();
 
+    /**
+     * Initializes the shell after the FXML fields have been injected.
+     *
+     * <p>Verifies administrator access, fills in the branding, profile and database labels,
+     * configures the recent requests table, applies icons and the theme toggle, and then
+     * loads the dashboard data. Called automatically by {@link FXMLLoader}.</p>
+     *
+     * @throws SecurityException if the current user is not an administrator
+     */
     @FXML
     public void initialize() {
         AccessControlService.requireAdmin();
@@ -182,12 +277,18 @@ public class DashboardController {
         refreshDashboard();
     }
 
+    /**
+     * Toggles the theme of the current scene and updates the toggle button to match.
+     */
     @FXML
     public void handleToggleTheme() {
         UiHelper.toggleTheme(contentArea.getScene());
         UiHelper.configureThemeToggle(themeToggleBtn, contentArea.getScene());
     }
 
+    /**
+     * Applies icons to the navigation buttons, dashboard action buttons, KPI captions and section titles.
+     */
     private void applyIcons() {
         IconSystem.applyToButton(navDashboardBtn, IconSystem.Icon.LAYOUT_DASHBOARD, 17, IconSystem.COLOR_DEFAULT);
         IconSystem.applyToButton(navEquipmentBtn, IconSystem.Icon.MONITOR, 17, IconSystem.COLOR_DEFAULT);
@@ -222,6 +323,11 @@ public class DashboardController {
         IconSystem.applyToLabel(recentActivityTitleLabel, IconSystem.Icon.ACTIVITY, 16, IconSystem.COLOR_ACCENT);
     }
 
+    /**
+     * Shows a dialog with the full details of a maintenance request.
+     *
+     * @param req the request to display; must not be {@code null}
+     */
     private void inspectRecentRequest(MaintenanceRequest req) {
         String body = "Request #" + req.getId()
                 + "\nEquipment: " + req.getEquipmentName()
@@ -232,6 +338,11 @@ public class DashboardController {
         UiHelper.showDetailDialog("Maintenance Request Overview", "Request #" + req.getId() + " — " + req.getEquipmentName(), body);
     }
 
+    /**
+     * Returns to the dashboard overview, then reloads the institution name and dashboard data.
+     *
+     * @throws SecurityException if the current user is not an administrator
+     */
     @FXML
     public void showDashboard() {
         AccessControlService.requireAdmin();
@@ -247,41 +358,85 @@ public class DashboardController {
         refreshDashboard();
     }
 
+    /**
+     * Opens the equipment screen in the content area under the "Asset Control &amp; Inventory" breadcrumb.
+     *
+     * @throws SecurityException if the current user is not an administrator
+     */
     @FXML
     public void showEquipment() {
         loadAdminView("/com/equipmentcare/view/equipment.fxml", navEquipmentBtn, "Asset Control & Inventory");
     }
 
+    /**
+     * Opens the maintenance screen in the content area under the "Maintenance Workflow" breadcrumb.
+     *
+     * @throws SecurityException if the current user is not an administrator
+     */
     @FXML
     public void showMaintenance() {
         loadAdminView("/com/equipmentcare/view/maintenance.fxml", navMaintenanceBtn, "Maintenance Workflow");
     }
 
+    /**
+     * Opens the preventive maintenance screen in the content area under the "Reliability &amp; Preventive" breadcrumb.
+     *
+     * @throws SecurityException if the current user is not an administrator
+     */
     @FXML
     public void showPreventive() {
         loadAdminView("/com/equipmentcare/view/preventive.fxml", navPreventiveBtn, "Reliability & Preventive");
     }
 
+    /**
+     * Opens the technicians screen in the content area under the "Technicians &amp; Workload" breadcrumb.
+     *
+     * @throws SecurityException if the current user is not an administrator
+     */
     @FXML
     public void showTechnicians() {
         loadAdminView("/com/equipmentcare/view/technicians.fxml", navTechniciansBtn, "Technicians & Workload");
     }
 
+    /**
+     * Opens the users screen in the content area under the "User &amp; Role Directory" breadcrumb.
+     *
+     * @throws SecurityException if the current user is not an administrator
+     */
     @FXML
     public void showUsers() {
         loadAdminView("/com/equipmentcare/view/users.fxml", navUsersBtn, "User & Role Directory");
     }
 
+    /**
+     * Opens the reports screen in the content area under the "Reports &amp; Analytics" breadcrumb.
+     *
+     * @throws SecurityException if the current user is not an administrator
+     */
     @FXML
     public void showReports() {
         loadAdminView("/com/equipmentcare/view/reports.fxml", navReportsBtn, "Reports & Analytics");
     }
 
+    /**
+     * Opens the settings screen in the content area under the "System Configuration" breadcrumb.
+     *
+     * @throws SecurityException if the current user is not an administrator
+     */
     @FXML
     public void showSettings() {
         loadAdminView("/com/equipmentcare/view/settings.fxml", navSettingsBtn, "System Configuration");
     }
 
+    /**
+     * Opens the profile screen in the content area.
+     *
+     * <p>Unlike the other screens, this one is loaded directly so that
+     * {@link #refreshProfileBadge()} can be registered with the {@link ProfileController}
+     * as its profile-updated callback. Loading failures are reported in an error dialog.</p>
+     *
+     * @throws SecurityException if the current user is not an administrator
+     */
     @FXML
     public void showProfile() {
         AccessControlService.requireAdmin();
@@ -305,6 +460,11 @@ public class DashboardController {
         }
     }
 
+    /**
+     * Updates the name, role badge and avatars from the signed-in user.
+     *
+     * <p>Does nothing if no user is signed in.</p>
+     */
     public void refreshProfileBadge() {
         User current = AuthService.getCurrentUser();
         if (current == null) {
@@ -329,6 +489,9 @@ public class DashboardController {
         }
     }
 
+    /**
+     * Asks for confirmation and logs the user out if they accept.
+     */
     @FXML
     public void handleLogout() {
         boolean confirmed = MainApp.showConfirmation(
@@ -340,6 +503,15 @@ public class DashboardController {
         }
     }
 
+    /**
+     * Reloads all dashboard data: KPI values, charts and the 10 most recent requests.
+     *
+     * <p>Active requests are the sum of assigned and in-progress requests. Overdue requests use
+     * the threshold from {@link SettingsService}, and upcoming preventive maintenance covers the
+     * next 14 days. Database errors are reported in an error dialog.</p>
+     *
+     * @throws SecurityException if the current user is not an administrator
+     */
     @FXML
     public void refreshDashboard() {
         AccessControlService.requireAdmin();
@@ -392,6 +564,18 @@ public class DashboardController {
         }
     }
 
+    /**
+     * Rebuilds the four dashboard charts, skipping any that are absent from the FXML.
+     *
+     * <ul>
+     *   <li>Equipment status: only statuses with at least one item are shown.</li>
+     *   <li>Request status: "Rejected" and "Cancelled" are shown only when non-zero.</li>
+     *   <li>Equipment condition: all five conditions are always shown.</li>
+     *   <li>Technician workload: only active technicians are included.</li>
+     * </ul>
+     *
+     * @throws SQLException if chart data cannot be read from the database
+     */
     private void populateCharts() throws SQLException {
         if (equipmentStatusChart != null) {
             Map<String, Integer> eqByStatus = equipmentService.getEquipmentCountsByStatus();
@@ -447,6 +631,16 @@ public class DashboardController {
         }
     }
 
+    /**
+     * Loads an FXML view into the content area and updates the breadcrumb and active button.
+     *
+     * <p>Loading failures are reported in an error dialog and leave the current view in place.</p>
+     *
+     * @param fxmlPath     absolute classpath location of the FXML file
+     * @param activeButton navigation button to highlight
+     * @param sectionName  breadcrumb text for the section
+     * @throws SecurityException if the current user is not an administrator
+     */
     private void loadAdminView(String fxmlPath, Button activeButton, String sectionName) {
         AccessControlService.requireAdmin();
         try {
@@ -468,6 +662,11 @@ public class DashboardController {
         }
     }
 
+    /**
+     * Highlights one navigation button and clears the highlight from all others.
+     *
+     * @param activeButton the button to highlight, or {@code null} to clear every highlight
+     */
     private void setActiveNav(Button activeButton) {
         List<Button> navButtons = List.of(
                 navDashboardBtn, navEquipmentBtn, navMaintenanceBtn, navPreventiveBtn,
