@@ -44,138 +44,290 @@ import java.util.List;
 /**
  * Role-specific workspace controller for TECHNICIAN users.
  * Strictly scopes tasks and repair logs to the authenticated technician's linked profile.
+ *
+ * <p>The workspace has six panes, and only one is visible at a time:</p>
+ * <ul>
+ *   <li><strong>Overview:</strong> KPI values and a short task list.</li>
+ *   <li><strong>Tasks:</strong> assigned requests, with a form for updating status and logging work.</li>
+ *   <li><strong>Equipment:</strong> a searchable, read-only equipment directory.</li>
+ *   <li><strong>Preventive:</strong> preventive maintenance tasks and their completion form.</li>
+ *   <li><strong>History:</strong> the technician's own repair records.</li>
+ *   <li><strong>Profile:</strong> the shared profile screen.</li>
+ * </ul>
+ *
+ * <p>Access is checked with {@link AccessControlService#requireTechnicianWithProfile()} on
+ * initialization, on navigation and before changes are saved. Most outcomes are reported in a
+ * feedback banner.</p>
+ *
+ * @see MaintenanceService
+ * @see EquipmentService
+ * @see TechnicianService
+ * @see PreventiveMaintenanceService
+ * @see SettingsService
  */
 public class TechnicianDashboardController {
 
+    /** Sidebar container that holds the brand logo. */
     @FXML private StackPane sidebarLogoContainer;
+    /** Sidebar button for the overview pane. */
     @FXML private Button navOverviewBtn;
+    /** Sidebar button for the assigned tasks pane. */
     @FXML private Button navTasksBtn;
+    /** Sidebar button for the equipment pane. */
     @FXML private Button navEquipmentBtn;
+    /** Sidebar button for the preventive maintenance pane. */
     @FXML private Button navPreventiveBtn;
+    /** Sidebar button for the repair history pane. */
     @FXML private Button navHistoryBtn;
+    /** Sidebar button for the profile pane. */
     @FXML private Button navProfileBtn;
+    /** Button that starts the logout flow. */
     @FXML private Button logoutBtn;
+    /** Overview button for refreshing the data. */
     @FXML private Button ovRefreshBtn;
+    /** Overview shortcut for the assigned tasks. */
     @FXML private Button openTasksBtn;
+    /** Overview shortcut for preventive maintenance. */
     @FXML private Button openPmBtn;
+    /** Overview shortcut for the equipment directory. */
     @FXML private Button openEqBtn;
+    /** Button for viewing the selected task's full details. */
     @FXML private Button tasksFullDetailsBtn;
+    /** Button for refreshing the assigned tasks. */
     @FXML private Button tasksRefreshBtn;
+    /** Button for resetting the task search and filters. */
     @FXML private Button tasksResetBtn;
+    /** Button for starting work on the selected task. */
     @FXML private Button startWorkBtn;
+    /** Button for marking the selected task as resolved. */
     @FXML private Button markCompletedBtn;
+    /** Button for saving the work log form. */
     @FXML private Button saveProgressBtn;
+    /** Button for running the equipment search. */
     @FXML private Button eqSearchBtn;
+    /** Button for resetting the equipment search and filter. */
     @FXML private Button eqResetBtn;
+    /** Button for refreshing the preventive maintenance tasks. */
     @FXML private Button pmRefreshBtn;
+    /** Button for completing the selected preventive maintenance task. */
     @FXML private Button completePmBtn;
+    /** Button for refreshing the repair history. */
     @FXML private Button historyRefreshBtn;
+    /** Caption of the assigned tasks KPI card. */
     @FXML private Label kpiAssignedLabel;
+    /** Caption of the in-progress tasks KPI card. */
     @FXML private Label kpiInProgressLabel;
+    /** Caption of the resolved tasks KPI card. */
     @FXML private Label kpiResolvedLabel;
+    /** Caption of the urgent tasks KPI card. */
     @FXML private Label kpiUrgentLabel;
+    /** Caption of the overdue tasks KPI card. */
     @FXML private Label kpiOverdueLabel;
+    /** Caption of the preventive maintenance KPI card. */
     @FXML private Label kpiPmLabel;
+    /** Title of the recent tasks section. */
     @FXML private Label recentTasksTitleLabel;
+    /** Title of the assigned tasks section. */
     @FXML private Label assignedQueueTitleLabel;
+    /** Title of the work log form. */
     @FXML private Label workLogTitleLabel;
+    /** Title of the equipment directory section. */
     @FXML private Label eqDirectoryTitleLabel;
+    /** Title of the equipment details section. */
     @FXML private Label eqSpecsTitleLabel;
+    /** Title of the preventive maintenance completion form. */
     @FXML private Label pmCompleteTitleLabel;
+    /** Sidebar container for the user's avatar. */
     @FXML private StackPane sidebarAvatarContainer;
+    /** Top bar container for the user's avatar. */
     @FXML private StackPane headerAvatarContainer;
+    /** Title of the pane currently on screen. */
     @FXML private Label breadcrumbLabel;
+    /** Current date shown in the top bar. */
     @FXML private Label topDateLabel;
+    /** Full name of the signed-in user in the top bar. */
     @FXML private Label topUserNameLabel;
+    /** Switches the application theme. */
     @FXML private Button themeToggleBtn;
+    /** Full name of the signed-in user in the sidebar. */
     @FXML private Label signedInUserLabel;
+    /** Specialization and availability of the signed-in technician. */
     @FXML private Label specializationLabel;
+    /** Banner that shows success and error messages. */
     @FXML private Label feedbackBanner;
 
+    /** Pane with the KPI values and recent tasks. */
     @FXML private VBox overviewPane;
+    /** Pane with the assigned tasks and the work log form. */
     @FXML private VBox tasksPane;
+    /** Pane with the equipment directory. */
     @FXML private VBox equipmentPane;
+    /** Pane with the preventive maintenance tasks. */
     @FXML private VBox preventivePane;
+    /** Pane with the technician's repair history. */
     @FXML private VBox historyPane;
+    /** Pane that contains the profile screen. */
     @FXML private VBox profilePane;
+    /** Container inside the profile pane that receives the loaded profile view. */
     @FXML private StackPane profileHost;
 
+    /** Number of tasks with the status "Assigned". */
     @FXML private Label assignedCountLabel;
+    /** Number of tasks with the status "In Progress". */
     @FXML private Label inProgressCountLabel;
+    /** Number of tasks with the status "Resolved". */
     @FXML private Label resolvedCountLabel;
+    /** Number of open tasks with "High" or "Critical" priority. */
     @FXML private Label urgentCountLabel;
+    /** Number of overdue tasks. */
     @FXML private Label overdueCountLabel;
+    /** Number of preventive maintenance tasks with the status "Scheduled". */
     @FXML private Label pmCountLabel;
 
+    /** Overview table showing up to 10 of the technician's tasks. */
     @FXML private TableView<MaintenanceRequest> overviewTasksTable;
+    /** Request ID column of the overview table. */
     @FXML private TableColumn<MaintenanceRequest, Number> ovIdCol;
+    /** Equipment name column of the overview table. */
     @FXML private TableColumn<MaintenanceRequest, String> ovEquipCol;
+    /** Problem description column of the overview table. */
     @FXML private TableColumn<MaintenanceRequest, String> ovProblemCol;
+    /** Priority column of the overview table, rendered as a badge. */
     @FXML private TableColumn<MaintenanceRequest, String> ovPriorityCol;
+    /** Request date column of the overview table. */
     @FXML private TableColumn<MaintenanceRequest, LocalDate> ovDateCol;
+    /** Status column of the overview table, rendered as a badge. */
     @FXML private TableColumn<MaintenanceRequest, String> ovStatusCol;
 
+    /** Free-text search input for assigned tasks. */
     @FXML private TextField taskSearchField;
+    /** Task status filter; "All" is the default. */
     @FXML private ComboBox<String> taskStatusFilterCombo;
+    /** Task priority filter; "All" is the default. */
     @FXML private ComboBox<String> taskPriorityFilterCombo;
+    /** Table of assigned tasks matching the current search and filters. */
     @FXML private TableView<MaintenanceRequest> assignedTasksTable;
+    /** Request ID column of the tasks table. */
     @FXML private TableColumn<MaintenanceRequest, Number> taskIdCol;
+    /** Equipment name column of the tasks table. */
     @FXML private TableColumn<MaintenanceRequest, String> taskEquipCol;
+    /** Problem description column of the tasks table. */
     @FXML private TableColumn<MaintenanceRequest, String> taskProblemCol;
+    /** Priority column of the tasks table, rendered as a badge. */
     @FXML private TableColumn<MaintenanceRequest, String> taskPriorityCol;
+    /** Request date column of the tasks table. */
     @FXML private TableColumn<MaintenanceRequest, LocalDate> taskDateCol;
+    /** Due date column of the tasks table. */
     @FXML private TableColumn<MaintenanceRequest, LocalDate> taskDueCol;
+    /** Status column of the tasks table, rendered as a badge. */
     @FXML private TableColumn<MaintenanceRequest, String> taskStatusCol;
+    /** Actions column containing the view-details and start-work buttons. */
     @FXML private TableColumn<MaintenanceRequest, Void> taskActionsCol;
 
+    /** Equipment, request ID and fault title of the selected task. */
     @FXML private Label selectedTaskEquipLabel;
+    /** Problem description and location of the selected task. */
     @FXML private Label selectedTaskProblemLabel;
+    /** New status for the selected task. */
     @FXML private ComboBox<String> taskUpdateStatusCombo;
+    /** Inspection findings input. */
     @FXML private TextField findingsField;
+    /** Fault diagnosis input. */
     @FXML private TextField diagnosisField;
+    /** Work performed input; required when resolving a task. */
     @FXML private TextArea repairNotesArea;
+    /** Parts used input. */
     @FXML private TextField partsUsedField;
+    /** Note for the requester; filled with the task's resolution summary on selection. */
     @FXML private TextField requesterNoteField;
+    /** Repair cost input; blank means zero. */
     @FXML private TextField repairCostField;
 
+    /** Free-text search input for equipment. */
     @FXML private TextField equipmentSearchField;
+    /** Equipment category filter; "All" is the default. */
     @FXML private ComboBox<String> equipmentCategoryFilterCombo;
+    /** Table of equipment matching the current search and filter. */
     @FXML private TableView<Equipment> equipmentTable;
+    /** Equipment ID column. */
     @FXML private TableColumn<Equipment, Number> eqIdCol;
+    /** Equipment name column. */
     @FXML private TableColumn<Equipment, String> eqNameCol;
+    /** Equipment category column. */
     @FXML private TableColumn<Equipment, String> eqCategoryCol;
+    /** Serial number column. */
     @FXML private TableColumn<Equipment, String> eqSerialCol;
+    /** Equipment location column. */
     @FXML private TableColumn<Equipment, String> eqLocationCol;
+    /** Equipment condition column, rendered as a badge. */
     @FXML private TableColumn<Equipment, String> eqConditionCol;
+    /** Equipment status column, rendered as a badge. */
     @FXML private TableColumn<Equipment, String> eqStatusCol;
+    /** Details and recent repairs of the selected equipment. */
     @FXML private Label eqDetailLabel;
 
+    /** Table of preventive maintenance tasks. */
     @FXML private TableView<PreventiveMaintenanceLog> pmTable;
+    /** Preventive maintenance log ID column. */
     @FXML private TableColumn<PreventiveMaintenanceLog, Number> pmIdCol;
+    /** Equipment name column of the preventive maintenance table. */
     @FXML private TableColumn<PreventiveMaintenanceLog, String> pmEquipCol;
+    /** Equipment location column of the preventive maintenance table. */
     @FXML private TableColumn<PreventiveMaintenanceLog, String> pmLocationCol;
+    /** Scheduled date column. */
     @FXML private TableColumn<PreventiveMaintenanceLog, LocalDate> pmSchedCol;
+    /** Summary column of the preventive maintenance table. */
     @FXML private TableColumn<PreventiveMaintenanceLog, String> pmSummaryCol;
+    /** Status column of the preventive maintenance table, rendered as a badge. */
     @FXML private TableColumn<PreventiveMaintenanceLog, String> pmStatusCol;
+    /** Summary input for completing a preventive maintenance task. */
     @FXML private TextField pmSummaryField;
+    /** Notes input for completing a preventive maintenance task. */
     @FXML private TextArea pmNotesArea;
+    /** Cost input for completing a preventive maintenance task; blank means zero. */
     @FXML private TextField pmCostField;
 
+    /** Table of the technician's own repair records. */
     @FXML private TableView<MaintenanceRecord> historyTable;
+    /** Repair record ID column. */
     @FXML private TableColumn<MaintenanceRecord, Number> histIdCol;
+    /** Related request ID column. */
     @FXML private TableColumn<MaintenanceRecord, Number> histReqIdCol;
+    /** Equipment name column of the history table. */
     @FXML private TableColumn<MaintenanceRecord, String> histEquipCol;
+    /** Action taken column. */
     @FXML private TableColumn<MaintenanceRecord, String> histActionCol;
+    /** Parts used column. */
     @FXML private TableColumn<MaintenanceRecord, String> histPartsCol;
+    /** Completion date column. */
     @FXML private TableColumn<MaintenanceRecord, LocalDate> histDateCol;
+    /** Repair cost column. */
     @FXML private TableColumn<MaintenanceRecord, Number> histCostCol;
 
+    /** Provides and updates the technician's tasks and repair records. */
     private final MaintenanceService maintenanceService = new MaintenanceService();
+    /** Searches the equipment directory. */
     private final EquipmentService equipmentService = new EquipmentService();
+    /** Provides the signed-in technician's profile. */
     private final TechnicianService technicianService = new TechnicianService();
+    /** Provides and completes preventive maintenance tasks. */
     private final PreventiveMaintenanceService pmService = new PreventiveMaintenanceService();
+    /** Provides the equipment categories and overdue threshold. */
     private final SettingsService settingsService = new SettingsService();
 
+    /** ID of the task that the work log form belongs to, or {@code null} if it has no task yet. */
+    private Integer workLogTaskId;
+
+    /**
+     * Initializes the workspace after the FXML fields have been injected.
+     *
+     * <p>Verifies technician access, fills in the branding and profile labels, configures the
+     * tables and filters, registers the selection listeners, and then shows the overview with
+     * fresh data. If the technician profile cannot be read, the technician ID is shown instead
+     * of the specialization. Called automatically by {@link FXMLLoader}.</p>
+     *
+     * @throws SecurityException if the current user is not a technician with a linked profile
+     */
     @FXML
     public void initialize() {
         User techUser = AccessControlService.requireTechnicianWithProfile();
@@ -205,7 +357,7 @@ public class TechnicianDashboardController {
                 selectedTaskProblemLabel.setText(selected.getProblemDescription()
                         + (selected.getLocation().isBlank() ? "" : "\nLocation: " + selected.getLocation()));
                 taskUpdateStatusCombo.setValue(selected.getStatus());
-                requesterNoteField.setText(selected.getResolutionSummary());
+                bindWorkLogToTask(selected);
             } else {
                 selectedTaskEquipLabel.setText("Select a task from the table");
                 selectedTaskProblemLabel.setText("-");
@@ -223,6 +375,7 @@ public class TechnicianDashboardController {
             if (selected != null) {
                 pmSummaryField.setText(selected.getSummary());
                 pmNotesArea.setText(selected.getNotes());
+                pmCostField.clear();
             }
         });
 
@@ -235,15 +388,20 @@ public class TechnicianDashboardController {
         applyIcons();
         UiHelper.configureThemeToggle(themeToggleBtn, overviewPane.getScene());
         showOverview();
-        refreshAll();
     }
 
+    /**
+     * Toggles the theme of the current scene and updates the toggle button to match.
+     */
     @FXML
     public void handleToggleTheme() {
         UiHelper.toggleTheme(overviewPane.getScene());
         UiHelper.configureThemeToggle(themeToggleBtn, overviewPane.getScene());
     }
 
+    /**
+     * Applies icons to the navigation buttons, action buttons, KPI captions and section titles.
+     */
     private void applyIcons() {
         IconSystem.applyToButton(navOverviewBtn, IconSystem.Icon.LAYOUT_DASHBOARD, 17, IconSystem.COLOR_DEFAULT);
         IconSystem.applyToButton(navTasksBtn, IconSystem.Icon.WRENCH, 17, IconSystem.COLOR_DEFAULT);
@@ -286,6 +444,11 @@ public class TechnicianDashboardController {
         IconSystem.applyToLabel(pmCompleteTitleLabel, IconSystem.Icon.CHECK_CIRCLE, 16, IconSystem.COLOR_SUCCESS);
     }
 
+    /**
+     * Shows the overview pane, clears the feedback banner and refreshes the data of the workspace.
+     *
+     * @throws SecurityException if the current user is not a technician with a linked profile
+     */
     @FXML
     public void showOverview() {
         AccessControlService.requireTechnicianWithProfile();
@@ -294,6 +457,11 @@ public class TechnicianDashboardController {
         refreshAll();
     }
 
+    /**
+     * Shows the assigned tasks pane, clears the feedback banner and reloads the tasks.
+     *
+     * @throws SecurityException if the current user is not a technician with a linked profile
+     */
     @FXML
     public void showTasks() {
         AccessControlService.requireTechnicianWithProfile();
@@ -302,6 +470,11 @@ public class TechnicianDashboardController {
         loadAssignedTasks();
     }
 
+    /**
+     * Shows the equipment pane, clears the feedback banner and reloads the equipment directory.
+     *
+     * @throws SecurityException if the current user is not a technician with a linked profile
+     */
     @FXML
     public void showEquipment() {
         AccessControlService.requireTechnicianWithProfile();
@@ -310,6 +483,11 @@ public class TechnicianDashboardController {
         loadEquipment();
     }
 
+    /**
+     * Shows the preventive maintenance pane, clears the feedback banner and reloads its tasks.
+     *
+     * @throws SecurityException if the current user is not a technician with a linked profile
+     */
     @FXML
     public void showPreventive() {
         AccessControlService.requireTechnicianWithProfile();
@@ -318,6 +496,11 @@ public class TechnicianDashboardController {
         loadPreventiveTasks();
     }
 
+    /**
+     * Shows the repair history pane, clears the feedback banner and reloads the records.
+     *
+     * @throws SecurityException if the current user is not a technician with a linked profile
+     */
     @FXML
     public void showHistory() {
         AccessControlService.requireTechnicianWithProfile();
@@ -326,6 +509,14 @@ public class TechnicianDashboardController {
         loadHistory();
     }
 
+    /**
+     * Shows the profile pane and loads a new profile view into it.
+     *
+     * <p>{@link #refreshProfileBadge()} is registered with the {@link ProfileController} as its
+     * profile-updated callback. Loading failures are reported in the feedback banner.</p>
+     *
+     * @throws SecurityException if the current user is not a technician with a linked profile
+     */
     @FXML
     public void showProfile() {
         AccessControlService.requireTechnicianWithProfile();
@@ -346,6 +537,11 @@ public class TechnicianDashboardController {
         }
     }
 
+    /**
+     * Updates the name labels and avatars from the signed-in user.
+     *
+     * <p>Does nothing if no user is signed in.</p>
+     */
     public void refreshProfileBadge() {
         User current = AuthService.getCurrentUser();
         if (current == null) {
@@ -367,6 +563,11 @@ public class TechnicianDashboardController {
         }
     }
 
+    /**
+     * Reloads the overview, assigned tasks, equipment, preventive maintenance tasks and history.
+     *
+     * @throws SecurityException if the current user is not a technician with a linked profile
+     */
     @FXML
     public void refreshAll() {
         AccessControlService.requireTechnicianWithProfile();
@@ -377,6 +578,13 @@ public class TechnicianDashboardController {
         loadHistory();
     }
 
+    /**
+     * Changes the selected task to "In Progress" and refreshes the workspace.
+     *
+     * <p>A missing selection and errors from the service are reported in the feedback banner.</p>
+     *
+     * @throws SecurityException if the current user is not a technician with a linked profile
+     */
     @FXML
     public void handleStartSelectedWork() {
         AccessControlService.requireTechnicianWithProfile();
@@ -397,12 +605,37 @@ public class TechnicianDashboardController {
         }
     }
 
+    /**
+     * Sets the new status to "Resolved" and saves the work log form.
+     *
+     * <p>The same rules as {@link #handleSaveTaskProgress()} apply, so repair notes are required.</p>
+     *
+     * @throws SecurityException if the current user is not a technician with a linked profile
+     */
     @FXML
     public void handleMarkTaskCompleted() {
         taskUpdateStatusCombo.setValue("Resolved");
         handleSaveTaskProgress();
     }
 
+    /**
+     * Saves the work log form for the selected task.
+     *
+     * <p>The steps are:</p>
+     * <ol>
+     *   <li>Check that a task and a status are chosen, that repair notes are given when the status
+     *       is "Resolved", and that the cost is valid.</li>
+     *   <li>Update the task's status and requester note.</li>
+     *   <li>Add a repair record dated today if repair notes, findings, a diagnosis, parts or a
+     *       cost above zero were entered.</li>
+     *   <li>Clear the form and refresh the workspace.</li>
+     * </ol>
+     *
+     * <p>Validation, access and database errors from these steps are reported in the feedback
+     * banner, and the form keeps its values.</p>
+     *
+     * @throws SecurityException if the current user is not a technician with a linked profile
+     */
     @FXML
     public void handleSaveTaskProgress() {
         AccessControlService.requireTechnicianWithProfile();
@@ -426,12 +659,15 @@ public class TechnicianDashboardController {
             }
             double cost = parseCost(repairCostField.getText());
             String reqNote = requesterNoteField.getText();
+            boolean hasWorkDetails = hasText(notes)
+                    || hasText(findingsField.getText())
+                    || hasText(diagnosisField.getText())
+                    || hasText(partsUsedField.getText())
+                    || cost > 0;
 
             maintenanceService.updateMyAssignedRequestStatus(selected.getId(), newStatus, reqNote);
 
-            if ((notes != null && !notes.isBlank())
-                    || !findingsField.getText().isBlank()
-                    || !diagnosisField.getText().isBlank()) {
+            if (hasWorkDetails) {
                 MaintenanceRecord record = new MaintenanceRecord(
                         selected.getId(),
                         null,
@@ -446,12 +682,7 @@ public class TechnicianDashboardController {
                 maintenanceService.addRepairRecord(record);
             }
 
-            findingsField.clear();
-            diagnosisField.clear();
-            repairNotesArea.clear();
-            partsUsedField.clear();
-            requesterNoteField.clear();
-            repairCostField.clear();
+            clearWorkLogForm();
             refreshAll();
             UiHelper.showSuccessBanner(feedbackBanner,
                     "Maintenance request #" + selected.getId() + " updated to " + newStatus + ".");
@@ -462,6 +693,54 @@ public class TechnicianDashboardController {
         }
     }
 
+    /**
+     * Links the work log form to the selected task.
+     *
+     * <p>If the form belongs to a different task, it is cleared first so that its values cannot be
+     * saved to the wrong task. Values are kept when the same task is selected again, for example
+     * after the table is refreshed.</p>
+     *
+     * @param task the selected task; must not be {@code null}
+     */
+    private void bindWorkLogToTask(MaintenanceRequest task) {
+        if (workLogTaskId != null && workLogTaskId == task.getId()) {
+            return;
+        }
+        if (workLogTaskId != null) {
+            clearWorkLogForm();
+        }
+        workLogTaskId = task.getId();
+        requesterNoteField.setText(task.getResolutionSummary());
+    }
+
+    /**
+     * Clears the work log inputs and unlinks the form from its task.
+     */
+    private void clearWorkLogForm() {
+        findingsField.clear();
+        diagnosisField.clear();
+        repairNotesArea.clear();
+        partsUsedField.clear();
+        requesterNoteField.clear();
+        repairCostField.clear();
+        workLogTaskId = null;
+    }
+
+    /**
+     * Checks whether a text contains at least one non-blank character.
+     *
+     * @param text the text to check; may be {@code null}
+     * @return {@code true} if the text is not {@code null} and not blank
+     */
+    private static boolean hasText(String text) {
+        return text != null && !text.isBlank();
+    }
+
+    /**
+     * Shows a dialog with the selected task's details and repair history.
+     *
+     * <p>A missing selection and database errors are reported in the feedback banner.</p>
+     */
     @FXML
     public void handleViewTaskDetails() {
         MaintenanceRequest selected = assignedTasksTable.getSelectionModel().getSelectedItem();
@@ -493,6 +772,15 @@ public class TechnicianDashboardController {
         }
     }
 
+    /**
+     * Marks the selected preventive maintenance task as completed today.
+     *
+     * <p>The summary, notes and cost are taken from the completion form, which is cleared on success.
+     * A missing selection, a task that is already completed, an invalid cost and errors from the
+     * service are reported in the feedback banner.</p>
+     *
+     * @throws SecurityException if the current user is not a technician with a linked profile
+     */
     @FXML
     public void handleCompletePreventiveTask() {
         AccessControlService.requireTechnicianWithProfile();
@@ -528,12 +816,22 @@ public class TechnicianDashboardController {
         }
     }
 
+    /**
+     * Reloads the equipment table using the current search text and category.
+     *
+     * @throws SecurityException if the current user is not a technician with a linked profile
+     */
     @FXML
     public void handleEquipmentSearch() {
         AccessControlService.requireTechnicianWithProfile();
         loadEquipment();
     }
 
+    /**
+     * Clears the equipment search, resets the category to "All" and reloads the table.
+     *
+     * @throws SecurityException if the current user is not a technician with a linked profile
+     */
     @FXML
     public void handleClearEquipmentSearch() {
         AccessControlService.requireTechnicianWithProfile();
@@ -542,6 +840,9 @@ public class TechnicianDashboardController {
         loadEquipment();
     }
 
+    /**
+     * Clears the task search, resets the status and priority filters to "All" and reloads the table.
+     */
     @FXML
     public void handleClearTaskFilters() {
         taskSearchField.clear();
@@ -550,6 +851,9 @@ public class TechnicianDashboardController {
         loadAssignedTasks();
     }
 
+    /**
+     * Asks for confirmation and logs the user out if they accept.
+     */
     @FXML
     public void handleLogout() {
         if (MainApp.showConfirmation("Confirm Logout", "Are you sure you want to log out of EquipmentCare?")) {
@@ -557,6 +861,12 @@ public class TechnicianDashboardController {
         }
     }
 
+    /**
+     * Configures the columns, badges, resize policies and placeholders of all five tables.
+     *
+     * <p>The tasks table also receives its row buttons. The start-work button is shown only for tasks
+     * with the status "Assigned".</p>
+     */
     private void configureTables() {
         ovIdCol.setCellValueFactory(cell -> cell.getValue().idProperty());
         ovEquipCol.setCellValueFactory(cell -> cell.getValue().equipmentNameProperty());
@@ -663,6 +973,11 @@ public class TechnicianDashboardController {
                 "No Repair History Yet", "Completed repairs logged under your account will appear here."));
     }
 
+    /**
+     * Fills the filter and status choices and registers the listeners that reload the tables.
+     *
+     * <p>Every filter starts at "All". Equipment categories come from {@link SettingsService}.</p>
+     */
     private void configureFilters() {
         taskStatusFilterCombo.setItems(FXCollections.observableArrayList(
                 "All", "Assigned", "In Progress", "Resolved"
@@ -689,6 +1004,14 @@ public class TechnicianDashboardController {
         equipmentCategoryFilterCombo.setOnAction(event -> loadEquipment());
     }
 
+    /**
+     * Shows an equipment item's details and up to three repair logs in the details label.
+     *
+     * <p>If the repair logs cannot be read, the details are shown without them and no error is
+     * reported.</p>
+     *
+     * @param selected the equipment to display; must not be {@code null}
+     */
     private void showSelectedEquipmentDetails(Equipment selected) {
         StringBuilder sb = new StringBuilder();
         sb.append("ID: #").append(selected.getId()).append("\n")
@@ -717,6 +1040,13 @@ public class TechnicianDashboardController {
         eqDetailLabel.setText(sb.toString());
     }
 
+    /**
+     * Reloads the KPI values and the overview table.
+     *
+     * <p>Urgent tasks are open tasks with "High" or "Critical" priority. Overdue tasks are decided by
+     * {@link MaintenanceRequest#isOverdue(int)} with the threshold from {@link SettingsService}.
+     * The table shows the first 10 tasks returned by the service. Database errors are reported in the feedback banner.</p>
+     */
     private void loadOverview() {
         try {
             List<MaintenanceRequest> allMine = maintenanceService.getRequestsForCurrentUser("All");
@@ -751,6 +1081,12 @@ public class TechnicianDashboardController {
         }
     }
 
+    /**
+     * Reloads the tasks table using the current status, priority and search text.
+     *
+     * <p>The search ignores letter case and matches the request ID, equipment name, problem
+     * description, fault title and location. Database errors are reported in the feedback banner.</p>
+     */
     private void loadAssignedTasks() {
         try {
             String query = taskSearchField == null || taskSearchField.getText() == null
@@ -773,6 +1109,11 @@ public class TechnicianDashboardController {
         }
     }
 
+    /**
+     * Reloads the equipment table using the current search text and category.
+     *
+     * <p>Database errors are reported in the feedback banner.</p>
+     */
     private void loadEquipment() {
         try {
             String cat = equipmentCategoryFilterCombo != null ? equipmentCategoryFilterCombo.getValue() : "All";
@@ -784,6 +1125,11 @@ public class TechnicianDashboardController {
         }
     }
 
+    /**
+     * Reloads the preventive maintenance table with the logs returned by the service.
+     *
+     * <p>Database errors are reported in the feedback banner.</p>
+     */
     private void loadPreventiveTasks() {
         try {
             pmTable.setItems(FXCollections.observableArrayList(pmService.getAllLogs()));
@@ -792,6 +1138,11 @@ public class TechnicianDashboardController {
         }
     }
 
+    /**
+     * Reloads the technician's own repair records.
+     *
+     * <p>Database errors are reported in the feedback banner.</p>
+     */
     private void loadHistory() {
         try {
             List<MaintenanceRecord> records = maintenanceService.getMyRepairRecords();
@@ -801,6 +1152,13 @@ public class TechnicianDashboardController {
         }
     }
 
+    /**
+     * Parses an optional cost.
+     *
+     * @param costText the text to parse; may be {@code null} or blank
+     * @return the parsed cost, or {@code 0.0} if the text is {@code null} or blank
+     * @throws IllegalArgumentException if the cost is negative or not a number
+     */
     private double parseCost(String costText) {
         if (costText == null || costText.isBlank()) {
             return 0.0;
@@ -816,6 +1174,12 @@ public class TechnicianDashboardController {
         }
     }
 
+    /**
+     * Shows one pane, hides the others, and updates the active button and breadcrumb.
+     *
+     * @param targetPane   the pane to show
+     * @param activeButton the navigation button to highlight; its text becomes the breadcrumb
+     */
     private void switchPane(VBox targetPane, Button activeButton) {
         for (VBox pane : List.of(overviewPane, tasksPane, equipmentPane, preventivePane, historyPane, profilePane)) {
             boolean show = pane == targetPane;
