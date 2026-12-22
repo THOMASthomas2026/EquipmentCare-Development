@@ -34,56 +34,120 @@ import java.util.List;
 
 /**
  * Controller for managing equipment inventory (CRUD, search, filtering, and lifecycle history).
+ *
+ * <p>The screen combines a filterable equipment table with a details form. Selecting a row
+ * fills the form, which is then used to add, update or delete equipment. Most outcomes are
+ * reported in a feedback banner; deletion also asks for confirmation.</p>
+ *
+ * <p>Administrator access is checked with {@link AccessControlService#requireAdmin()} when
+ * the screen is initialized.</p>
+ *
+ * @see EquipmentService
+ * @see MaintenanceService
+ * @see PreventiveMaintenanceService
+ * @see SettingsService
  */
 public class EquipmentController {
 
+    /** Free-text search input. */
     @FXML private TextField searchField;
+    /** Category filter; "All" is the default. */
     @FXML private ComboBox<String> categoryFilterCombo;
+    /** Status filter; "All" is the default. */
     @FXML private ComboBox<String> statusFilterCombo;
+    /** Condition filter; "All" is the default. */
     @FXML private ComboBox<String> conditionFilterCombo;
+    /** Banner that shows success and error messages. */
     @FXML private Label feedbackBanner;
+    /** Title of the inventory section. */
     @FXML private Label inventoryTitleLabel;
+    /** Title of the equipment details form. */
     @FXML private Label detailsTitleLabel;
+    /** Button for viewing the selected item's details and history. */
     @FXML private Button viewHistoryBtn;
+    /** Button for running the search. */
     @FXML private Button searchBtn;
+    /** Button for resetting the search and filters. */
     @FXML private Button resetBtn;
+    /** Button for registering new equipment. */
     @FXML private Button addBtn;
+    /** Button for saving changes to the selected equipment. */
     @FXML private Button updateBtn;
+    /** Button for deleting the selected equipment. */
     @FXML private Button deleteBtn;
+    /** Button for clearing the form. */
     @FXML private Button clearBtn;
 
+    /** Table of equipment matching the current search and filters. */
     @FXML private TableView<Equipment> equipmentTable;
+    /** Equipment ID column. */
     @FXML private TableColumn<Equipment, Number> idCol;
+    /** Equipment name column. */
     @FXML private TableColumn<Equipment, String> nameCol;
+    /** Category column. */
     @FXML private TableColumn<Equipment, String> categoryCol;
+    /** Serial number column. */
     @FXML private TableColumn<Equipment, String> serialCol;
+    /** Location column. */
     @FXML private TableColumn<Equipment, String> locationCol;
+    /** Condition column, rendered as a badge. */
     @FXML private TableColumn<Equipment, String> conditionCol;
+    /** Status column, rendered as a badge. */
     @FXML private TableColumn<Equipment, String> statusCol;
+    /** Next preventive maintenance date column. */
     @FXML private TableColumn<Equipment, LocalDate> nextPmCol;
+    /** Actions column containing the view-history and delete buttons. */
     @FXML private TableColumn<Equipment, Void> actionsCol;
 
+    /** Equipment name input. */
     @FXML private TextField nameField;
+    /** Category input; text typed in its editor takes precedence over the selected value. */
     @FXML private ComboBox<String> categoryCombo;
+    /** Serial number input. */
     @FXML private TextField serialNumberField;
+    /** Location input. */
     @FXML private TextField locationField;
+    /** Model input. */
     @FXML private TextField modelField;
+    /** Manufacturer input. */
     @FXML private TextField manufacturerField;
+    /** Assigned department input. */
     @FXML private TextField departmentField;
+    /** Purchase date input. */
     @FXML private DatePicker purchaseDatePicker;
+    /** Warranty expiry date input. */
     @FXML private DatePicker warrantyExpiryPicker;
+    /** Condition input; defaults to "Good". */
     @FXML private ComboBox<String> conditionCombo;
+    /** Status input; defaults to "Operational". */
     @FXML private ComboBox<String> statusCombo;
+    /** Preventive maintenance interval input, in days; may be left blank. */
     @FXML private TextField pmIntervalField;
+    /** Last preventive maintenance date input. */
     @FXML private DatePicker lastPmDatePicker;
+    /** Next preventive maintenance date input. */
     @FXML private DatePicker nextPmDatePicker;
+    /** Equipment description input. */
     @FXML private TextArea descriptionArea;
 
+    /** Searches, stores, updates and deletes equipment. */
     private final EquipmentService equipmentService = new EquipmentService();
+    /** Provides maintenance requests and repair records for equipment. */
     private final MaintenanceService maintenanceService = new MaintenanceService();
+    /** Provides preventive maintenance logs for equipment. */
     private final PreventiveMaintenanceService pmService = new PreventiveMaintenanceService();
+    /** Provides the configured equipment categories. */
     private final SettingsService settingsService = new SettingsService();
 
+    /**
+     * Initializes the screen after the FXML fields have been injected.
+     *
+     * <p>Verifies administrator access, configures the table columns and row actions, fills the
+     * form and filter choices, registers the selection and filter listeners, and then loads the
+     * equipment list. Called automatically by the FXML loader.</p>
+     *
+     * @throws SecurityException if the current user is not an administrator
+     */
     @FXML
     public void initialize() {
         AccessControlService.requireAdmin();
@@ -177,6 +241,9 @@ public class EquipmentController {
         loadEquipment();
     }
 
+    /**
+     * Applies icons to the action buttons and section titles.
+     */
     private void applyIcons() {
         IconSystem.applyToButton(viewHistoryBtn, IconSystem.Icon.HISTORY, 15, IconSystem.COLOR_PRIMARY);
         IconSystem.applyToButton(searchBtn, IconSystem.Icon.SEARCH, 15, IconSystem.COLOR_ON_PRIMARY);
@@ -189,6 +256,11 @@ public class EquipmentController {
         IconSystem.applyToLabel(detailsTitleLabel, IconSystem.Icon.LAYERS, 16, IconSystem.COLOR_SOFT_BLUE);
     }
 
+    /**
+     * Runs the search with the current text and filters and shows the results in the table.
+     *
+     * <p>Database errors are reported in the feedback banner.</p>
+     */
     @FXML
     public void handleSearch() {
         UiHelper.clearBanner(feedbackBanner);
@@ -206,6 +278,9 @@ public class EquipmentController {
         }
     }
 
+    /**
+     * Clears the search text, resets every filter to "All" and reloads the equipment list.
+     */
     @FXML
     public void handleClearSearch() {
         searchField.clear();
@@ -216,6 +291,13 @@ public class EquipmentController {
         loadEquipment();
     }
 
+    /**
+     * Registers a new equipment item from the form values.
+     *
+     * <p>On success, the table is reloaded, the form is cleared and the new ID is shown in the
+     * feedback banner. Validation and database errors are also reported there, and the form
+     * keeps its values.</p>
+     */
     @FXML
     public void handleAdd() {
         UiHelper.clearBanner(feedbackBanner);
@@ -232,6 +314,12 @@ public class EquipmentController {
         }
     }
 
+    /**
+     * Saves the form values to the equipment item selected in the table.
+     *
+     * <p>On success, the table is reloaded and the form is cleared. A missing selection,
+     * validation errors and database errors are reported in the feedback banner.</p>
+     */
     @FXML
     public void handleUpdate() {
         UiHelper.clearBanner(feedbackBanner);
@@ -254,6 +342,13 @@ public class EquipmentController {
         }
     }
 
+    /**
+     * Deletes the equipment item selected in the table after confirmation.
+     *
+     * <p>The confirmation dialog warns the user when linked maintenance requests will also be
+     * deleted. Nothing is deleted if the user cancels. A missing selection and any errors are
+     * reported in the feedback banner.</p>
+     */
     @FXML
     public void handleDelete() {
         UiHelper.clearBanner(feedbackBanner);
@@ -287,6 +382,12 @@ public class EquipmentController {
         }
     }
 
+    /**
+     * Shows a dialog with the selected item's details and full maintenance history.
+     *
+     * <p>The history covers maintenance requests, repair logs and preventive maintenance logs.
+     * A missing selection and database errors are reported in the feedback banner.</p>
+     */
     @FXML
     public void handleViewDetails() {
         Equipment selected = equipmentTable.getSelectionModel().getSelectedItem();
@@ -361,6 +462,9 @@ public class EquipmentController {
         }
     }
 
+    /**
+     * Clears the table selection and the form, then restores the default condition and status.
+     */
     @FXML
     public void handleClear() {
         equipmentTable.getSelectionModel().clearSelection();
@@ -381,6 +485,12 @@ public class EquipmentController {
         setDefaultComboValues();
     }
 
+    /**
+     * Reloads the table using the current search text and filters.
+     *
+     * <p>Unlike {@link #handleSearch()}, this does not clear the feedback banner first.
+     * Database errors are reported in the banner.</p>
+     */
     private void loadEquipment() {
         try {
             List<Equipment> list = equipmentService.searchEquipmentFiltered(
@@ -396,6 +506,11 @@ public class EquipmentController {
         }
     }
 
+    /**
+     * Copies the values of an equipment item into the form.
+     *
+     * @param equipment the item to display; must not be {@code null}
+     */
     private void populateForm(Equipment equipment) {
         nameField.setText(equipment.getName());
         categoryCombo.setValue(equipment.getCategory());
@@ -416,6 +531,15 @@ public class EquipmentController {
         descriptionArea.setText(equipment.getDescription());
     }
 
+    /**
+     * Creates an equipment object from the current form values.
+     *
+     * <p>Only the preventive maintenance interval is validated here.</p>
+     *
+     * @param id the equipment ID, or {@code 0} for a new item
+     * @return a new {@link Equipment} holding the form values
+     * @throws IllegalArgumentException if the interval is negative or not a whole number
+     */
     private Equipment buildEquipmentFromForm(int id) {
         String category = categoryCombo.getEditor().getText();
         if (category == null || category.isBlank()) {
@@ -445,6 +569,14 @@ public class EquipmentController {
         return eq;
     }
 
+    /**
+     * Parses an optional whole number of days.
+     *
+     * @param text      the text to parse; may be {@code null} or blank
+     * @param fieldName the field name used in error messages
+     * @return the parsed value, or {@code null} if the text is blank or the value is zero
+     * @throws IllegalArgumentException if the value is negative or not a whole number
+     */
     private Integer parseOptionalPositiveInt(String text, String fieldName) {
         if (text == null || text.isBlank()) {
             return null;
@@ -460,6 +592,9 @@ public class EquipmentController {
         }
     }
 
+    /**
+     * Sets the form defaults: condition "Good" and status "Operational".
+     */
     private void setDefaultComboValues() {
         conditionCombo.setValue("Good");
         statusCombo.setValue("Operational");
