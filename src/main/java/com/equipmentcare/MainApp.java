@@ -2,7 +2,7 @@ package com.equipmentcare;
 
 import com.equipmentcare.controller.LoginController;
 import com.equipmentcare.database.Database;
-import com.equipmentcare.model.Role;
+import com.equipmentcare.model.Models.Role;
 import com.equipmentcare.service.AuthService;
 import com.equipmentcare.util.BrandAssets;
 import com.equipmentcare.util.UiHelper;
@@ -134,6 +134,7 @@ public class MainApp extends Application {
             } else {
                 mainScene.setRoot(root);
             }
+            UiHelper.applyTheme(mainScene);
             primaryStage.setTitle(title);
             return loader.getController();
         } catch (IOException e) {

@@ -23,14 +23,15 @@
         <!-- LEFT (~57%): DEDICATED 3D AEROSPACE VISUALIZATION -->
         <VBox minWidth="440.0" prefWidth="615.0" spacing="0.0" styleClass="login-brand-panel" HBox.hgrow="ALWAYS">
             <!-- Top Brand & Mission Header -->
-            <VBox spacing="10.0" styleClass="login-hero-header">
+            <VBox spacing="16.0" styleClass="login-hero-header">
                 <StackPane fx:id="logoContainer" alignment="CENTER_LEFT" minHeight="44.0" />
 
-                <VBox spacing="4.0" maxWidth="540.0">
-                    <Label styleClass="login-hero-headline" text="ENGINEERED FOR UPTIME." />
-                    <Label styleClass="login-hero-sub" text="BUILT FOR RELIABILITY." />
+                <VBox spacing="7.0" maxWidth="500.0">
+                    <Label styleClass="login-hero-headline" text="Manage Equipment." />
+                    <Label styleClass="login-hero-headline login-hero-headline-secondary" text="Maintain Reliability." />
+                    <Label styleClass="login-hero-sub" text="SMARTER ASSET AND MAINTENANCE MANAGEMENT" />
                     <Label styleClass="login-brand-subtitle" wrapText="true"
-                           text="Command your equipment. Anticipate failures. Optimize maintenance. Keep critical operations performing at their peak." />
+                           text="A centralized platform for managing equipment records, monitoring maintenance activities, and maintaining service history." />
                 </VBox>
             </VBox>
 
@@ -41,20 +42,24 @@
             <HBox alignment="CENTER_LEFT" spacing="14.0" styleClass="login-hero-footer">
                 <VBox spacing="2.0">
                     <Label styleClass="login-brand-footer" text="SHAGGAR INSTITUTE OF TECHNOLOGY" />
-                    <Label styleClass="login-badge-text" text="SPACE SCIENCE &amp; ENGINEERING • STUDENT PROJECT" />
+                    <Label styleClass="login-academic-badge" text="SPACE SCIENCE &amp; ENGINEERING &#183; ACADEMIC PROJECT" />
                 </VBox>
                 <Region HBox.hgrow="ALWAYS" />
             </HBox>
         </VBox>
 
         <!-- RIGHT (~43%): CONTAINED AUTHENTICATION PANEL + OVERLAY TOAST -->
-        <StackPane minWidth="410.0" prefWidth="455.0" maxWidth="475.0">
+        <StackPane minWidth="410.0" prefWidth="455.0" maxWidth="475.0" styleClass="login-auth-panel">
             <ScrollPane fitToWidth="true" fitToHeight="true" styleClass="login-form-scroll">
-                <VBox alignment="CENTER_LEFT" spacing="13.0" styleClass="login-form-panel">
+                <VBox alignment="CENTER_LEFT" spacing="16.0" styleClass="login-form-panel">
                     <VBox spacing="4.0">
+                        <HBox alignment="CENTER_RIGHT">
+                            <Button fx:id="themeToggleBtn" onAction="#handleToggleTheme" styleClass="theme-toggle" text="Light mode" />
+                        </HBox>
+                        <Label styleClass="login-security-kicker" text="SECURE ACCESS" />
                         <Label fx:id="formTitleLabel" styleClass="login-form-title" text="Welcome Back" />
                         <Label fx:id="formSubtitleLabel" styleClass="page-subtitle" wrapText="true"
-                               text="Sign in with your username or email to access your EquipmentCare workspace" />
+                               text="Sign in to your EquipmentCare workspace using your registered credentials." />
                     </VBox>
 
                     <Label fx:id="infoBanner" managed="false" visible="false" wrapText="true" maxWidth="Infinity" />
@@ -67,7 +72,7 @@
 
                     <VBox spacing="5.0">
                         <Label styleClass="form-label" text="Password" />
-                        <HBox alignment="CENTER_LEFT" spacing="8.0">
+                        <StackPane styleClass="password-input-shell" HBox.hgrow="ALWAYS">
                             <StackPane HBox.hgrow="ALWAYS">
                                 <PasswordField fx:id="passwordField" prefHeight="40.0"
                                                promptText="Enter password" styleClass="login-input" />
@@ -75,12 +80,17 @@
                                            promptText="Enter password" styleClass="login-input" visible="false" />
                             </StackPane>
                             <ToggleButton fx:id="togglePasswordBtn" onAction="#handleTogglePassword"
-                                          prefHeight="40.0" prefWidth="76.0" styleClass="btn-toggle-password" text="Show" />
-                        </HBox>
+                                          accessibleText="Show password" focusTraversable="true"
+                                          styleClass="password-visibility-toggle" text="" StackPane.alignment="CENTER_RIGHT">
+                                <StackPane.margin>
+                                    <Insets right="5.0" />
+                                </StackPane.margin>
+                            </ToggleButton>
+                        </StackPane>
                     </VBox>
 
                     <HBox alignment="CENTER_LEFT" spacing="8.0">
-                        <CheckBox fx:id="rememberMeCheck" text="Remember me (14 days)" />
+                        <CheckBox fx:id="rememberMeCheck" text="Remember me for 14 days" />
                         <Region HBox.hgrow="ALWAYS" />
                         <Hyperlink onAction="#handleForgotPassword" styleClass="auth-link" text="Forgot password?" />
                     </HBox>
@@ -109,8 +119,8 @@
                     </VBox>
 
                     <HBox alignment="CENTER" spacing="4.0">
-                        <Label styleClass="page-subtitle" text="Need a student requester account?" />
-                        <Hyperlink onAction="#handleCreateAccount" styleClass="auth-link" text="Create account" />
+                        <Label styleClass="page-subtitle" text="New student requester?" />
+                        <Hyperlink onAction="#handleCreateAccount" styleClass="auth-link" text="Create an account" />
                     </HBox>
                 </VBox>
             </ScrollPane>

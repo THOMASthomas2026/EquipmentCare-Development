@@ -1,0 +1,10 @@
+# Copy this file to oauth.properties (project root) or ~/.equipmentcare/oauth.properties
+# Never commit oauth.properties containing real secrets to version control.
+
+# GitHub OAuth App (https://github.com/settings/developers -> Callback URL: http://127.0.0.1/callback)
+equipmentcare.github.clientId=
+equipmentcare.github.clientSecret=
+
+# Google OAuth 2.0 Desktop App Client (https://console.cloud.google.com/apis/credentials)
+equipmentcare.google.clientId=
+equipmentcare.google.clientSecret=

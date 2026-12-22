@@ -20,7 +20,7 @@
 
     <left>
         <VBox prefWidth="230.0" spacing="5.0" styleClass="sidebar">
-            <HBox alignment="CENTER_LEFT" spacing="10.0">
+            <HBox alignment="CENTER_LEFT" spacing="10.0" styleClass="brand-lockup">
                 <StackPane fx:id="sidebarLogoContainer" prefHeight="38.0" prefWidth="38.0" />
                 <VBox spacing="1.0">
                     <Label styleClass="brand-title" text="EquipmentCare" />
@@ -69,6 +69,7 @@
                 <Label fx:id="breadcrumbLabel" styleClass="breadcrumb-active" text="Dashboard" />
                 <Region HBox.hgrow="ALWAYS" />
                 <Label fx:id="topDateLabel" styleClass="stat-hint" text="2026-11-28" />
+                <Button fx:id="themeToggleBtn" onAction="#handleToggleTheme" styleClass="theme-toggle" text="Light mode" />
                 <HBox alignment="CENTER_LEFT" onMouseClicked="#showProfile" spacing="8.0" styleClass="top-pill">
                     <StackPane fx:id="headerAvatarContainer" prefHeight="30.0" prefWidth="30.0" />
                     <Label fx:id="topUserNameLabel" styleClass="sidebar-user" text="Technician" />
