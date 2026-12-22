@@ -2,6 +2,8 @@ package com.equipmentcare.controller;
 
 import com.equipmentcare.MainApp;
 import com.equipmentcare.database.Database;
+import com.equipmentcare.model.MaintenanceRequest;
+import com.equipmentcare.model.User;
 import com.equipmentcare.model.Models.MaintenanceRequest;
 import com.equipmentcare.model.Models.User;
 import com.equipmentcare.service.AccessControlService;
@@ -13,6 +15,7 @@ import com.equipmentcare.service.SettingsService;
 import com.equipmentcare.service.TechnicianService;
 import com.equipmentcare.util.BrandAssets;
 import com.equipmentcare.util.IconSystem;
+import com.equipmentcare.util.OrbitalSpacecraft3D;
 import com.equipmentcare.util.UiHelper;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -40,6 +43,153 @@ import java.util.List;
 import java.util.Map;
 
 /**
+ * Main navigation shell and operations dashboard controller for ADMINISTRATOR
+ * users.
+ */
+public class DashboardController {
+
+    @FXML
+    private StackPane sidebarLogoContainer;
+    @FXML
+    private Label brandSubtitleLabel;
+    @FXML
+    private Label breadcrumbLabel;
+    @FXML
+    private Label topDateLabel;
+    @FXML
+    private Label topUserNameLabel;
+    @FXML
+    private Label topRoleBadgeLabel;
+    @FXML
+    private Button navDashboardBtn;
+    @FXML
+    private Button navEquipmentBtn;
+    @FXML
+    private Button navMaintenanceBtn;
+    @FXML
+    private Button navPreventiveBtn;
+    @FXML
+    private Button navTechniciansBtn;
+    @FXML
+    private Button navUsersBtn;
+    @FXML
+    private Button navReportsBtn;
+    @FXML
+    private Button navSettingsBtn;
+    @FXML
+    private Button navProfileBtn;
+    @FXML
+    private Button logoutBtn;
+    @FXML
+    private Button manageAssetsBtn;
+    @FXML
+    private Button openQueueBtn;
+    @FXML
+    private Button refreshBtn;
+    @FXML
+    private Button reliabilityBtn;
+    @FXML
+    private StackPane sidebarAvatarContainer;
+    @FXML
+    private StackPane headerAvatarContainer;
+    @FXML
+    private Label signedInUserLabel;
+    @FXML
+    private Label dbPathLabel;
+
+    @FXML
+    private StackPane contentArea;
+    @FXML
+    private StackPane orbitalBackdropLayer;
+    @FXML
+    private VBox dashboardOverview;
+
+    @FXML
+    private Label kpiTotalEqLabel;
+    @FXML
+    private Label kpiPendingLabel;
+    @FXML
+    private Label kpiActiveLabel;
+    @FXML
+    private Label kpiTechsLabel;
+    @FXML
+    private Label kpiUnderMaintLabel;
+    @FXML
+    private Label kpiOverdueReqLabel;
+    @FXML
+    private Label kpiUpcomingPmLabel;
+    @FXML
+    private Label kpiOverduePmLabel;
+    @FXML
+    private Label eqChartTitleLabel;
+    @FXML
+    private Label reqChartTitleLabel;
+    @FXML
+    private Label eqCondChartTitleLabel;
+    @FXML
+    private Label techWorkloadChartTitleLabel;
+    @FXML
+    private Label recentActivityTitleLabel;
+
+    @FXML
+    private Label totalEquipmentLabel;
+    @FXML
+    private Label operationalEquipmentLabel;
+    @FXML
+    private Label pendingRequestsLabel;
+    @FXML
+    private Label activeRequestsLabel;
+    @FXML
+    private Label resolvedRequestsLabel;
+    @FXML
+    private Label availableTechniciansLabel;
+    @FXML
+    private Label totalTechniciansLabel;
+    @FXML
+    private Label overdueRequestsLabel;
+    @FXML
+    private Label upcomingPmLabel;
+    @FXML
+    private Label overduePmLabel;
+    @FXML
+    private Label underMaintenanceEqLabel;
+    @FXML
+    private PieChart equipmentStatusChart;
+    @FXML
+    private BarChart<String, Number> requestStatusChart;
+    @FXML
+    private BarChart<String, Number> equipmentConditionChart;
+    @FXML
+    private BarChart<String, Number> technicianWorkloadChart;
+
+    @FXML
+    private TableView<MaintenanceRequest> recentRequestsTable;
+    @FXML
+    private TableColumn<MaintenanceRequest, Number> reqIdCol;
+    @FXML
+    private TableColumn<MaintenanceRequest, String> reqEquipmentCol;
+    @FXML
+    private TableColumn<MaintenanceRequest, String> reqProblemCol;
+    @FXML
+    private TableColumn<MaintenanceRequest, String> reqPriorityCol;
+    @FXML
+    private TableColumn<MaintenanceRequest, LocalDate> reqDateCol;
+    @FXML
+    private TableColumn<MaintenanceRequest, String> reqTechnicianCol;
+    @FXML
+    private TableColumn<MaintenanceRequest, String> reqStatusCol;
+    @FXML
+    private TableColumn<MaintenanceRequest, Void> reqActionsCol;
+
+    private final EquipmentService equipmentService = new EquipmentService();
+    private final MaintenanceService maintenanceService = new MaintenanceService();
+    private final TechnicianService technicianService = new TechnicianService();
+    private final PreventiveMaintenanceService preventiveService = new PreventiveMaintenanceService();
+    private final SettingsService settingsService = new SettingsService();
+
+    @FXML
+    public void initialize() {
+        User admin = AccessControlService.requireAdmin();
  * Main navigation shell and operations dashboard controller for ADMINISTRATOR users.
  *
  * <p>This controller has two responsibilities:</p>
@@ -222,6 +372,10 @@ public class DashboardController {
         if (sidebarLogoContainer != null) {
             sidebarLogoContainer.getChildren().setAll(MainApp.createBrandLogo(38));
         }
+        if (orbitalBackdropLayer != null) {
+            Node bgSatellite = OrbitalSpacecraft3D.createSpacecraftViewport(430, 300, false, 0.88);
+            orbitalBackdropLayer.getChildren().setAll(bgSatellite);
+        }
         if (brandSubtitleLabel != null) {
             brandSubtitleLabel.setText(settingsService.getInstitutionName());
         }
@@ -273,6 +427,9 @@ public class DashboardController {
         }
 
         applyIcons();
+        refreshDashboard();
+    }
+
         UiHelper.configureThemeToggle(themeToggleBtn, contentArea.getScene());
         refreshDashboard();
     }
@@ -335,6 +492,10 @@ public class DashboardController {
                 + "\nTechnician: " + req.getTechnicianName()
                 + "\nSubmitted: " + req.getRequestDate()
                 + "\n\nProblem Description:\n" + req.getProblemDescription();
+        UiHelper.showDetailDialog("Maintenance Request Overview",
+                "Request #" + req.getId() + " — " + req.getEquipmentName(), body);
+    }
+
         UiHelper.showDetailDialog("Maintenance Request Overview", "Request #" + req.getId() + " — " + req.getEquipmentName(), body);
     }
 
@@ -351,6 +512,9 @@ public class DashboardController {
             breadcrumbLabel.setText("Operations Command Center");
         }
         contentArea.getChildren().setAll(dashboardOverview);
+        if (orbitalBackdropLayer != null) {
+            orbitalBackdropLayer.setVisible(true);
+        }
         UiHelper.playSubtleEntrance(dashboardOverview);
         if (brandSubtitleLabel != null) {
             brandSubtitleLabel.setText(settingsService.getInstitutionName());
@@ -452,6 +616,9 @@ public class DashboardController {
             if (breadcrumbLabel != null) {
                 breadcrumbLabel.setText("Profile & Account Settings");
             }
+            if (orbitalBackdropLayer != null) {
+                orbitalBackdropLayer.setVisible(false);
+            }
             contentArea.getChildren().setAll(view);
             UiHelper.playSubtleEntrance(view);
             setActiveNav(navProfileBtn);
@@ -496,6 +663,7 @@ public class DashboardController {
     public void handleLogout() {
         boolean confirmed = MainApp.showConfirmation(
                 "Confirm Logout",
+                "Are you sure you want to log out of EquipmentCare?");
                 "Are you sure you want to log out of EquipmentCare?"
         );
         if (confirmed) {
@@ -535,6 +703,12 @@ public class DashboardController {
             int overduePm = preventiveService.getOverdueEquipmentMaintenance().size();
 
             totalEquipmentLabel.setText(String.valueOf(totalEquipment));
+            operationalEquipmentLabel
+                    .setText(operationalEquipment + " Operational • " + outOfServiceEq + " Out of Service");
+            pendingRequestsLabel.setText(String.valueOf(pendingRequests));
+            activeRequestsLabel.setText(String.valueOf(assignedRequests + inProgressRequests));
+            resolvedRequestsLabel.setText(assignedRequests + " Assigned • " + inProgressRequests + " In Progress • "
+                    + resolvedRequests + " Resolved");
             operationalEquipmentLabel.setText(operationalEquipment + " Operational • " + outOfServiceEq + " Out of Service");
             pendingRequestsLabel.setText(String.valueOf(pendingRequests));
             activeRequestsLabel.setText(String.valueOf(assignedRequests + inProgressRequests));
@@ -652,6 +826,9 @@ public class DashboardController {
             if (breadcrumbLabel != null) {
                 breadcrumbLabel.setText(sectionName);
             }
+            if (orbitalBackdropLayer != null) {
+                orbitalBackdropLayer.setVisible(false);
+            }
             contentArea.getChildren().setAll(view);
             UiHelper.playSubtleEntrance(view);
             setActiveNav(activeButton);
@@ -662,6 +839,10 @@ public class DashboardController {
         }
     }
 
+    private void setActiveNav(Button activeButton) {
+        List<Button> navButtons = List.of(
+                navDashboardBtn, navEquipmentBtn, navMaintenanceBtn, navPreventiveBtn,
+                navTechniciansBtn, navUsersBtn, navReportsBtn, navSettingsBtn, navProfileBtn);
     /**
      * Highlights one navigation button and clears the highlight from all others.
      *
