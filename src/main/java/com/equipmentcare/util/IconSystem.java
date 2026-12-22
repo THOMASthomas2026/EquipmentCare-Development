@@ -20,17 +20,17 @@ import javafx.scene.shape.StrokeLineJoin;
  */
 public final class IconSystem {
 
-    public static final String COLOR_DEFAULT = "#A5B5CE";
-    public static final String COLOR_MUTED = "#7E91AE";
-    public static final String COLOR_PRIMARY = "#F2F5FC";
-    public static final String COLOR_ON_PRIMARY = "#F2F5FC";
-    public static final String COLOR_ON_SUCCESS = "#070B14";
-    public static final String COLOR_ACCENT = "#357CF6";
-    public static final String COLOR_SOFT_BLUE = "#79AAFF";
-    public static final String COLOR_CYAN = "#58A6F5";
-    public static final String COLOR_SUCCESS = "#36C98A";
-    public static final String COLOR_WARNING = "#E6B35A";
-    public static final String COLOR_DANGER = "#E56B77";
+    public static final String COLOR_DEFAULT = "#A7A69D";
+    public static final String COLOR_MUTED = "#77766F";
+    public static final String COLOR_PRIMARY = "#F1EEE6";
+    public static final String COLOR_ON_PRIMARY = "#181917";
+    public static final String COLOR_ON_SUCCESS = "#181917";
+    public static final String COLOR_ACCENT = "#B09A70";
+    public static final String COLOR_SOFT_BLUE = "#D9C9A7";
+    public static final String COLOR_CYAN = "#B09A70";
+    public static final String COLOR_SUCCESS = "#6E9E72";
+    public static final String COLOR_WARNING = "#B88C4A";
+    public static final String COLOR_DANGER = "#C46565";
 
     public enum Icon {
         LAYOUT_DASHBOARD(
@@ -56,6 +56,12 @@ public final class IconSystem {
         ),
         SETTINGS(
                 "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"
+        ),
+        SUN(
+                "M12 2v2 M12 20v2 M4.93 4.93l1.41 1.41 M17.66 17.66l1.41 1.41 M2 12h2 M20 12h2 M4.93 19.07l1.41-1.41 M17.66 6.34l1.41-1.41 M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0z"
+        ),
+        MOON(
+                "M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"
         ),
         USER(
                 "M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2 M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"
@@ -95,6 +101,9 @@ public final class IconSystem {
         ),
         EYE(
                 "M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"
+        ),
+        EYE_OFF(
+                "M3 3l18 18 M10.58 10.58a2 2 0 0 0 2.83 2.83 M9.88 4.24A10.94 10.94 0 0 1 12 4c7 0 10 8 10 8a18.5 18.5 0 0 1-3.16 4.19 M6.61 6.61C3.91 8.46 2 12 2 12s3 8 10 8a10.9 10.9 0 0 0 3.39-.54"
         ),
         X(
                 "M18 6 6 18 M6 6l12 12"
@@ -303,7 +312,6 @@ public final class IconSystem {
             default -> null;
         };
     }
-
     /** Maps workflow, condition, and priority labels to consistent Orbital semantic stroke colors. */
     public static String statusColorFor(String value) {
         if (value == null) {
