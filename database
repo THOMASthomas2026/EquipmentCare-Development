@@ -1,0 +1,36 @@
+package com.equipmentcare.database;
+
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.LocalDateTime;
+
+/**
+ * Data Access Object for revocable Remember-Me session tokens and single-use password reset tokens.
+ */
+public class AuthTokenDAO {
+
+    public record RememberTokenRecord(int id, int userId, String selector, String validatorHash,
+                                      LocalDateTime expiresAt, boolean revoked) {
+    }
+
+    public record ResetTokenRecord(int id, int userId, String tokenHash, LocalDateTime expiresAt, boolean used) {
+    }
+
+    public void insertRememberToken(int userId, String selector, String validatorHash, LocalDateTime expiresAt)
+            throws SQLException {
+        String sql = """
+                INSERT INTO remember_tokens (user_id, selector, validator_hash, expires_at, created_at, revoked)
+                VALUES (?, ?, ?, ?, ?, 0);
+                """;
+        try (Connection conn = Database.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, userId);
+            ps.setString(2, selector);
+            ps.setString(3, validatorHash);
+            ps.setString(4, expiresAt.toString());
+            ps.setString(5, LocalDateTime.now().toString());
+            ps.executeUpdate();
+        }
+    }
