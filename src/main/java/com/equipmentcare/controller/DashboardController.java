@@ -1,0 +1,224 @@
+package com.equipmentcare.controller;
+
+import com.equipmentcare.MainApp;
+import com.equipmentcare.database.Database;
+import com.equipmentcare.model.Models.MaintenanceRequest;
+import com.equipmentcare.model.Models.User;
+import com.equipmentcare.service.AccessControlService;
+import com.equipmentcare.service.AuthService;
+import com.equipmentcare.service.EquipmentService;
+import com.equipmentcare.service.MaintenanceService;
+import com.equipmentcare.service.PreventiveMaintenanceService;
+import com.equipmentcare.service.SettingsService;
+import com.equipmentcare.service.TechnicianService;
+import com.equipmentcare.util.BrandAssets;
+import com.equipmentcare.util.IconSystem;
+import com.equipmentcare.util.UiHelper;
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
+import javafx.fxml.FXML;
+import javafx.fxml.FXMLLoader;
+import javafx.geometry.Pos;
+import javafx.scene.Node;
+import javafx.scene.chart.BarChart;
+import javafx.scene.chart.PieChart;
+import javafx.scene.chart.XYChart;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.control.TableCell;
+import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableView;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+
+import java.io.IOException;
+import java.net.URL;
+import java.sql.SQLException;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Main navigation shell and operations dashboard controller for ADMINISTRATOR users.
+ */
+public class DashboardController {
+
+    @FXML private StackPane sidebarLogoContainer;
+    @FXML private Label brandSubtitleLabel;
+    @FXML private Label breadcrumbLabel;
+    @FXML private Label topDateLabel;
+    @FXML private Label topUserNameLabel;
+    @FXML private Label topRoleBadgeLabel;
+    @FXML private Button themeToggleBtn;
+    @FXML private Button navDashboardBtn;
+    @FXML private Button navEquipmentBtn;
+    @FXML private Button navMaintenanceBtn;
+    @FXML private Button navPreventiveBtn;
+    @FXML private Button navTechniciansBtn;
+    @FXML private Button navUsersBtn;
+    @FXML private Button navReportsBtn;
+    @FXML private Button navSettingsBtn;
+    @FXML private Button navProfileBtn;
+    @FXML private Button logoutBtn;
+    @FXML private Button manageAssetsBtn;
+    @FXML private Button openQueueBtn;
+    @FXML private Button refreshBtn;
+    @FXML private Button reliabilityBtn;
+    @FXML private StackPane sidebarAvatarContainer;
+    @FXML private StackPane headerAvatarContainer;
+    @FXML private Label signedInUserLabel;
+    @FXML private Label dbPathLabel;
+
+    @FXML private StackPane contentArea;
+    @FXML private VBox dashboardOverview;
+
+    @FXML private Label kpiTotalEqLabel;
+    @FXML private Label kpiPendingLabel;
+    @FXML private Label kpiActiveLabel;
+    @FXML private Label kpiTechsLabel;
+    @FXML private Label kpiUnderMaintLabel;
+    @FXML private Label kpiOverdueReqLabel;
+    @FXML private Label kpiUpcomingPmLabel;
+    @FXML private Label kpiOverduePmLabel;
+    @FXML private Label eqChartTitleLabel;
+    @FXML private Label reqChartTitleLabel;
+    @FXML private Label eqCondChartTitleLabel;
+    @FXML private Label techWorkloadChartTitleLabel;
+    @FXML private Label recentActivityTitleLabel;
+
+    @FXML private Label totalEquipmentLabel;
+    @FXML private Label operationalEquipmentLabel;
+    @FXML private Label pendingRequestsLabel;
+    @FXML private Label activeRequestsLabel;
+    @FXML private Label resolvedRequestsLabel;
+    @FXML private Label availableTechniciansLabel;
+    @FXML private Label totalTechniciansLabel;
+    @FXML private Label overdueRequestsLabel;
+    @FXML private Label upcomingPmLabel;
+    @FXML private Label overduePmLabel;
+    @FXML private Label underMaintenanceEqLabel;
+
+    @FXML private PieChart equipmentStatusChart;
+    @FXML private BarChart<String, Number> requestStatusChart;
+    @FXML private BarChart<String, Number> equipmentConditionChart;
+    @FXML private BarChart<String, Number> technicianWorkloadChart;
+
+    @FXML private TableView<MaintenanceRequest> recentRequestsTable;
+    @FXML private TableColumn<MaintenanceRequest, Number> reqIdCol;
+    @FXML private TableColumn<MaintenanceRequest, String> reqEquipmentCol;
+    @FXML private TableColumn<MaintenanceRequest, String> reqProblemCol;
+    @FXML private TableColumn<MaintenanceRequest, String> reqPriorityCol;
+    @FXML private TableColumn<MaintenanceRequest, LocalDate> reqDateCol;
+    @FXML private TableColumn<MaintenanceRequest, String> reqTechnicianCol;
+    @FXML private TableColumn<MaintenanceRequest, String> reqStatusCol;
+    @FXML private TableColumn<MaintenanceRequest, Void> reqActionsCol;
+
+    private final EquipmentService equipmentService = new EquipmentService();
+    private final MaintenanceService maintenanceService = new MaintenanceService();
+    private final TechnicianService technicianService = new TechnicianService();
+    private final PreventiveMaintenanceService preventiveService = new PreventiveMaintenanceService();
+    private final SettingsService settingsService = new SettingsService();
+
+    @FXML
+    public void initialize() {
+        AccessControlService.requireAdmin();
+
+        if (sidebarLogoContainer != null) {
+            sidebarLogoContainer.getChildren().setAll(MainApp.createBrandLogo(38));
+        }
+        if (brandSubtitleLabel != null) {
+            brandSubtitleLabel.setText(settingsService.getInstitutionName());
+        }
+        refreshProfileBadge();
+        dbPathLabel.setText("DB: " + Database.getDatabasePath().getFileName());
+
+        reqIdCol.setCellValueFactory(cell -> cell.getValue().idProperty());
+        reqEquipmentCol.setCellValueFactory(cell -> cell.getValue().equipmentNameProperty());
+        reqProblemCol.setCellValueFactory(cell -> cell.getValue().problemDescriptionProperty());
+        reqPriorityCol.setCellValueFactory(cell -> cell.getValue().priorityProperty());
+        reqPriorityCol.setCellFactory(UiHelper.badgeCellFactory());
+        reqDateCol.setCellValueFactory(cell -> cell.getValue().requestDateProperty());
+        reqTechnicianCol.setCellValueFactory(cell -> cell.getValue().technicianNameProperty());
+        reqStatusCol.setCellValueFactory(cell -> cell.getValue().statusProperty());
+        reqStatusCol.setCellFactory(UiHelper.badgeCellFactory());
+        if (reqActionsCol != null) {
+            reqActionsCol.setCellFactory(col -> new TableCell<>() {
+                private final Button viewBtn = IconSystem.createIconActionButton(
+                        IconSystem.Icon.EYE, "View Request Details", "table-action-btn-accent", () -> {
+                            MaintenanceRequest req = getTableRow() != null ? getTableRow().getItem() : null;
+                            if (req != null) {
+                                inspectRecentRequest(req);
+                            }
+                        });
+                private final HBox box = new HBox(4, viewBtn);
+
+                {
+                    box.setAlignment(Pos.CENTER);
+                }
+
+                @Override
+                protected void updateItem(Void item, boolean empty) {
+                    super.updateItem(item, empty);
+                    setGraphic(empty ? null : box);
+                }
+            });
+        }
+
+        recentRequestsTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        recentRequestsTable.setPlaceholder(BrandAssets.createEmptyState(
+                IconSystem.Icon.CLIPBOARD_LIST,
+                "No Maintenance Requests", "Submitted requests will appear here in real time."));
+        if (topDateLabel != null) {
+            topDateLabel.setText(LocalDate.now().toString());
+            IconSystem.applyToLabel(topDateLabel, IconSystem.Icon.CALENDAR_CLOCK, 14, IconSystem.COLOR_MUTED);
+        }
+        if (breadcrumbLabel != null) {
+            breadcrumbLabel.setText("Operations Command Center");
+        }
+
+        applyIcons();
+        UiHelper.configureThemeToggle(themeToggleBtn, contentArea.getScene());
+        refreshDashboard();
+    }
+
+    @FXML
+    public void handleToggleTheme() {
+        UiHelper.toggleTheme(contentArea.getScene());
+        UiHelper.configureThemeToggle(themeToggleBtn, contentArea.getScene());
+    }
+
+    private void applyIcons() {
+        IconSystem.applyToButton(navDashboardBtn, IconSystem.Icon.LAYOUT_DASHBOARD, 17, IconSystem.COLOR_DEFAULT);
+        IconSystem.applyToButton(navEquipmentBtn, IconSystem.Icon.MONITOR, 17, IconSystem.COLOR_DEFAULT);
+        IconSystem.applyToButton(navMaintenanceBtn, IconSystem.Icon.WRENCH, 17, IconSystem.COLOR_DEFAULT);
+        IconSystem.applyToButton(navPreventiveBtn, IconSystem.Icon.CALENDAR_CLOCK, 17, IconSystem.COLOR_DEFAULT);
+        IconSystem.applyToButton(navTechniciansBtn, IconSystem.Icon.USERS, 17, IconSystem.COLOR_DEFAULT);
+        IconSystem.applyToButton(navUsersBtn, IconSystem.Icon.USER_COG, 17, IconSystem.COLOR_DEFAULT);
+        IconSystem.applyToButton(navReportsBtn, IconSystem.Icon.BAR_CHART_3, 17, IconSystem.COLOR_DEFAULT);
+        IconSystem.applyToButton(navSettingsBtn, IconSystem.Icon.SETTINGS, 17, IconSystem.COLOR_DEFAULT);
+        IconSystem.applyToButton(navProfileBtn, IconSystem.Icon.USER, 17, IconSystem.COLOR_DEFAULT);
+        IconSystem.applyToButton(logoutBtn, IconSystem.Icon.LOG_OUT, 16, IconSystem.COLOR_DANGER);
+
+        IconSystem.applyToButton(manageAssetsBtn, IconSystem.Icon.PLUS, 15, IconSystem.COLOR_ON_PRIMARY);
+        IconSystem.applyToButton(openQueueBtn, IconSystem.Icon.WRENCH, 15, IconSystem.COLOR_PRIMARY);
+        IconSystem.applyToButton(refreshBtn, IconSystem.Icon.REFRESH_CW, 15, IconSystem.COLOR_DEFAULT);
+        IconSystem.applyToButton(reliabilityBtn, IconSystem.Icon.CALENDAR_CLOCK, 15, IconSystem.COLOR_DEFAULT);
+
+        IconSystem.applyToLabel(kpiTotalEqLabel, IconSystem.Icon.MONITOR, 13, IconSystem.COLOR_ACCENT);
+        IconSystem.applyToLabel(kpiPendingLabel, IconSystem.Icon.CLOCK, 13, IconSystem.COLOR_WARNING);
+        IconSystem.applyToLabel(kpiActiveLabel, IconSystem.Icon.WRENCH, 13, IconSystem.COLOR_CYAN);
+        IconSystem.applyToLabel(kpiTechsLabel, IconSystem.Icon.USERS, 13, IconSystem.COLOR_SUCCESS);
+
+        IconSystem.applyToLabel(kpiUnderMaintLabel, IconSystem.Icon.ALERT_TRIANGLE, 13, IconSystem.COLOR_MUTED);
+        IconSystem.applyToLabel(kpiOverdueReqLabel, IconSystem.Icon.ALERT_CIRCLE, 13, IconSystem.COLOR_DANGER);
+        IconSystem.applyToLabel(kpiUpcomingPmLabel, IconSystem.Icon.CALENDAR_CLOCK, 13, IconSystem.COLOR_ACCENT);
+        IconSystem.applyToLabel(kpiOverduePmLabel, IconSystem.Icon.ALERT_TRIANGLE, 13, IconSystem.COLOR_DANGER);
+
+        IconSystem.applyToLabel(eqChartTitleLabel, IconSystem.Icon.MONITOR, 16, IconSystem.COLOR_ACCENT);
+        IconSystem.applyToLabel(reqChartTitleLabel, IconSystem.Icon.BAR_CHART_3, 16, IconSystem.COLOR_CYAN);
+        IconSystem.applyToLabel(eqCondChartTitleLabel, IconSystem.Icon.SHIELD, 16, IconSystem.COLOR_SUCCESS);
+        IconSystem.applyToLabel(techWorkloadChartTitleLabel, IconSystem.Icon.USERS, 16, IconSystem.COLOR_SOFT_BLUE);
+        IconSystem.applyToLabel(recentActivityTitleLabel, IconSystem.Icon.ACTIVITY, 16, IconSystem.COLOR_ACCENT);
+    }
+}
