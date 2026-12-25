@@ -156,10 +156,10 @@ public class ReportsController {
             double totalCost = maintenanceService.getTotalRepairCost();
 
             equipmentTotalLabel.setText(String.valueOf(totalEq));
-            equipmentBreakdownLabel.setText(operationalEq + " Operational â€¢ " + underMaintEq + " Under Maintenance");
+            equipmentBreakdownLabel.setText(operationalEq + " Operational • " + underMaintEq + " Under Maintenance");
 
             requestsTotalLabel.setText(String.valueOf(totalReq));
-            requestsBreakdownLabel.setText(openReq + " Open â€¢ " + resolvedReq + " Resolved");
+            requestsBreakdownLabel.setText(openReq + " Open • " + resolvedReq + " Resolved");
 
             urgentRequestsLabel.setText(String.valueOf(highReq + criticalReq));
             userAccountsSummaryLabel.setText(
@@ -185,5 +185,117 @@ public class ReportsController {
         } catch (SQLException e) {
             UiHelper.showErrorBanner(feedbackBanner, "Could not load report data: " + e.getMessage());
         }
+    }
+
+    @FXML
+    public void handleExportRepairRecordsCsv() {
+        AccessControlService.requireAdmin();
+        UiHelper.clearBanner(feedbackBanner);
+
+        FileChooser chooser = new FileChooser();
+        chooser.setTitle("Export Repair History CSV");
+        chooser.setInitialFileName("equipmentcare-repair-history-" + LocalDate.now() + ".csv");
+        chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("CSV Files (*.csv)", "*.csv"));
+
+        File file = chooser.showSaveDialog(recordsTable.getScene() != null ? recordsTable.getScene().getWindow() : null);
+        if (file == null) {
+            return;
+        }
+
+        try (BufferedWriter writer = Files.newBufferedWriter(file.toPath(), StandardCharsets.UTF_8)) {
+            writer.write("Record ID,Request ID,Equipment,Technician,Inspection Findings,Fault Diagnosis,Action Taken,Parts Used,Completion Date,Cost");
+            writer.newLine();
+            for (MaintenanceRecord r : recordsTable.getItems()) {
+                writer.write(String.join(",",
+                        String.valueOf(r.getId()),
+                        String.valueOf(r.getRequestId()),
+                        UiHelper.csvEscape(r.getEquipmentName()),
+                        UiHelper.csvEscape(r.getTechnicianName()),
+                        UiHelper.csvEscape(r.getInspectionFindings()),
+                        UiHelper.csvEscape(r.getFaultDiagnosis()),
+                        UiHelper.csvEscape(r.getActionTaken()),
+                        UiHelper.csvEscape(r.getPartsUsed()),
+                        UiHelper.csvEscape(r.getCompletionDate() != null ? r.getCompletionDate().toString() : ""),
+                        String.format(Locale.US, "%.2f", r.getCost())
+                ));
+                writer.newLine();
+            }
+            UiHelper.showSuccessBanner(feedbackBanner, "Exported " + recordsTable.getItems().size() + " record(s) to " + file.getName());
+        } catch (IOException e) {
+            UiHelper.showErrorBanner(feedbackBanner, "CSV export failed: " + e.getMessage());
+        }
+    }
+
+    private void applyRecordFilter() {
+        String q = recordSearchField == null || recordSearchField.getText() == null
+                ? "" : recordSearchField.getText().trim().toLowerCase();
+        List<MaintenanceRecord> filtered = cachedRecords.stream()
+                .filter(r -> q.isEmpty()
+                        || String.valueOf(r.getRequestId()).contains(q)
+                        || r.getEquipmentName().toLowerCase().contains(q)
+                        || r.getTechnicianName().toLowerCase().contains(q)
+                        || r.getActionTaken().toLowerCase().contains(q)
+                        || r.getPartsUsed().toLowerCase().contains(q))
+                .toList();
+        recordsTable.setItems(FXCollections.observableArrayList(filtered));
+    }
+
+    private void configureTables() {
+        idCol.setCellValueFactory(cell -> cell.getValue().idProperty());
+        requestIdCol.setCellValueFactory(cell -> cell.getValue().requestIdProperty());
+        equipmentCol.setCellValueFactory(cell -> cell.getValue().equipmentNameProperty());
+        technicianCol.setCellValueFactory(cell -> cell.getValue().technicianNameProperty());
+        actionCol.setCellValueFactory(cell -> cell.getValue().actionTakenProperty());
+        partsCol.setCellValueFactory(cell -> cell.getValue().partsUsedProperty());
+        dateCol.setCellValueFactory(cell -> cell.getValue().completionDateProperty());
+        costCol.setCellValueFactory(cell -> cell.getValue().costProperty());
+        recordsTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        recordsTable.setPlaceholder(BrandAssets.createEmptyState(
+                IconSystem.Icon.FILE_TEXT,
+                "No Repair Records", "Completed maintenance logs will appear here for export and audit."));
+
+        catNameCol.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getKey()));
+        catCountCol.setCellValueFactory(cell -> new SimpleIntegerProperty(cell.getValue().getValue()));
+        categorySummaryTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        categorySummaryTable.setPlaceholder(BrandAssets.createEmptyState(
+                IconSystem.Icon.TAG, "No Equipment Registered", "Category distribution will appear here."));
+
+        condNameCol.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getKey()));
+        condNameCol.setCellFactory(UiHelper.badgeCellFactory());
+        condCountCol.setCellValueFactory(cell -> new SimpleIntegerProperty(cell.getValue().getValue()));
+        conditionSummaryTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        conditionSummaryTable.setPlaceholder(BrandAssets.createEmptyState(
+                IconSystem.Icon.SHIELD, "No Equipment Registered", "Condition breakdown will appear here."));
+
+        bdEquipCol.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().equipmentName()));
+        bdSerialCol.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().serialNumber()));
+        bdCategoryCol.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().category()));
+        bdTotalCol.setCellValueFactory(cell -> new SimpleIntegerProperty(cell.getValue().totalRequests()));
+        bdOpenCol.setCellValueFactory(cell -> new SimpleIntegerProperty(cell.getValue().openRequests()));
+        breakdownTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        breakdownTable.setPlaceholder(BrandAssets.createEmptyState(
+                IconSystem.Icon.ALERT_TRIANGLE, "No Breakdown History", "Assets with recurring faults appear here."));
+
+        wlTechCol.setCellValueFactory(cell -> cell.getValue().fullNameProperty());
+        wlSpecCol.setCellValueFactory(cell -> cell.getValue().specializationProperty());
+        wlAvailCol.setCellValueFactory(cell -> cell.getValue().availabilityStatusProperty());
+        wlAvailCol.setCellFactory(UiHelper.badgeCellFactory());
+        wlActiveCol.setCellValueFactory(cell -> cell.getValue().activeTaskCountProperty());
+        workloadTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        workloadTable.setPlaceholder(BrandAssets.createEmptyState(
+                IconSystem.Icon.USERS, "No Technicians Registered", "Technician active loads will appear here."));
+
+        odIdCol.setCellValueFactory(cell -> cell.getValue().idProperty());
+        odEquipCol.setCellValueFactory(cell -> cell.getValue().equipmentNameProperty());
+        odPriorityCol.setCellValueFactory(cell -> cell.getValue().priorityProperty());
+        odPriorityCol.setCellFactory(UiHelper.badgeCellFactory());
+        odReqDateCol.setCellValueFactory(cell -> cell.getValue().requestDateProperty());
+        odDueDateCol.setCellValueFactory(cell -> cell.getValue().dueDateProperty());
+        odTechCol.setCellValueFactory(cell -> cell.getValue().technicianNameProperty());
+        odStatusCol.setCellValueFactory(cell -> cell.getValue().statusProperty());
+        odStatusCol.setCellFactory(UiHelper.badgeCellFactory());
+        overdueTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        overdueTable.setPlaceholder(BrandAssets.createEmptyState(
+                IconSystem.Icon.CHECK_CIRCLE, "No Overdue Requests", "All active requests are within SLA."));
     }
 }
