@@ -200,4 +200,160 @@ public class TechnicianController {
         availabilityFilterCombo.setValue("All");
         loadTechnicians();
     }
+
+    @FXML
+    public void handleAdd() {
+        UiHelper.clearBanner(feedbackBanner);
+        try {
+            Technician technician = buildTechnicianFromForm(0);
+            technicianService.addTechnician(technician);
+            loadTechnicians();
+            handleClear();
+            UiHelper.showSuccessBanner(feedbackBanner, "Technician '" + technician.getFullName() + "' registered.");
+        } catch (IllegalArgumentException e) {
+            UiHelper.showErrorBanner(feedbackBanner, e.getMessage());
+        } catch (SQLException e) {
+            UiHelper.showErrorBanner(feedbackBanner, "Database error: " + e.getMessage());
+        }
+    }
+
+    @FXML
+    public void handleUpdate() {
+        UiHelper.clearBanner(feedbackBanner);
+        Technician selected = techniciansTable.getSelectionModel().getSelectedItem();
+        if (selected == null) {
+            UiHelper.showErrorBanner(feedbackBanner, "Please select a technician from the table to update.");
+            return;
+        }
+
+        try {
+            Technician updated = buildTechnicianFromForm(selected.getId());
+            if (!updated.isActive()) {
+                technicianService.setTechnicianActive(selected.getId(), false);
+            }
+            technicianService.updateTechnician(updated);
+            loadTechnicians();
+            handleClear();
+            UiHelper.showSuccessBanner(feedbackBanner, "Technician '" + updated.getFullName() + "' updated.");
+        } catch (IllegalArgumentException e) {
+            UiHelper.showErrorBanner(feedbackBanner, e.getMessage());
+        } catch (SQLException e) {
+            UiHelper.showErrorBanner(feedbackBanner, "Database error: " + e.getMessage());
+        }
+    }
+
+    @FXML
+    public void handleViewAssignedTasks() {
+        Technician selected = techniciansTable.getSelectionModel().getSelectedItem();
+        if (selected == null) {
+            UiHelper.showErrorBanner(feedbackBanner, "Select a technician to view their assigned requests.");
+            return;
+        }
+        try {
+            List<MaintenanceRequest> tasks = maintenanceDAO.findRequestsByTechnician(selected.getId(), "All");
+            StringBuilder sb = new StringBuilder();
+            sb.append("Technician: ").append(selected.getFullName()).append(" (").append(selected.getSpecialization()).append(")\n");
+            sb.append("Active Tasks: ").append(selected.getActiveTaskCount()).append("\n");
+            sb.append("Phone: ").append(selected.getPhoneNumber())
+                    .append("  |  Email: ").append(selected.getEmail().isBlank() ? "-" : selected.getEmail()).append("\n\n");
+
+            if (tasks.isEmpty()) {
+                sb.append("No maintenance requests assigned to this technician.");
+            } else {
+                for (MaintenanceRequest r : tasks) {
+                    sb.append(String.format("#%d [%s | %s] %s - %s (Req: %s)%n",
+                            r.getId(), r.getStatus(), r.getPriority(), r.getEquipmentName(),
+                            r.getProblemDescription(), r.getRequestDate()));
+                }
+            }
+            UiHelper.showDetailDialog("Technician Workload", selected.getFullName() + " — Assigned Tasks", sb.toString());
+        } catch (SQLException e) {
+            UiHelper.showErrorBanner(feedbackBanner, "Could not load assigned tasks: " + e.getMessage());
+        }
+    }
+
+    @FXML
+    public void handleDelete() {
+        UiHelper.clearBanner(feedbackBanner);
+        Technician selected = techniciansTable.getSelectionModel().getSelectedItem();
+        if (selected == null) {
+            UiHelper.showErrorBanner(feedbackBanner, "Please select a technician from the table to delete.");
+            return;
+        }
+
+        if (!MainApp.showConfirmation("Confirm Deletion",
+                "Are you sure you want to remove technician '" + selected.getFullName() + "'?")) {
+            return;
+        }
+
+        try {
+            technicianService.deleteTechnician(selected.getId());
+            loadTechnicians();
+            handleClear();
+            UiHelper.showSuccessBanner(feedbackBanner, "Technician '" + selected.getFullName() + "' deleted.");
+        } catch (IllegalArgumentException e) {
+            UiHelper.showErrorBanner(feedbackBanner, e.getMessage());
+        } catch (SQLException e) {
+            UiHelper.showErrorBanner(feedbackBanner, "Database error: " + e.getMessage());
+        }
+    }
+
+    @FXML
+    public void handleClear() {
+        techniciansTable.getSelectionModel().clearSelection();
+        fullNameField.clear();
+        specializationField.clear();
+        phoneField.clear();
+        emailField.clear();
+        availabilityCombo.setValue("Available");
+        activeCheck.setSelected(true);
+    }
+
+    private void loadTechnicians() {
+        try {
+            String query = searchField.getText() == null ? "" : searchField.getText().trim().toLowerCase();
+            String filter = availabilityFilterCombo.getValue();
+            List<Technician> list = technicianService.getAllTechnicians().stream()
+                    .filter(t -> query.isEmpty()
+                            || t.getFullName().toLowerCase().contains(query)
+                            || t.getSpecialization().toLowerCase().contains(query)
+                            || t.getPhoneNumber().toLowerCase().contains(query)
+                            || t.getEmail().toLowerCase().contains(query))
+                    .filter(t -> {
+                        if (filter == null || "All".equals(filter)) {
+                            return true;
+                        }
+                        if ("Inactive".equals(filter)) {
+                            return !t.isActive();
+                        }
+                        return t.isActive() && filter.equalsIgnoreCase(t.getAvailabilityStatus());
+                    })
+                    .toList();
+            techniciansTable.setItems(FXCollections.observableArrayList(list));
+        } catch (SQLException e) {
+            UiHelper.showErrorBanner(feedbackBanner, "Could not load technicians: " + e.getMessage());
+        }
+    }
+
+    private void populateForm(Technician technician) {
+        fullNameField.setText(technician.getFullName());
+        specializationField.setText(technician.getSpecialization());
+        phoneField.setText(technician.getPhoneNumber());
+        emailField.setText(technician.getEmail());
+        availabilityCombo.setValue(technician.getAvailabilityStatus());
+        activeCheck.setSelected(technician.isActive());
+    }
+
+    private Technician buildTechnicianFromForm(int id) {
+        Technician tech = new Technician(
+                id,
+                fullNameField.getText(),
+                specializationField.getText(),
+                phoneField.getText(),
+                availabilityCombo.getValue()
+        );
+        tech.setEmail(emailField.getText());
+        tech.setActive(activeCheck.isSelected());
+        return tech;
+    }
 }
