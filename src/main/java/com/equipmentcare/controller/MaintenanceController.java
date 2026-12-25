@@ -166,4 +166,165 @@ public class MaintenanceController {
         UiHelper.clearBanner(feedbackBanner);
         loadRequests();
     }
+
+    @FXML
+    public void handleCreate() {
+        UiHelper.clearBanner(feedbackBanner);
+        try {
+            MaintenanceRequest request = buildRequestFromForm(0);
+            maintenanceService.createRequest(request);
+            saveOptionalRepairRecord(request);
+            loadRequests();
+            handleClear();
+            UiHelper.showSuccessBanner(feedbackBanner, "Maintenance request #" + request.getId() + " created.");
+        } catch (IllegalArgumentException | SecurityException e) {
+            UiHelper.showErrorBanner(feedbackBanner, e.getMessage());
+        } catch (SQLException e) {
+            UiHelper.showErrorBanner(feedbackBanner, "Database error: " + e.getMessage());
+        }
+    }
+
+    @FXML
+    public void handleUpdate() {
+        UiHelper.clearBanner(feedbackBanner);
+        MaintenanceRequest selected = requestsTable.getSelectionModel().getSelectedItem();
+        if (selected == null) {
+            UiHelper.showErrorBanner(feedbackBanner, "Please select a maintenance request from the table to update.");
+            return;
+        }
+
+        try {
+            MaintenanceRequest updated = buildRequestFromForm(selected.getId());
+            maintenanceService.updateRequest(updated);
+            saveOptionalRepairRecord(updated);
+            loadRequests();
+            loadRecordsForRequest(updated.getId());
+            UiHelper.showSuccessBanner(feedbackBanner, "Maintenance request #" + updated.getId() + " updated.");
+        } catch (IllegalArgumentException | SecurityException e) {
+            UiHelper.showErrorBanner(feedbackBanner, e.getMessage());
+        } catch (SQLException e) {
+            UiHelper.showErrorBanner(feedbackBanner, "Database error: " + e.getMessage());
+        }
+    }
+
+    @FXML
+    public void handleReject() {
+        UiHelper.clearBanner(feedbackBanner);
+        MaintenanceRequest selected = requestsTable.getSelectionModel().getSelectedItem();
+        if (selected == null) {
+            UiHelper.showErrorBanner(feedbackBanner, "Select a maintenance request to reject.");
+            return;
+        }
+        TextInputDialog dialog = new TextInputDialog(resolutionSummaryField.getText());
+        dialog.setTitle("Reject Maintenance Request");
+        dialog.setHeaderText("Reject Request #" + selected.getId() + " (" + selected.getEquipmentName() + ")");
+        dialog.setContentText("Reason for rejection:");
+        Optional<String> result = dialog.showAndWait();
+        if (result.isEmpty()) {
+            return;
+        }
+        try {
+            maintenanceService.rejectRequest(selected.getId(), result.get());
+            loadRequests();
+            handleClear();
+            UiHelper.showSuccessBanner(feedbackBanner, "Request #" + selected.getId() + " marked as Rejected.");
+        } catch (IllegalArgumentException | SecurityException e) {
+            UiHelper.showErrorBanner(feedbackBanner, e.getMessage());
+        } catch (SQLException e) {
+            UiHelper.showErrorBanner(feedbackBanner, "Database error: " + e.getMessage());
+        }
+    }
+
+    @FXML
+    public void handleViewDetails() {
+        MaintenanceRequest selected = requestsTable.getSelectionModel().getSelectedItem();
+        if (selected == null) {
+            UiHelper.showErrorBanner(feedbackBanner, "Select a maintenance request to inspect full details.");
+            return;
+        }
+        try {
+            List<MaintenanceRecord> records = maintenanceService.getRecordsForRequest(selected.getId());
+            StringBuilder sb = new StringBuilder();
+            sb.append("Request ID: #").append(selected.getId()).append("\n");
+            sb.append("Equipment: ").append(selected.getEquipmentName()).append("\n");
+            sb.append("Location: ").append(selected.getLocation().isBlank() ? "-" : selected.getLocation()).append("\n");
+            sb.append("Fault Title: ").append(selected.getFaultTitle().isBlank() ? "-" : selected.getFaultTitle()).append("\n");
+            sb.append("Problem Description:\n").append(selected.getProblemDescription()).append("\n\n");
+            sb.append("Priority: ").append(selected.getPriority()).append("   |   Status: ").append(selected.getStatus()).append("\n");
+            sb.append("Submitted By: ").append(selected.getSubmittedByName()).append("\n");
+            sb.append("Assigned Technician: ").append(selected.getTechnicianName()).append("\n");
+            sb.append("Dates -> Requested: ").append(selected.getRequestDate())
+                    .append(" | Due: ").append(selected.getDueDate() != null ? selected.getDueDate() : "-")
+                    .append(" | Assigned: ").append(selected.getAssignedDate() != null ? selected.getAssignedDate() : "-")
+                    .append(" | Started: ").append(selected.getStartedDate() != null ? selected.getStartedDate() : "-")
+                    .append(" | Resolved: ").append(selected.getResolvedDate() != null ? selected.getResolvedDate() : "-").append("\n");
+            if (!selected.getResolutionSummary().isBlank()) {
+                sb.append("Resolution / Admin Note: ").append(selected.getResolutionSummary()).append("\n");
+            }
+            sb.append("\n--- Repair Logs (").append(records.size()).append(") ---\n");
+            if (records.isEmpty()) {
+                sb.append("No repair records logged yet.\n");
+            } else {
+                for (MaintenanceRecord rec : records) {
+                    sb.append(String.format("Log #%d (%s by %s, Cost: $%.2f)%n",
+                            rec.getId(), rec.getCompletionDate(), rec.getTechnicianName(), rec.getCost()));
+                    if (!rec.getInspectionFindings().isBlank()) {
+                        sb.append("  Findings: ").append(rec.getInspectionFindings()).append("\n");
+                    }
+                    if (!rec.getFaultDiagnosis().isBlank()) {
+                        sb.append("  Diagnosis: ").append(rec.getFaultDiagnosis()).append("\n");
+                    }
+                    sb.append("  Work Performed: ").append(rec.getActionTaken()).append("\n");
+                    if (!rec.getPartsUsed().isBlank()) {
+                        sb.append("  Parts Used: ").append(rec.getPartsUsed()).append("\n");
+                    }
+                }
+            }
+            UiHelper.showDetailDialog("Maintenance Request Details", "Request #" + selected.getId() + " â€” " + selected.getEquipmentName(), sb.toString());
+        } catch (SQLException e) {
+            UiHelper.showErrorBanner(feedbackBanner, "Could not load details: " + e.getMessage());
+        }
+    }
+
+    @FXML
+    public void handleDelete() {
+        UiHelper.clearBanner(feedbackBanner);
+        MaintenanceRequest selected = requestsTable.getSelectionModel().getSelectedItem();
+        if (selected == null) {
+            UiHelper.showErrorBanner(feedbackBanner, "Please select a maintenance request from the table to delete.");
+            return;
+        }
+
+        if (!MainApp.showConfirmation("Confirm Deletion",
+                "Delete maintenance request #" + selected.getId() + " for '" + selected.getEquipmentName() + "'?")) {
+            return;
+        }
+
+        try {
+            maintenanceService.deleteRequest(selected.getId());
+            loadRequests();
+            handleClear();
+            UiHelper.showSuccessBanner(feedbackBanner, "Request #" + selected.getId() + " deleted.");
+        } catch (IllegalArgumentException e) {
+            UiHelper.showErrorBanner(feedbackBanner, e.getMessage());
+        } catch (SQLException e) {
+            UiHelper.showErrorBanner(feedbackBanner, "Database error: " + e.getMessage());
+        }
+    }
+
+    @FXML
+    public void handleClear() {
+        requestsTable.getSelectionModel().clearSelection();
+        recordsTable.getItems().clear();
+        equipmentCombo.setValue(null);
+        faultTitleField.clear();
+        problemArea.clear();
+        locationField.clear();
+        dueDatePicker.setValue(null);
+        technicianCombo.setValue(null);
+        resolutionSummaryField.clear();
+        actionTakenField.clear();
+        repairCostField.clear();
+        setDefaults();
+    }
 }
