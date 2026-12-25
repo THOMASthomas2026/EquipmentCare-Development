@@ -376,4 +376,184 @@ public class TechnicianDashboardController {
         loadPreventiveTasks();
         loadHistory();
     }
+
+    @FXML
+    public void handleStartSelectedWork() {
+        AccessControlService.requireTechnicianWithProfile();
+        UiHelper.clearBanner(feedbackBanner);
+        MaintenanceRequest selected = assignedTasksTable.getSelectionModel().getSelectedItem();
+        if (selected == null) {
+            UiHelper.showErrorBanner(feedbackBanner, "Select an assigned task first.");
+            return;
+        }
+        try {
+            maintenanceService.updateMyAssignedRequestStatus(selected.getId(), "In Progress");
+            refreshAll();
+            UiHelper.showSuccessBanner(feedbackBanner, "Request #" + selected.getId() + " is now In Progress.");
+        } catch (IllegalArgumentException | SecurityException e) {
+            UiHelper.showErrorBanner(feedbackBanner, e.getMessage());
+        } catch (SQLException e) {
+            UiHelper.showErrorBanner(feedbackBanner, "Database error: " + e.getMessage());
+        }
+    }
+
+    @FXML
+    public void handleMarkTaskCompleted() {
+        taskUpdateStatusCombo.setValue("Resolved");
+        handleSaveTaskProgress();
+    }
+
+    @FXML
+    public void handleSaveTaskProgress() {
+        AccessControlService.requireTechnicianWithProfile();
+        UiHelper.clearBanner(feedbackBanner);
+        MaintenanceRequest selected = assignedTasksTable.getSelectionModel().getSelectedItem();
+        if (selected == null) {
+            UiHelper.showErrorBanner(feedbackBanner, "Please select one of your assigned maintenance tasks.");
+            return;
+        }
+
+        String newStatus = taskUpdateStatusCombo.getValue();
+        if (newStatus == null || newStatus.isBlank()) {
+            UiHelper.showErrorBanner(feedbackBanner, "Please choose a status (Assigned, In Progress, or Resolved).");
+            return;
+        }
+
+        try {
+            String notes = repairNotesArea.getText();
+            if ("Resolved".equals(newStatus) && (notes == null || notes.isBlank())) {
+                throw new IllegalArgumentException("Please enter work performed / repair notes before marking a task Resolved.");
+            }
+            double cost = parseCost(repairCostField.getText());
+            String reqNote = requesterNoteField.getText();
+
+            maintenanceService.updateMyAssignedRequestStatus(selected.getId(), newStatus, reqNote);
+
+            if ((notes != null && !notes.isBlank())
+                    || !findingsField.getText().isBlank()
+                    || !diagnosisField.getText().isBlank()) {
+                MaintenanceRecord record = new MaintenanceRecord(
+                        selected.getId(),
+                        null,
+                        notes == null || notes.isBlank() ? "Inspection / status update: " + newStatus : notes.trim(),
+                        LocalDate.now(),
+                        cost
+                );
+                record.setInspectionFindings(findingsField.getText());
+                record.setFaultDiagnosis(diagnosisField.getText());
+                record.setPartsUsed(partsUsedField.getText());
+                record.setRequesterNotes(reqNote);
+                maintenanceService.addRepairRecord(record);
+            }
+
+            findingsField.clear();
+            diagnosisField.clear();
+            repairNotesArea.clear();
+            partsUsedField.clear();
+            requesterNoteField.clear();
+            repairCostField.clear();
+            refreshAll();
+            UiHelper.showSuccessBanner(feedbackBanner,
+                    "Maintenance request #" + selected.getId() + " updated to " + newStatus + ".");
+        } catch (IllegalArgumentException | SecurityException e) {
+            UiHelper.showErrorBanner(feedbackBanner, e.getMessage());
+        } catch (SQLException e) {
+            UiHelper.showErrorBanner(feedbackBanner, "Database error: " + e.getMessage());
+        }
+    }
+
+    @FXML
+    public void handleViewTaskDetails() {
+        MaintenanceRequest selected = assignedTasksTable.getSelectionModel().getSelectedItem();
+        if (selected == null) {
+            UiHelper.showErrorBanner(feedbackBanner, "Select a task to view full details.");
+            return;
+        }
+        try {
+            List<MaintenanceRecord> records = maintenanceService.getRecordsForRequest(selected.getId());
+            StringBuilder sb = new StringBuilder();
+            sb.append("Request #").append(selected.getId()).append(" â€” ").append(selected.getEquipmentName()).append("\n");
+            sb.append("Fault Title: ").append(selected.getFaultTitle().isBlank() ? "-" : selected.getFaultTitle()).append("\n");
+            sb.append("Location: ").append(selected.getLocation().isBlank() ? "-" : selected.getLocation()).append("\n");
+            sb.append("Priority: ").append(selected.getPriority()).append(" | Status: ").append(selected.getStatus()).append("\n");
+            sb.append("Requested: ").append(selected.getRequestDate())
+                    .append(" | Due: ").append(selected.getDueDate() != null ? selected.getDueDate() : "-").append("\n\n");
+            sb.append("Problem Description:\n").append(selected.getProblemDescription()).append("\n\n");
+            sb.append("--- Repair History (").append(records.size()).append(") ---\n");
+            for (MaintenanceRecord r : records) {
+                sb.append(String.format("%s: %s (Diagnosis: %s | Parts: %s | Cost: $%.2f)%n",
+                        r.getCompletionDate(), r.getActionTaken(),
+                        r.getFaultDiagnosis().isBlank() ? "-" : r.getFaultDiagnosis(),
+                        r.getPartsUsed().isBlank() ? "-" : r.getPartsUsed(),
+                        r.getCost()));
+            }
+            UiHelper.showDetailDialog("Assigned Task Details", "Request #" + selected.getId(), sb.toString());
+        } catch (SQLException e) {
+            UiHelper.showErrorBanner(feedbackBanner, "Error loading details: " + e.getMessage());
+        }
+    }
+
+    @FXML
+    public void handleCompletePreventiveTask() {
+        AccessControlService.requireTechnicianWithProfile();
+        UiHelper.clearBanner(feedbackBanner);
+        PreventiveMaintenanceLog selected = pmTable.getSelectionModel().getSelectedItem();
+        if (selected == null) {
+            UiHelper.showErrorBanner(feedbackBanner, "Select a scheduled preventive maintenance task first.");
+            return;
+        }
+        if ("Completed".equalsIgnoreCase(selected.getStatus())) {
+            UiHelper.showErrorBanner(feedbackBanner, "This preventive maintenance task is already completed.");
+            return;
+        }
+        try {
+            pmService.markPreventiveCompleted(
+                    selected.getId(),
+                    selected.getEquipmentId(),
+                    null,
+                    pmSummaryField.getText(),
+                    pmNotesArea.getText(),
+                    parseCost(pmCostField.getText()),
+                    LocalDate.now()
+            );
+            pmSummaryField.clear();
+            pmNotesArea.clear();
+            pmCostField.clear();
+            refreshAll();
+            UiHelper.showSuccessBanner(feedbackBanner, "Preventive maintenance #" + selected.getId() + " marked completed.");
+        } catch (IllegalArgumentException | SecurityException e) {
+            UiHelper.showErrorBanner(feedbackBanner, e.getMessage());
+        } catch (SQLException e) {
+            UiHelper.showErrorBanner(feedbackBanner, "Database error: " + e.getMessage());
+        }
+    }
+
+    @FXML
+    public void handleEquipmentSearch() {
+        AccessControlService.requireTechnicianWithProfile();
+        loadEquipment();
+    }
+
+    @FXML
+    public void handleClearEquipmentSearch() {
+        AccessControlService.requireTechnicianWithProfile();
+        equipmentSearchField.clear();
+        equipmentCategoryFilterCombo.setValue("All");
+        loadEquipment();
+    }
+
+    @FXML
+    public void handleClearTaskFilters() {
+        taskSearchField.clear();
+        taskStatusFilterCombo.setValue("All");
+        taskPriorityFilterCombo.setValue("All");
+        loadAssignedTasks();
+    }
+
+    @FXML
+    public void handleLogout() {
+        if (MainApp.showConfirmation("Confirm Logout", "Are you sure you want to log out of EquipmentCare?")) {
+            MainApp.logout();
+        }
+    }
 }
