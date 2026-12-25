@@ -271,4 +271,128 @@ public class PreventiveMaintenanceController {
         costField.clear();
         resetFormDefaults();
     }
+
+    private void configureTables() {
+        eqIdCol.setCellValueFactory(c -> c.getValue().idProperty());
+        eqNameCol.setCellValueFactory(c -> c.getValue().nameProperty());
+        eqLocationCol.setCellValueFactory(c -> c.getValue().locationProperty());
+        eqIntervalCol.setCellValueFactory(c -> {
+            Integer days = c.getValue().getMaintenanceIntervalDays();
+            return new SimpleStringProperty(days != null ? days + "d" : "-");
+        });
+        eqLastPmCol.setCellValueFactory(c -> c.getValue().lastMaintenanceDateProperty());
+        eqNextPmCol.setCellValueFactory(c -> c.getValue().nextMaintenanceDateProperty());
+        eqHealthCol.setCellValueFactory(c -> {
+            Equipment e = c.getValue();
+            if (e.isPreventiveOverdue()) {
+                return new SimpleStringProperty("Overdue");
+            }
+            if (e.isPreventiveDueWithin(14)) {
+                return new SimpleStringProperty("Due Soon");
+            }
+            return new SimpleStringProperty("On Track");
+        });
+        eqHealthCol.setCellFactory(UiHelper.badgeCellFactory());
+        equipmentScheduleTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        equipmentScheduleTable.setPlaceholder(BrandAssets.createEmptyState(
+                IconSystem.Icon.CALENDAR_CLOCK,
+                "No Preventive Schedules", "Set a PM interval on equipment to track upcoming & overdue services."));
+
+        pmIdCol.setCellValueFactory(c -> c.getValue().idProperty());
+        pmEquipCol.setCellValueFactory(c -> c.getValue().equipmentNameProperty());
+        pmTechCol.setCellValueFactory(c -> c.getValue().technicianNameProperty());
+        pmSchedCol.setCellValueFactory(c -> c.getValue().scheduledDateProperty());
+        pmCompCol.setCellValueFactory(c -> c.getValue().completedDateProperty());
+        pmSummaryCol.setCellValueFactory(c -> c.getValue().summaryProperty());
+        pmStatusCol.setCellValueFactory(c -> c.getValue().statusProperty());
+        pmStatusCol.setCellFactory(UiHelper.badgeCellFactory());
+        if (pmActionsCol != null) {
+            pmActionsCol.setCellFactory(col -> new TableCell<>() {
+                private final Button doneBtn = IconSystem.createIconActionButton(
+                        IconSystem.Icon.CHECK_CIRCLE, "Mark Service Completed", "table-action-btn-success", () -> {
+                            PreventiveMaintenanceLog log = getTableRow() != null ? getTableRow().getItem() : null;
+                            if (log != null) {
+                                pmLogsTable.getSelectionModel().select(log);
+                                handleMarkCompleted();
+                            }
+                        });
+                private final Button delBtn = IconSystem.createIconActionButton(
+                        IconSystem.Icon.TRASH_2, "Delete Schedule Log", "table-action-btn-danger", () -> {
+                            PreventiveMaintenanceLog log = getTableRow() != null ? getTableRow().getItem() : null;
+                            if (log != null) {
+                                pmLogsTable.getSelectionModel().select(log);
+                                handleDeleteSchedule();
+                            }
+                        });
+                private final HBox box = new HBox(5, doneBtn, delBtn);
+
+                {
+                    box.setAlignment(Pos.CENTER);
+                }
+
+                @Override
+                protected void updateItem(Void item, boolean empty) {
+                    super.updateItem(item, empty);
+                    if (empty || getTableRow() == null || getTableRow().getItem() == null) {
+                        setGraphic(null);
+                    } else {
+                        PreventiveMaintenanceLog log = getTableRow().getItem();
+                        boolean scheduled = "Scheduled".equalsIgnoreCase(log.getStatus());
+                        doneBtn.setVisible(scheduled);
+                        doneBtn.setManaged(scheduled);
+                        setGraphic(box);
+                    }
+                }
+            });
+        }
+        pmLogsTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        pmLogsTable.setPlaceholder(BrandAssets.createEmptyState(
+                IconSystem.Icon.CLIPBOARD_LIST,
+                "No Preventive Logs Yet", "Schedule a preventive task or mark an equipment service completed."));
+    }
+
+    private void configureCombos() {
+        equipmentCombo.setConverter(new StringConverter<>() {
+            @Override
+            public String toString(Equipment eq) {
+                return eq == null ? "" : eq.getName() + " (" + eq.getSerialNumber() + ")";
+            }
+
+            @Override
+            public Equipment fromString(String s) {
+                return null;
+            }
+        });
+        technicianCombo.setConverter(new StringConverter<>() {
+            @Override
+            public String toString(Technician t) {
+                return t == null ? "Unassigned" : t.getFullName() + " [" + t.getAvailabilityStatus() + "]";
+            }
+
+            @Override
+            public Technician fromString(String s) {
+                return null;
+            }
+        });
+    }
+
+    private double parseCost(String text) {
+        if (text == null || text.isBlank()) {
+            return 0.0;
+        }
+        try {
+            double cost = Double.parseDouble(text.trim());
+            if (cost < 0) {
+                throw new IllegalArgumentException("Cost cannot be negative.");
+            }
+            return cost;
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("Please enter a valid numeric cost.");
+        }
+    }
+
+    private void resetFormDefaults() {
+        scheduledDatePicker.setValue(LocalDate.now().plusDays(7));
+        completedDatePicker.setValue(LocalDate.now());
+    }
 }
