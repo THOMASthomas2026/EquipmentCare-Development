@@ -101,3 +101,80 @@ public class AuthTokenDAO {
             ps.executeUpdate();
         }
     }
+
+    public ResetTokenRecord findResetTokenByHash(String tokenHash) throws SQLException {
+        String sql = """
+                SELECT id, user_id, token_hash, expires_at, used
+                FROM password_reset_tokens
+                WHERE token_hash = ?
+                ORDER BY id DESC LIMIT 1;
+                """;
+        try (Connection conn = Database.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, tokenHash);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) {
+                    return null;
+                }
+                return new ResetTokenRecord(
+                        rs.getInt("id"),
+                        rs.getInt("user_id"),
+                        rs.getString("token_hash"),
+                        LocalDateTime.parse(rs.getString("expires_at")),
+                        rs.getInt("used") == 1
+                );
+            }
+        }
+    }
+
+    /**
+     * Atomically updates the user's password hash, marks the reset token as used,
+     * and revokes all active Remember-Me sessions for the user.
+     */
+    public boolean consumeResetTokenAndResetPassword(int tokenId, int userId, String newPasswordHash)
+            throws SQLException {
+        Connection conn = Database.getConnection();
+        try {
+            conn.setAutoCommit(false);
+
+            String markUsed = "UPDATE password_reset_tokens SET used = 1 WHERE id = ? AND used = 0;";
+            int updatedTokens;
+            try (PreparedStatement ps = conn.prepareStatement(markUsed)) {
+                ps.setInt(1, tokenId);
+                updatedTokens = ps.executeUpdate();
+            }
+            if (updatedTokens == 0) {
+                conn.rollback();
+                return false;
+            }
+
+            String updatePassword = "UPDATE users SET password_hash = ? WHERE id = ?;";
+            try (PreparedStatement ps = conn.prepareStatement(updatePassword)) {
+                ps.setString(1, newPasswordHash);
+                ps.setInt(2, userId);
+                ps.executeUpdate();
+            }
+
+            String revokeSessions = "UPDATE remember_tokens SET revoked = 1 WHERE user_id = ?;";
+            try (PreparedStatement ps = conn.prepareStatement(revokeSessions)) {
+                ps.setInt(1, userId);
+                ps.executeUpdate();
+            }
+
+            conn.commit();
+            return true;
+        } catch (SQLException e) {
+            try {
+                conn.rollback();
+            } catch (SQLException ignored) {
+            }
+            throw e;
+        } finally {
+            try {
+                conn.setAutoCommit(true);
+            } catch (SQLException ignored) {
+            }
+            conn.close();
+        }
+    }
+}
