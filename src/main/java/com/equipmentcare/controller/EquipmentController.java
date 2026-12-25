@@ -188,4 +188,102 @@ public class EquipmentController {
         IconSystem.applyToLabel(inventoryTitleLabel, IconSystem.Icon.MONITOR, 16, IconSystem.COLOR_ACCENT);
         IconSystem.applyToLabel(detailsTitleLabel, IconSystem.Icon.LAYERS, 16, IconSystem.COLOR_SOFT_BLUE);
     }
+
+    @FXML
+    public void handleSearch() {
+        UiHelper.clearBanner(feedbackBanner);
+        try {
+            List<Equipment> results = equipmentService.searchEquipmentFiltered(
+                    searchField.getText(),
+                    categoryFilterCombo.getValue(),
+                    statusFilterCombo.getValue(),
+                    conditionFilterCombo.getValue(),
+                    null
+            );
+            equipmentTable.setItems(FXCollections.observableArrayList(results));
+        } catch (SQLException e) {
+            UiHelper.showErrorBanner(feedbackBanner, "Search error: " + e.getMessage());
+        }
+    }
+
+    @FXML
+    public void handleClearSearch() {
+        searchField.clear();
+        categoryFilterCombo.setValue("All");
+        statusFilterCombo.setValue("All");
+        conditionFilterCombo.setValue("All");
+        UiHelper.clearBanner(feedbackBanner);
+        loadEquipment();
+    }
+
+    @FXML
+    public void handleAdd() {
+        UiHelper.clearBanner(feedbackBanner);
+        try {
+            Equipment equipment = buildEquipmentFromForm(0);
+            equipmentService.addEquipment(equipment);
+            loadEquipment();
+            handleClear();
+            UiHelper.showSuccessBanner(feedbackBanner, "Equipment '" + equipment.getName() + "' registered (ID #" + equipment.getId() + ").");
+        } catch (IllegalArgumentException e) {
+            UiHelper.showErrorBanner(feedbackBanner, e.getMessage());
+        } catch (SQLException e) {
+            UiHelper.showErrorBanner(feedbackBanner, "Database error: " + e.getMessage());
+        }
+    }
+
+    @FXML
+    public void handleUpdate() {
+        UiHelper.clearBanner(feedbackBanner);
+        Equipment selected = equipmentTable.getSelectionModel().getSelectedItem();
+        if (selected == null) {
+            UiHelper.showErrorBanner(feedbackBanner, "Please select an equipment item from the table to update.");
+            return;
+        }
+
+        try {
+            Equipment updated = buildEquipmentFromForm(selected.getId());
+            equipmentService.updateEquipment(updated);
+            loadEquipment();
+            handleClear();
+            UiHelper.showSuccessBanner(feedbackBanner, "Equipment '" + updated.getName() + "' updated successfully.");
+        } catch (IllegalArgumentException e) {
+            UiHelper.showErrorBanner(feedbackBanner, e.getMessage());
+        } catch (SQLException e) {
+            UiHelper.showErrorBanner(feedbackBanner, "Database error: " + e.getMessage());
+        }
+    }
+
+    @FXML
+    public void handleDelete() {
+        UiHelper.clearBanner(feedbackBanner);
+        Equipment selected = equipmentTable.getSelectionModel().getSelectedItem();
+        if (selected == null) {
+            UiHelper.showErrorBanner(feedbackBanner, "Please select an equipment item from the table to delete.");
+            return;
+        }
+
+        try {
+            int linkedCount = equipmentService.getLinkedRequestCount(selected.getId());
+            String message = "Are you sure you want to delete '" + selected.getName()
+                    + "' (Serial: " + selected.getSerialNumber() + ")?";
+            if (linkedCount > 0) {
+                message += "\n\nWarning: This will also delete " + linkedCount
+                        + " linked maintenance request(s).";
+            }
+
+            if (!MainApp.showConfirmation("Confirm Deletion", message)) {
+                return;
+            }
+
+            equipmentService.deleteEquipment(selected.getId());
+            loadEquipment();
+            handleClear();
+            UiHelper.showSuccessBanner(feedbackBanner, "Equipment '" + selected.getName() + "' removed.");
+        } catch (IllegalArgumentException e) {
+            UiHelper.showErrorBanner(feedbackBanner, e.getMessage());
+        } catch (SQLException e) {
+            UiHelper.showErrorBanner(feedbackBanner, "Database error: " + e.getMessage());
+        }
+    }
 }
