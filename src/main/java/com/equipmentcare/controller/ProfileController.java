@@ -157,4 +157,90 @@ public class ProfileController {
             UiHelper.showErrorBanner(feedbackBanner, "Database error: " + e.getMessage());
         }
     }
+
+    @FXML
+    public void handleSaveProfile() {
+        AccessControlService.requireAuthenticated();
+        UiHelper.clearBanner(feedbackBanner);
+        try {
+            userService.updateOwnProfile(fullNameField.getText(), emailField.getText());
+            loadUserData();
+            notifyUpdated();
+            UiHelper.showSuccessBanner(feedbackBanner, "Profile details saved.");
+        } catch (IllegalArgumentException | SecurityException e) {
+            UiHelper.showErrorBanner(feedbackBanner, e.getMessage());
+        } catch (SQLException e) {
+            UiHelper.showErrorBanner(feedbackBanner, "Database error: " + e.getMessage());
+        }
+    }
+
+    @FXML
+    public void handleChangePassword() {
+        AccessControlService.requireAuthenticated();
+        UiHelper.clearBanner(feedbackBanner);
+        try {
+            userService.changeOwnPassword(
+                    currentPasswordField.getText(),
+                    newPasswordField.getText(),
+                    confirmPasswordField.getText()
+            );
+            currentPasswordField.clear();
+            newPasswordField.clear();
+            confirmPasswordField.clear();
+            UiHelper.showSuccessBanner(feedbackBanner, "Password updated successfully.");
+        } catch (IllegalArgumentException | SecurityException e) {
+            UiHelper.showErrorBanner(feedbackBanner, e.getMessage());
+        } catch (SQLException e) {
+            UiHelper.showErrorBanner(feedbackBanner, "Database error: " + e.getMessage());
+        }
+    }
+
+    @FXML
+    public void handleSignOut() {
+        if (MainApp.showConfirmation("Confirm Sign Out", "Are you sure you want to sign out of EquipmentCare?")) {
+            MainApp.logout();
+        }
+    }
+
+    private void loadUserData() {
+        User user = AuthService.getCurrentUser();
+        if (user == null) {
+            return;
+        }
+        fullNameField.setText(user.getFullName());
+        usernameField.setText(user.getUsername());
+        emailField.setText(user.getEmail());
+        roleBadgeLabel.setText(user.getRole().getDisplayName() + " (" + user.getRole().name() + ")");
+        emailStatusLabel.setText(user.getEmail().isBlank()
+                ? "No email set"
+                : (user.isEmailVerified() ? "Verified" : "Pending verification"));
+
+        if (pendingPhotoFile == null) {
+            avatarContainer.getChildren().setAll(
+                    BrandAssets.createAvatarNode(user.getFullName(), user.getProfilePhotoPath(), 88));
+            photoHintLabel.setText(user.getProfilePhotoPath().isBlank()
+                    ? "Using default monogram avatar"
+                    : "Custom profile photo active");
+            savePhotoButton.setDisable(true);
+        }
+    }
+
+    private void showPreviewFromFile(Path candidate) throws IOException {
+        Image img = new Image(candidate.toUri().toString(), 176, 176, true, true, false);
+        if (img.isError()) {
+            throw new IOException("Unable to preview selected image.");
+        }
+        ImageView iv = new ImageView(img);
+        iv.setFitWidth(88);
+        iv.setFitHeight(88);
+        iv.setPreserveRatio(false);
+        iv.setClip(new Circle(44, 44, 44));
+        avatarContainer.getChildren().setAll(iv);
+    }
+
+    private void notifyUpdated() {
+        if (onProfileUpdated != null) {
+            onProfileUpdated.run();
+        }
+    }
 }
