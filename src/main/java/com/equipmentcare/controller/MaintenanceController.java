@@ -280,7 +280,7 @@ public class MaintenanceController {
                     }
                 }
             }
-            UiHelper.showDetailDialog("Maintenance Request Details", "Request #" + selected.getId() + " â€” " + selected.getEquipmentName(), sb.toString());
+            UiHelper.showDetailDialog("Maintenance Request Details", "Request #" + selected.getId() + " — " + selected.getEquipmentName(), sb.toString());
         } catch (SQLException e) {
             UiHelper.showErrorBanner(feedbackBanner, "Could not load details: " + e.getMessage());
         }
@@ -326,5 +326,246 @@ public class MaintenanceController {
         actionTakenField.clear();
         repairCostField.clear();
         setDefaults();
+    }
+
+    private void configureTables() {
+        idCol.setCellValueFactory(cell -> cell.getValue().idProperty());
+        equipmentCol.setCellValueFactory(cell -> cell.getValue().equipmentNameProperty());
+        problemCol.setCellValueFactory(cell -> cell.getValue().problemDescriptionProperty());
+        priorityCol.setCellValueFactory(cell -> cell.getValue().priorityProperty());
+        priorityCol.setCellFactory(UiHelper.badgeCellFactory());
+        dateCol.setCellValueFactory(cell -> cell.getValue().requestDateProperty());
+        dueDateCol.setCellValueFactory(cell -> cell.getValue().dueDateProperty());
+        submittedByCol.setCellValueFactory(cell -> cell.getValue().submittedByNameProperty());
+        technicianCol.setCellValueFactory(cell -> cell.getValue().technicianNameProperty());
+        statusCol.setCellValueFactory(cell -> cell.getValue().statusProperty());
+        statusCol.setCellFactory(UiHelper.badgeCellFactory());
+        if (actionsCol != null) {
+            actionsCol.setCellFactory(col -> new TableCell<>() {
+                private final Button viewBtn = IconSystem.createIconActionButton(
+                        IconSystem.Icon.EYE, "View Full Details", "table-action-btn-accent", () -> {
+                            MaintenanceRequest req = getTableRow() != null ? getTableRow().getItem() : null;
+                            if (req != null) {
+                                requestsTable.getSelectionModel().select(req);
+                                handleViewDetails();
+                            }
+                        });
+                private final Button delBtn = IconSystem.createIconActionButton(
+                        IconSystem.Icon.TRASH_2, "Delete Request", "table-action-btn-danger", () -> {
+                            MaintenanceRequest req = getTableRow() != null ? getTableRow().getItem() : null;
+                            if (req != null) {
+                                requestsTable.getSelectionModel().select(req);
+                                handleDelete();
+                            }
+                        });
+                private final HBox box = new HBox(5, viewBtn, delBtn);
+
+                {
+                    box.setAlignment(Pos.CENTER);
+                }
+
+                @Override
+                protected void updateItem(Void item, boolean empty) {
+                    super.updateItem(item, empty);
+                    setGraphic(empty || getTableRow() == null || getTableRow().getItem() == null ? null : box);
+                }
+            });
+        }
+
+        requestsTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        requestsTable.setPlaceholder(BrandAssets.createEmptyState(
+                IconSystem.Icon.WRENCH,
+                "No Requests Match Filter", "Adjust status/priority filters or log a new maintenance request."));
+
+        recIdCol.setCellValueFactory(cell -> cell.getValue().idProperty());
+        recTechnicianCol.setCellValueFactory(cell -> cell.getValue().technicianNameProperty());
+        recActionCol.setCellValueFactory(cell -> cell.getValue().actionTakenProperty());
+        recDateCol.setCellValueFactory(cell -> cell.getValue().completionDateProperty());
+        recCostCol.setCellValueFactory(cell -> cell.getValue().costProperty());
+
+        recordsTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        recordsTable.setPlaceholder(BrandAssets.createEmptyState(
+                IconSystem.Icon.HISTORY,
+                "No Request Selected", "Select a request above to view its repair records."));
+    }
+
+    private void configureCombos() {
+        statusFilterCombo.setItems(FXCollections.observableArrayList(
+                "All", "Pending", "Assigned", "In Progress", "Resolved", "Rejected", "Cancelled"
+        ));
+        statusFilterCombo.setValue("All");
+
+        priorityFilterCombo.setItems(FXCollections.observableArrayList(
+                "All", "Low", "Medium", "High", "Critical"
+        ));
+        priorityFilterCombo.setValue("All");
+
+        priorityCombo.setItems(FXCollections.observableArrayList("Low", "Medium", "High", "Critical"));
+        statusCombo.setItems(FXCollections.observableArrayList(
+                "Pending", "Assigned", "In Progress", "Resolved", "Rejected", "Cancelled"
+        ));
+
+        equipmentCombo.setConverter(new StringConverter<>() {
+            @Override
+            public String toString(Equipment eq) {
+                return eq == null ? "" : eq.getName() + " (" + eq.getSerialNumber() + ")";
+            }
+
+            @Override
+            public Equipment fromString(String string) {
+                return null;
+            }
+        });
+
+        technicianCombo.setConverter(new StringConverter<>() {
+            @Override
+            public String toString(Technician tech) {
+                return tech == null ? "Unassigned" : tech.getFullName()
+                        + " [" + tech.getAvailabilityStatus() + " • " + tech.getActiveTaskCount() + " active]";
+            }
+
+            @Override
+            public Technician fromString(String string) {
+                return null;
+            }
+        });
+    }
+
+    private void loadDropdownData() {
+        try {
+            List<Equipment> equipmentList = equipmentService.getAllEquipment();
+            equipmentCombo.setItems(FXCollections.observableArrayList(equipmentList));
+
+            List<Technician> techOptions = new ArrayList<>();
+            techOptions.add(null);
+            techOptions.addAll(technicianService.getAllTechnicians().stream().filter(Technician::isActive).toList());
+            technicianCombo.setItems(FXCollections.observableArrayList(techOptions));
+        } catch (SQLException e) {
+            UiHelper.showErrorBanner(feedbackBanner, "Could not load equipment or technicians: " + e.getMessage());
+        }
+    }
+
+    private void loadRequests() {
+        try {
+            String statusFilter = statusFilterCombo.getValue();
+            String priorityFilter = priorityFilterCombo.getValue();
+            String query = searchField.getText() == null ? "" : searchField.getText().trim().toLowerCase();
+            boolean overdueOnly = overdueOnlyCheck.isSelected();
+            int overdueDays = settingsService.getOverdueDaysThreshold();
+
+            List<MaintenanceRequest> list = maintenanceService.getRequestsByStatus(statusFilter).stream()
+                    .filter(r -> priorityFilter == null || "All".equals(priorityFilter)
+                            || priorityFilter.equalsIgnoreCase(r.getPriority()))
+                    .filter(r -> !overdueOnly || r.isOverdue(overdueDays))
+                    .filter(r -> query.isEmpty()
+                            || String.valueOf(r.getId()).contains(query)
+                            || r.getEquipmentName().toLowerCase().contains(query)
+                            || r.getFaultTitle().toLowerCase().contains(query)
+                            || r.getProblemDescription().toLowerCase().contains(query)
+                            || r.getTechnicianName().toLowerCase().contains(query)
+                            || r.getSubmittedByName().toLowerCase().contains(query))
+                    .toList();
+            requestsTable.setItems(FXCollections.observableArrayList(list));
+        } catch (SQLException e) {
+            UiHelper.showErrorBanner(feedbackBanner, "Could not load maintenance requests: " + e.getMessage());
+        }
+    }
+
+    private void loadRecordsForRequest(int requestId) {
+        try {
+            List<MaintenanceRecord> records = maintenanceService.getRecordsForRequest(requestId);
+            recordsTable.setItems(FXCollections.observableArrayList(records));
+        } catch (SQLException e) {
+            UiHelper.showErrorBanner(feedbackBanner, "Could not load repair records: " + e.getMessage());
+        }
+    }
+
+    private void populateForm(MaintenanceRequest request) {
+        equipmentCombo.getItems().stream()
+                .filter(eq -> eq.getId() == request.getEquipmentId())
+                .findFirst()
+                .ifPresent(equipmentCombo::setValue);
+
+        faultTitleField.setText(request.getFaultTitle());
+        problemArea.setText(request.getProblemDescription());
+        locationField.setText(request.getLocation());
+        priorityCombo.setValue(request.getPriority());
+        requestDatePicker.setValue(request.getRequestDate());
+        dueDatePicker.setValue(request.getDueDate());
+
+        if (request.getTechnicianId() == null) {
+            technicianCombo.setValue(null);
+        } else {
+            technicianCombo.getItems().stream()
+                    .filter(t -> t != null && t.getId() == request.getTechnicianId())
+                    .findFirst()
+                    .ifPresentOrElse(technicianCombo::setValue, () -> technicianCombo.setValue(null));
+        }
+
+        statusCombo.setValue(request.getStatus());
+        resolutionSummaryField.setText(request.getResolutionSummary());
+        actionTakenField.clear();
+        repairCostField.clear();
+    }
+
+    private MaintenanceRequest buildRequestFromForm(int id) {
+        Equipment selectedEquipment = equipmentCombo.getValue();
+        int equipmentId = selectedEquipment != null ? selectedEquipment.getId() : 0;
+        Technician selectedTech = technicianCombo.getValue();
+        Integer techId = selectedTech != null ? selectedTech.getId() : null;
+
+        MaintenanceRequest req = new MaintenanceRequest(
+                id,
+                equipmentId,
+                selectedEquipment != null ? selectedEquipment.getName() : "",
+                problemArea.getText(),
+                priorityCombo.getValue(),
+                requestDatePicker.getValue(),
+                techId,
+                selectedTech != null ? selectedTech.getFullName() : "Unassigned",
+                statusCombo.getValue()
+        );
+        req.setFaultTitle(faultTitleField.getText());
+        req.setLocation(locationField.getText());
+        req.setDueDate(dueDatePicker.getValue());
+        req.setResolutionSummary(resolutionSummaryField.getText());
+        return req;
+    }
+
+    private void saveOptionalRepairRecord(MaintenanceRequest request) throws SQLException {
+        String actionTaken = actionTakenField.getText();
+        if (actionTaken == null || actionTaken.isBlank()) {
+            return;
+        }
+        double cost = parseCost(repairCostField.getText());
+        MaintenanceRecord record = new MaintenanceRecord(
+                request.getId(),
+                request.getTechnicianId(),
+                actionTaken,
+                LocalDate.now(),
+                cost
+        );
+        maintenanceService.addRepairRecord(record);
+    }
+
+    private double parseCost(String costText) {
+        if (costText == null || costText.isBlank()) {
+            return 0.0;
+        }
+        try {
+            double cost = Double.parseDouble(costText.trim());
+            if (cost < 0) {
+                throw new IllegalArgumentException("Repair cost cannot be negative.");
+            }
+            return cost;
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("Please enter a valid numeric repair cost (e.g., 25.50).");
+        }
+    }
+
+    private void setDefaults() {
+        priorityCombo.setValue("Medium");
+        requestDatePicker.setValue(LocalDate.now());
+        statusCombo.setValue("Pending");
     }
 }
