@@ -34,3 +34,70 @@ public class AuthTokenDAO {
             ps.executeUpdate();
         }
     }
+
+    public RememberTokenRecord findRememberTokenBySelector(String selector) throws SQLException {
+        String sql = """
+                SELECT id, user_id, selector, validator_hash, expires_at, revoked
+                FROM remember_tokens
+                WHERE selector = ?;
+                """;
+        try (Connection conn = Database.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, selector);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) {
+                    return null;
+                }
+                return new RememberTokenRecord(
+                        rs.getInt("id"),
+                        rs.getInt("user_id"),
+                        rs.getString("selector"),
+                        rs.getString("validator_hash"),
+                        LocalDateTime.parse(rs.getString("expires_at")),
+                        rs.getInt("revoked") == 1
+                );
+            }
+        }
+    }
+
+    public void revokeRememberTokenBySelector(String selector) throws SQLException {
+        String sql = "UPDATE remember_tokens SET revoked = 1 WHERE selector = ?;";
+        try (Connection conn = Database.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, selector);
+            ps.executeUpdate();
+        }
+    }
+
+    public void revokeAllRememberTokensForUser(int userId) throws SQLException {
+        String sql = "UPDATE remember_tokens SET revoked = 1 WHERE user_id = ?;";
+        try (Connection conn = Database.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, userId);
+            ps.executeUpdate();
+        }
+    }
+
+    public void invalidatePendingResetTokensForUser(int userId) throws SQLException {
+        String sql = "UPDATE password_reset_tokens SET used = 1 WHERE user_id = ? AND used = 0;";
+        try (Connection conn = Database.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, userId);
+            ps.executeUpdate();
+        }
+    }
+
+    public void insertResetToken(int userId, String tokenHash, LocalDateTime expiresAt) throws SQLException {
+        String sql = """
+                INSERT INTO password_reset_tokens (user_id, token_hash, expires_at, used, created_at)
+                VALUES (?, ?, ?, 0, ?);
+                """;
+        try (Connection conn = Database.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, userId);
+            ps.setString(2, tokenHash);
+            ps.setString(3, expiresAt.toString());
+            ps.setString(4, LocalDateTime.now().toString());
+            ps.executeUpdate();
+        }
+    }
