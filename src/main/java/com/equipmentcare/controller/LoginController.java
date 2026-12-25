@@ -163,4 +163,221 @@ public class LoginController {
             setBusy(false, "Sign In");
         }
     }
+
+    @FXML
+    public void handleContinueWithEmail() {
+        clearMessages();
+        emailOnlyMode = !emailOnlyMode;
+        if (emailOnlyMode) {
+            formTitleLabel.setText("Sign In with Email");
+            formSubtitleLabel.setText("Enter your registered institutional email address and password");
+            identifierLabel.setText("Email Address");
+            usernameField.setPromptText("you@institution.edu");
+            emailOptionButton.setText("Use Username or Email");
+        } else {
+            formTitleLabel.setText("Welcome Back");
+            formSubtitleLabel.setText("Sign in to your EquipmentCare workspace using your registered credentials.");
+            identifierLabel.setText("Username or Email");
+            usernameField.setPromptText("Enter username or email");
+            emailOptionButton.setText("Continue with Email");
+        }
+        usernameField.requestFocus();
+    }
+
+    @FXML
+    public void handleContinueWithGithub() {
+        clearMessages();
+        if (OAuthService.isAuthInProgress()) {
+            showOAuthWaitingNotice(OAuthService.Provider.GITHUB);
+            return;
+        }
+        if (!oauthService.isGithubConfigured()) {
+            showOAuthUnavailableNotice(OAuthService.Provider.GITHUB,
+                    "GitHub OAuth Setup Required",
+                    "Configure EQUIPMENTCARE_GITHUB_CLIENT_ID & SECRET (or oauth.properties) to enable direct GitHub browser sign-in.");
+            return;
+        }
+        runOAuthSignIn(OAuthService.Provider.GITHUB);
+    }
+
+    @FXML
+    public void handleContinueWithGoogle() {
+        clearMessages();
+        if (OAuthService.isAuthInProgress()) {
+            showOAuthWaitingNotice(OAuthService.Provider.GOOGLE);
+            return;
+        }
+        if (!oauthService.isGoogleConfigured()) {
+            showOAuthUnavailableNotice(OAuthService.Provider.GOOGLE,
+                    "Google OAuth Setup Required",
+                    "Configure EQUIPMENTCARE_GOOGLE_CLIENT_ID (or oauth.properties) to enable direct Google browser sign-in.");
+            return;
+        }
+        runOAuthSignIn(OAuthService.Provider.GOOGLE);
+    }
+
+    @FXML
+    public void handleDismissOauthNotice() {
+        if (oauthNoticeCard != null) {
+            oauthNoticeCard.setVisible(false);
+            oauthNoticeCard.setManaged(false);
+        }
+        pendingSetupProvider = null;
+    }
+
+    @FXML
+    public void handleUseEmailFromNotice() {
+        handleDismissOauthNotice();
+        if (!emailOnlyMode) {
+            handleContinueWithEmail();
+        } else {
+            usernameField.requestFocus();
+        }
+    }
+
+    @FXML
+    public void handleOpenOAuthSetupGuide() {
+        if (pendingSetupProvider == OAuthService.Provider.GOOGLE) {
+            MainApp.showInfo("Google OAuth Setup Requirements", oauthService.getGoogleConfigurationHint());
+        } else {
+            MainApp.showInfo("GitHub OAuth Setup Requirements", oauthService.getGithubConfigurationHint());
+        }
+    }
+
+    @FXML
+    public void handleCancelOAuthFlow() {
+        OAuthService.cancelActiveAuth();
+        handleDismissOauthNotice();
+        setBusy(false, "Sign In");
+    }
+
+    @FXML
+    public void handleForgotPassword() {
+        MainApp.showForgotPassword();
+    }
+
+    @FXML
+    public void handleCreateAccount() {
+        MainApp.showRegister();
+    }
+
+    private void runOAuthSignIn(OAuthService.Provider provider) {
+        setBusy(true, "Waiting for " + provider.getDisplayName() + "...");
+        showOAuthWaitingNotice(provider);
+
+        Thread worker = new Thread(() -> {
+            try {
+                oauthService.authenticateWithProvider(provider);
+                Platform.runLater(() -> {
+                    setBusy(false, "Sign In");
+                    handleDismissOauthNotice();
+                    MainApp.showDashboard();
+                });
+            } catch (Exception e) {
+                Platform.runLater(() -> {
+                    setBusy(false, "Sign In");
+                    handleDismissOauthNotice();
+                    showError(e.getMessage());
+                });
+            }
+        }, "oauth-signin-" + provider.name().toLowerCase());
+        worker.setDaemon(true);
+        worker.start();
+    }
+
+    private void showOAuthUnavailableNotice(OAuthService.Provider provider, String title, String message) {
+        if (oauthNoticeCard == null) {
+            return;
+        }
+        pendingSetupProvider = provider;
+        IconSystem.applyToLabel(oauthNoticeTitleLabel, IconSystem.Icon.ALERT_CIRCLE, 14, IconSystem.COLOR_CYAN);
+        oauthNoticeTitleLabel.setText(title);
+        oauthNoticeMessageLabel.setText(message);
+        setNoticeLinks(true, true, false);
+        oauthNoticeCard.setVisible(true);
+        oauthNoticeCard.setManaged(true);
+        UiHelper.playSubtleEntrance(oauthNoticeCard);
+    }
+
+    private void showOAuthWaitingNotice(OAuthService.Provider provider) {
+        if (oauthNoticeCard == null) {
+            return;
+        }
+        pendingSetupProvider = provider;
+        IconSystem.applyToLabel(oauthNoticeTitleLabel, IconSystem.Icon.CLOCK, 14, IconSystem.COLOR_SOFT_BLUE);
+        oauthNoticeTitleLabel.setText("Waiting for " + provider.getDisplayName());
+        oauthNoticeMessageLabel.setText("Finish signing in using your default web browser. EquipmentCare will sign you in automatically once approved.");
+        setNoticeLinks(false, false, true);
+        oauthNoticeCard.setVisible(true);
+        oauthNoticeCard.setManaged(true);
+    }
+
+    private void setNoticeLinks(boolean showEmail, boolean showSetup, boolean showCancel) {
+        if (noticeEmailActionLink != null) {
+            noticeEmailActionLink.setVisible(showEmail);
+            noticeEmailActionLink.setManaged(showEmail);
+        }
+        if (noticeSetupActionLink != null) {
+            noticeSetupActionLink.setVisible(showSetup);
+            noticeSetupActionLink.setManaged(showSetup);
+        }
+        if (noticeCancelOAuthLink != null) {
+            noticeCancelOAuthLink.setVisible(showCancel);
+            noticeCancelOAuthLink.setManaged(showCancel);
+        }
+    }
+
+    private void setBusy(boolean busy, String primaryButtonText) {
+        if (loginButton != null) {
+            loginButton.setDisable(busy);
+            loginButton.setText(primaryButtonText);
+        }
+        if (googleButton != null) {
+            googleButton.setDisable(busy);
+        }
+        if (githubButton != null) {
+            githubButton.setDisable(busy);
+        }
+        if (emailOptionButton != null) {
+            emailOptionButton.setDisable(busy);
+        }
+    }
+
+    private void setPasswordVisible(boolean visible) {
+        int caretPosition = visiblePasswordField.isVisible()
+                ? visiblePasswordField.getCaretPosition()
+                : passwordField.getCaretPosition();
+        visiblePasswordField.setVisible(visible);
+        visiblePasswordField.setManaged(visible);
+        passwordField.setVisible(!visible);
+        passwordField.setManaged(!visible);
+        TextField activeField = visible ? visiblePasswordField : passwordField;
+        activeField.requestFocus();
+        activeField.positionCaret(Math.min(caretPosition, activeField.getText().length()));
+        togglePasswordBtn.setGraphic(IconSystem.create(
+                visible ? IconSystem.Icon.EYE_OFF : IconSystem.Icon.EYE,
+                16,
+                IconSystem.COLOR_DEFAULT));
+        togglePasswordBtn.setTooltip(new Tooltip(visible ? "Hide password" : "Show password"));
+        togglePasswordBtn.setAccessibleText(visible ? "Hide password" : "Show password");
+        togglePasswordBtn.setText("");
+    }
+
+    private void showError(String message) {
+        errorLabel.setText(message == null ? "An unexpected authentication error occurred." : message);
+        errorLabel.setVisible(true);
+        errorLabel.setManaged(true);
+    }
+
+    private void clearError() {
+        errorLabel.setText("");
+        errorLabel.setVisible(false);
+        errorLabel.setManaged(false);
+    }
+
+    private void clearMessages() {
+        clearError();
+        UiHelper.clearBanner(infoBanner);
+        handleDismissOauthNotice();
+    }
 }
