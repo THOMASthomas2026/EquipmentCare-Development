@@ -330,4 +330,152 @@ public class StudentDashboardController {
         loadEquipmentDropdown();
         loadMyRequests();
     }
+
+    @FXML
+    public void handleEquipmentSearch() {
+        AccessControlService.requireRole(Role.STUDENT);
+        loadEquipment();
+    }
+
+    @FXML
+    public void handleClearEquipmentSearch() {
+        AccessControlService.requireRole(Role.STUDENT);
+        equipmentSearchField.clear();
+        equipmentCategoryFilterCombo.setValue("All");
+        equipmentStatusFilterCombo.setValue("All");
+        loadEquipment();
+    }
+
+    @FXML
+    public void handleReportSelectedEquipment() {
+        AccessControlService.requireRole(Role.STUDENT);
+        Equipment selected = equipmentTable.getSelectionModel().getSelectedItem();
+        showSubmitRequest();
+        if (selected != null) {
+            requestEquipmentCombo.getItems().stream()
+                    .filter(eq -> eq.getId() == selected.getId())
+                    .findFirst()
+                    .ifPresent(eq -> {
+                        requestEquipmentCombo.setValue(eq);
+                        requestLocationField.setText(eq.getLocation());
+                    });
+        }
+    }
+
+    @FXML
+    public void handleSubmitRequest() {
+        AccessControlService.requireRole(Role.STUDENT);
+        UiHelper.clearBanner(feedbackBanner);
+        Equipment selectedEquipment = requestEquipmentCombo.getValue();
+        int equipmentId = selectedEquipment != null ? selectedEquipment.getId() : 0;
+
+        try {
+            if (faultTitleField.getText() == null || faultTitleField.getText().isBlank()) {
+                throw new IllegalArgumentException("Please provide a short fault title / summary.");
+            }
+            MaintenanceRequest request = new MaintenanceRequest(
+                    equipmentId,
+                    problemArea.getText(),
+                    priorityCombo.getValue(),
+                    LocalDate.now(),
+                    null,
+                    "Pending"
+            );
+            request.setFaultTitle(faultTitleField.getText());
+            request.setLocation(requestLocationField.getText());
+
+            maintenanceService.createRequest(request);
+            handleClearSubmitForm();
+            refreshAll();
+            showMyRequests();
+            UiHelper.showSuccessBanner(feedbackBanner,
+                    "Maintenance request #" + request.getId() + " submitted with status 'Pending'.");
+        } catch (IllegalArgumentException | SecurityException e) {
+            UiHelper.showErrorBanner(feedbackBanner, e.getMessage());
+        } catch (SQLException e) {
+            UiHelper.showErrorBanner(feedbackBanner, "Database error: " + e.getMessage());
+        }
+    }
+
+    @FXML
+    public void handleCancelSelectedRequest() {
+        AccessControlService.requireRole(Role.STUDENT);
+        UiHelper.clearBanner(feedbackBanner);
+        MaintenanceRequest selected = myRequestsTable.getSelectionModel().getSelectedItem();
+        if (selected == null) {
+            UiHelper.showErrorBanner(feedbackBanner, "Select one of your Pending requests to cancel.");
+            return;
+        }
+        if (!MainApp.showConfirmation("Confirm Cancellation",
+                "Are you sure you want to cancel request #" + selected.getId()
+                        + " for '" + selected.getEquipmentName() + "'?")) {
+            return;
+        }
+        try {
+            maintenanceService.cancelMyRequest(selected.getId(), "Cancelled by requester");
+            refreshAll();
+            UiHelper.showSuccessBanner(feedbackBanner, "Request #" + selected.getId() + " has been cancelled.");
+        } catch (IllegalArgumentException | SecurityException e) {
+            UiHelper.showErrorBanner(feedbackBanner, e.getMessage());
+        } catch (SQLException e) {
+            UiHelper.showErrorBanner(feedbackBanner, "Database error: " + e.getMessage());
+        }
+    }
+
+    @FXML
+    public void handleViewRequestDetails() {
+        AccessControlService.requireRole(Role.STUDENT);
+        MaintenanceRequest selected = myRequestsTable.getSelectionModel().getSelectedItem();
+        if (selected == null) {
+            UiHelper.showErrorBanner(feedbackBanner, "Select one of your requests to view its full details.");
+            return;
+        }
+        try {
+            List<MaintenanceRecord> records = maintenanceService.getRecordsForRequest(selected.getId());
+            StringBuilder sb = new StringBuilder();
+            sb.append("Request #").append(selected.getId()).append("\n");
+            sb.append("Equipment: ").append(selected.getEquipmentName()).append("\n");
+            sb.append("Location: ").append(selected.getLocation().isBlank() ? "-" : selected.getLocation()).append("\n");
+            sb.append("Fault Title: ").append(selected.getFaultTitle().isBlank() ? "-" : selected.getFaultTitle()).append("\n");
+            sb.append("Description:\n").append(selected.getProblemDescription()).append("\n\n");
+            sb.append("Priority: ").append(selected.getPriority()).append("   |   Status: ").append(selected.getStatus()).append("\n");
+            sb.append("Assigned Technician: ").append(selected.getTechnicianName()).append("\n");
+            sb.append("Submitted: ").append(selected.getRequestDate())
+                    .append("   |   Resolved: ").append(selected.getResolvedDate() != null ? selected.getResolvedDate() : "-").append("\n");
+            if (!selected.getResolutionSummary().isBlank()) {
+                sb.append("Resolution Note: ").append(selected.getResolutionSummary()).append("\n");
+            }
+            sb.append("\n--- Technician Updates (").append(records.size()).append(") ---\n");
+            if (records.isEmpty()) {
+                sb.append("No technician updates recorded yet.");
+            } else {
+                for (MaintenanceRecord rec : records) {
+                    sb.append(String.format("â€¢ %s (%s): %s%n",
+                            rec.getCompletionDate(), rec.getTechnicianName(), rec.getActionTaken()));
+                    if (!rec.getRequesterNotes().isBlank()) {
+                        sb.append("  Note: ").append(rec.getRequesterNotes()).append("\n");
+                    }
+                }
+            }
+            UiHelper.showDetailDialog("My Request Details", "Request #" + selected.getId() + " â€” " + selected.getStatus(), sb.toString());
+        } catch (SQLException | SecurityException e) {
+            UiHelper.showErrorBanner(feedbackBanner, e.getMessage());
+        }
+    }
+
+    @FXML
+    public void handleClearSubmitForm() {
+        requestEquipmentCombo.setValue(null);
+        faultTitleField.clear();
+        requestLocationField.clear();
+        problemArea.clear();
+        priorityCombo.setValue("Medium");
+    }
+
+    @FXML
+    public void handleLogout() {
+        if (MainApp.showConfirmation("Confirm Logout", "Are you sure you want to log out of EquipmentCare?")) {
+            MainApp.logout();
+        }
+    }
 }
