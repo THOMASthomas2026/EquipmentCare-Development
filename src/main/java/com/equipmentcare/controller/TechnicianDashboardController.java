@@ -200,7 +200,7 @@ public class TechnicianDashboardController {
 
         assignedTasksTable.getSelectionModel().selectedItemProperty().addListener((obs, oldVal, selected) -> {
             if (selected != null) {
-                String title = selected.getFaultTitle().isBlank() ? "" : " â€” " + selected.getFaultTitle();
+                String title = selected.getFaultTitle().isBlank() ? "" : " — " + selected.getFaultTitle();
                 selectedTaskEquipLabel.setText(selected.getEquipmentName() + " (Req #" + selected.getId() + ")" + title);
                 selectedTaskProblemLabel.setText(selected.getProblemDescription()
                         + (selected.getLocation().isBlank() ? "" : "\nLocation: " + selected.getLocation()));
@@ -472,7 +472,7 @@ public class TechnicianDashboardController {
         try {
             List<MaintenanceRecord> records = maintenanceService.getRecordsForRequest(selected.getId());
             StringBuilder sb = new StringBuilder();
-            sb.append("Request #").append(selected.getId()).append(" â€” ").append(selected.getEquipmentName()).append("\n");
+            sb.append("Request #").append(selected.getId()).append(" — ").append(selected.getEquipmentName()).append("\n");
             sb.append("Fault Title: ").append(selected.getFaultTitle().isBlank() ? "-" : selected.getFaultTitle()).append("\n");
             sb.append("Location: ").append(selected.getLocation().isBlank() ? "-" : selected.getLocation()).append("\n");
             sb.append("Priority: ").append(selected.getPriority()).append(" | Status: ").append(selected.getStatus()).append("\n");
@@ -555,5 +555,282 @@ public class TechnicianDashboardController {
         if (MainApp.showConfirmation("Confirm Logout", "Are you sure you want to log out of EquipmentCare?")) {
             MainApp.logout();
         }
+    }
+
+    private void configureTables() {
+        ovIdCol.setCellValueFactory(cell -> cell.getValue().idProperty());
+        ovEquipCol.setCellValueFactory(cell -> cell.getValue().equipmentNameProperty());
+        ovProblemCol.setCellValueFactory(cell -> cell.getValue().problemDescriptionProperty());
+        ovPriorityCol.setCellValueFactory(cell -> cell.getValue().priorityProperty());
+        ovPriorityCol.setCellFactory(UiHelper.badgeCellFactory());
+        ovDateCol.setCellValueFactory(cell -> cell.getValue().requestDateProperty());
+        ovStatusCol.setCellValueFactory(cell -> cell.getValue().statusProperty());
+        ovStatusCol.setCellFactory(UiHelper.badgeCellFactory());
+        overviewTasksTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        overviewTasksTable.setPlaceholder(BrandAssets.createEmptyState(
+                IconSystem.Icon.WRENCH,
+                "No Assigned Tasks", "Assigned maintenance requests will appear here."));
+
+        taskIdCol.setCellValueFactory(cell -> cell.getValue().idProperty());
+        taskEquipCol.setCellValueFactory(cell -> cell.getValue().equipmentNameProperty());
+        taskProblemCol.setCellValueFactory(cell -> cell.getValue().problemDescriptionProperty());
+        taskPriorityCol.setCellValueFactory(cell -> cell.getValue().priorityProperty());
+        taskPriorityCol.setCellFactory(UiHelper.badgeCellFactory());
+        taskDateCol.setCellValueFactory(cell -> cell.getValue().requestDateProperty());
+        taskDueCol.setCellValueFactory(cell -> cell.getValue().dueDateProperty());
+        taskStatusCol.setCellValueFactory(cell -> cell.getValue().statusProperty());
+        taskStatusCol.setCellFactory(UiHelper.badgeCellFactory());
+        if (taskActionsCol != null) {
+            taskActionsCol.setCellFactory(col -> new TableCell<>() {
+                private final Button viewBtn = IconSystem.createIconActionButton(
+                        IconSystem.Icon.EYE, "View Full Details", "table-action-btn-accent", () -> {
+                            MaintenanceRequest item = getTableRow() != null ? getTableRow().getItem() : null;
+                            if (item != null) {
+                                assignedTasksTable.getSelectionModel().select(item);
+                                handleViewTaskDetails();
+                            }
+                        });
+                private final Button startBtn = IconSystem.createIconActionButton(
+                        IconSystem.Icon.PLAY, "Start Work", "table-action-btn-success", () -> {
+                            MaintenanceRequest item = getTableRow() != null ? getTableRow().getItem() : null;
+                            if (item != null) {
+                                assignedTasksTable.getSelectionModel().select(item);
+                                handleStartSelectedWork();
+                            }
+                        });
+                private final HBox box = new HBox(5, viewBtn, startBtn);
+
+                {
+                    box.setAlignment(Pos.CENTER);
+                }
+
+                @Override
+                protected void updateItem(Void item, boolean empty) {
+                    super.updateItem(item, empty);
+                    if (empty || getTableRow() == null || getTableRow().getItem() == null) {
+                        setGraphic(null);
+                    } else {
+                        MaintenanceRequest req = getTableRow().getItem();
+                        boolean canStart = "Assigned".equalsIgnoreCase(req.getStatus());
+                        startBtn.setVisible(canStart);
+                        startBtn.setManaged(canStart);
+                        setGraphic(box);
+                    }
+                }
+            });
+        }
+        assignedTasksTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        assignedTasksTable.setPlaceholder(BrandAssets.createEmptyState(
+                IconSystem.Icon.SEARCH,
+                "No Matching Tasks", "No assigned tasks match this filter."));
+
+        eqIdCol.setCellValueFactory(cell -> cell.getValue().idProperty());
+        eqNameCol.setCellValueFactory(cell -> cell.getValue().nameProperty());
+        eqCategoryCol.setCellValueFactory(cell -> cell.getValue().categoryProperty());
+        eqSerialCol.setCellValueFactory(cell -> cell.getValue().serialNumberProperty());
+        eqLocationCol.setCellValueFactory(cell -> cell.getValue().locationProperty());
+        eqConditionCol.setCellValueFactory(cell -> cell.getValue().conditionProperty());
+        eqConditionCol.setCellFactory(UiHelper.badgeCellFactory());
+        eqStatusCol.setCellValueFactory(cell -> cell.getValue().statusProperty());
+        eqStatusCol.setCellFactory(UiHelper.badgeCellFactory());
+        equipmentTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        equipmentTable.setPlaceholder(BrandAssets.createEmptyState(
+                IconSystem.Icon.MONITOR,
+                "No Equipment Found", "Try clearing your search or category filter."));
+
+        pmIdCol.setCellValueFactory(cell -> cell.getValue().idProperty());
+        pmEquipCol.setCellValueFactory(cell -> cell.getValue().equipmentNameProperty());
+        pmLocationCol.setCellValueFactory(cell -> cell.getValue().equipmentLocationProperty());
+        pmSchedCol.setCellValueFactory(cell -> cell.getValue().scheduledDateProperty());
+        pmSummaryCol.setCellValueFactory(cell -> cell.getValue().summaryProperty());
+        pmStatusCol.setCellValueFactory(cell -> cell.getValue().statusProperty());
+        pmStatusCol.setCellFactory(UiHelper.badgeCellFactory());
+        pmTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        pmTable.setPlaceholder(BrandAssets.createEmptyState(
+                IconSystem.Icon.CALENDAR_CLOCK,
+                "No Preventive Schedules", "Scheduled preventive maintenance assigned to you will appear here."));
+
+        histIdCol.setCellValueFactory(cell -> cell.getValue().idProperty());
+        histReqIdCol.setCellValueFactory(cell -> cell.getValue().requestIdProperty());
+        histEquipCol.setCellValueFactory(cell -> cell.getValue().equipmentNameProperty());
+        histActionCol.setCellValueFactory(cell -> cell.getValue().actionTakenProperty());
+        histPartsCol.setCellValueFactory(cell -> cell.getValue().partsUsedProperty());
+        histDateCol.setCellValueFactory(cell -> cell.getValue().completionDateProperty());
+        histCostCol.setCellValueFactory(cell -> cell.getValue().costProperty());
+        historyTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        historyTable.setPlaceholder(BrandAssets.createEmptyState(
+                IconSystem.Icon.HISTORY,
+                "No Repair History Yet", "Completed repairs logged under your account will appear here."));
+    }
+
+    private void configureFilters() {
+        taskStatusFilterCombo.setItems(FXCollections.observableArrayList(
+                "All", "Assigned", "In Progress", "Resolved"
+        ));
+        taskStatusFilterCombo.setValue("All");
+        taskStatusFilterCombo.setOnAction(event -> loadAssignedTasks());
+
+        taskPriorityFilterCombo.setItems(FXCollections.observableArrayList(
+                "All", "Low", "Medium", "High", "Critical"
+        ));
+        taskPriorityFilterCombo.setValue("All");
+        taskPriorityFilterCombo.setOnAction(event -> loadAssignedTasks());
+        taskSearchField.setOnAction(event -> loadAssignedTasks());
+
+        taskUpdateStatusCombo.setItems(FXCollections.observableArrayList(
+                "Assigned", "In Progress", "Resolved"
+        ));
+
+        List<String> cats = new ArrayList<>();
+        cats.add("All");
+        cats.addAll(settingsService.getEquipmentCategories());
+        equipmentCategoryFilterCombo.setItems(FXCollections.observableArrayList(cats));
+        equipmentCategoryFilterCombo.setValue("All");
+        equipmentCategoryFilterCombo.setOnAction(event -> loadEquipment());
+    }
+
+    private void showSelectedEquipmentDetails(Equipment selected) {
+        StringBuilder sb = new StringBuilder();
+        sb.append("ID: #").append(selected.getId()).append("\n")
+                .append("Name: ").append(selected.getName()).append("\n")
+                .append("Category: ").append(selected.getCategory()).append("\n")
+                .append("Serial No.: ").append(selected.getSerialNumber()).append("\n")
+                .append("Model / Make: ").append(selected.getModel().isBlank() ? "-" : selected.getModel())
+                .append(" / ").append(selected.getManufacturer().isBlank() ? "-" : selected.getManufacturer()).append("\n")
+                .append("Location: ").append(selected.getLocation()).append("\n")
+                .append("Condition: ").append(selected.getCondition()).append("\n")
+                .append("Status: ").append(selected.getStatus()).append("\n")
+                .append("Last / Next PM: ")
+                .append(selected.getLastMaintenanceDate() != null ? selected.getLastMaintenanceDate() : "N/A")
+                .append(" -> ")
+                .append(selected.getNextMaintenanceDate() != null ? selected.getNextMaintenanceDate() : "N/A");
+        try {
+            List<MaintenanceRecord> hist = maintenanceService.getRecordsForEquipment(selected.getId());
+            sb.append("\n\nRecent Repair Logs: ").append(hist.size());
+            int max = Math.min(3, hist.size());
+            for (int i = 0; i < max; i++) {
+                MaintenanceRecord r = hist.get(i);
+                sb.append("\n• ").append(r.getCompletionDate()).append(": ").append(r.getActionTaken());
+            }
+        } catch (SQLException ignored) {
+        }
+        eqDetailLabel.setText(sb.toString());
+    }
+
+    private void loadOverview() {
+        try {
+            List<MaintenanceRequest> allMine = maintenanceService.getRequestsForCurrentUser("All");
+            int overdueDays = settingsService.getOverdueDaysThreshold();
+            long assigned = allMine.stream().filter(r -> "Assigned".equals(r.getStatus())).count();
+            long inProgress = allMine.stream().filter(r -> "In Progress".equals(r.getStatus())).count();
+            long resolved = allMine.stream().filter(r -> "Resolved".equals(r.getStatus())).count();
+            long urgent = allMine.stream()
+                    .filter(r -> !r.isClosed() && ("High".equals(r.getPriority()) || "Critical".equals(r.getPriority())))
+                    .count();
+            long overdue = allMine.stream().filter(r -> r.isOverdue(overdueDays)).count();
+            long scheduledPm = pmService.getAllLogs().stream()
+                    .filter(l -> "Scheduled".equalsIgnoreCase(l.getStatus())).count();
+
+            assignedCountLabel.setText(String.valueOf(assigned));
+            inProgressCountLabel.setText(String.valueOf(inProgress));
+            resolvedCountLabel.setText(String.valueOf(resolved));
+            if (urgentCountLabel != null) {
+                urgentCountLabel.setText(String.valueOf(urgent));
+            }
+            if (overdueCountLabel != null) {
+                overdueCountLabel.setText(String.valueOf(overdue));
+            }
+            if (pmCountLabel != null) {
+                pmCountLabel.setText(String.valueOf(scheduledPm));
+            }
+
+            List<MaintenanceRequest> recent = allMine.size() > 10 ? allMine.subList(0, 10) : allMine;
+            overviewTasksTable.setItems(FXCollections.observableArrayList(recent));
+        } catch (SQLException e) {
+            UiHelper.showErrorBanner(feedbackBanner, "Could not load technician overview: " + e.getMessage());
+        }
+    }
+
+    private void loadAssignedTasks() {
+        try {
+            String query = taskSearchField == null || taskSearchField.getText() == null
+                    ? "" : taskSearchField.getText().trim().toLowerCase();
+            String priority = taskPriorityFilterCombo == null ? "All" : taskPriorityFilterCombo.getValue();
+
+            List<MaintenanceRequest> tasks = maintenanceService.getRequestsForCurrentUser(taskStatusFilterCombo.getValue())
+                    .stream()
+                    .filter(r -> priority == null || "All".equals(priority) || priority.equalsIgnoreCase(r.getPriority()))
+                    .filter(r -> query.isEmpty()
+                            || String.valueOf(r.getId()).contains(query)
+                            || r.getEquipmentName().toLowerCase().contains(query)
+                            || r.getProblemDescription().toLowerCase().contains(query)
+                            || r.getFaultTitle().toLowerCase().contains(query)
+                            || r.getLocation().toLowerCase().contains(query))
+                    .toList();
+            assignedTasksTable.setItems(FXCollections.observableArrayList(tasks));
+        } catch (SQLException e) {
+            UiHelper.showErrorBanner(feedbackBanner, "Could not load assigned tasks: " + e.getMessage());
+        }
+    }
+
+    private void loadEquipment() {
+        try {
+            String cat = equipmentCategoryFilterCombo != null ? equipmentCategoryFilterCombo.getValue() : "All";
+            List<Equipment> list = equipmentService.searchEquipmentFiltered(
+                    equipmentSearchField.getText(), cat, "All", "All", null);
+            equipmentTable.setItems(FXCollections.observableArrayList(list));
+        } catch (SQLException e) {
+            UiHelper.showErrorBanner(feedbackBanner, "Could not load equipment details: " + e.getMessage());
+        }
+    }
+
+    private void loadPreventiveTasks() {
+        try {
+            pmTable.setItems(FXCollections.observableArrayList(pmService.getAllLogs()));
+        } catch (SQLException e) {
+            UiHelper.showErrorBanner(feedbackBanner, "Could not load preventive schedules: " + e.getMessage());
+        }
+    }
+
+    private void loadHistory() {
+        try {
+            List<MaintenanceRecord> records = maintenanceService.getMyRepairRecords();
+            historyTable.setItems(FXCollections.observableArrayList(records));
+        } catch (SQLException e) {
+            UiHelper.showErrorBanner(feedbackBanner, "Could not load repair history: " + e.getMessage());
+        }
+    }
+
+    private double parseCost(String costText) {
+        if (costText == null || costText.isBlank()) {
+            return 0.0;
+        }
+        try {
+            double cost = Double.parseDouble(costText.trim());
+            if (cost < 0) {
+                throw new IllegalArgumentException("Repair cost cannot be negative.");
+            }
+            return cost;
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("Please enter a valid numeric repair cost (e.g., 20.00).");
+        }
+    }
+
+    private void switchPane(VBox targetPane, Button activeButton) {
+        for (VBox pane : List.of(overviewPane, tasksPane, equipmentPane, preventivePane, historyPane, profilePane)) {
+            boolean show = pane == targetPane;
+            pane.setVisible(show);
+            pane.setManaged(show);
+        }
+        for (Button btn : List.of(navOverviewBtn, navTasksBtn, navEquipmentBtn, navPreventiveBtn, navHistoryBtn, navProfileBtn)) {
+            btn.getStyleClass().remove("nav-button-active");
+        }
+        if (!activeButton.getStyleClass().contains("nav-button-active")) {
+            activeButton.getStyleClass().add("nav-button-active");
+        }
+        if (breadcrumbLabel != null) {
+            breadcrumbLabel.setText(activeButton.getText());
+        }
+        UiHelper.playSubtleEntrance(targetPane);
     }
 }
