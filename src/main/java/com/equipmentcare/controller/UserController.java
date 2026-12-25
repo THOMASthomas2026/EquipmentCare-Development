@@ -202,4 +202,190 @@ public class UserController {
         statusFilterCombo.setValue("All");
         loadUsers();
     }
+
+    @FXML
+    public void handleAdd() {
+        AccessControlService.requireAdmin();
+        UiHelper.clearBanner(feedbackBanner);
+        try {
+            Role role = roleCombo.getValue();
+            Technician linked = role == Role.TECHNICIAN ? technicianCombo.getValue() : null;
+            Integer techId = linked != null ? linked.getId() : null;
+
+            User created = userService.createUser(
+                    fullNameField.getText(),
+                    usernameField.getText(),
+                    emailField.getText(),
+                    passwordField.getText(),
+                    role,
+                    statusCombo.getValue(),
+                    techId
+            );
+            loadUsers();
+            handleClear();
+            UiHelper.showSuccessBanner(feedbackBanner,
+                    "Account '" + created.getUsername() + "' created with role " + created.getRole() + ".");
+        } catch (IllegalArgumentException | SecurityException e) {
+            UiHelper.showErrorBanner(feedbackBanner, e.getMessage());
+        } catch (SQLException e) {
+            UiHelper.showErrorBanner(feedbackBanner, "Database error: " + e.getMessage());
+        }
+    }
+
+    @FXML
+    public void handleUpdate() {
+        AccessControlService.requireAdmin();
+        UiHelper.clearBanner(feedbackBanner);
+        User selected = usersTable.getSelectionModel().getSelectedItem();
+        if (selected == null) {
+            UiHelper.showErrorBanner(feedbackBanner, "Please select a user account from the table to update.");
+            return;
+        }
+
+        try {
+            Role role = roleCombo.getValue();
+            Technician linked = role == Role.TECHNICIAN ? technicianCombo.getValue() : null;
+            Integer techId = linked != null ? linked.getId() : null;
+
+            userService.updateUser(
+                    selected.getId(),
+                    fullNameField.getText(),
+                    usernameField.getText(),
+                    emailField.getText(),
+                    passwordField.getText(),
+                    role,
+                    statusCombo.getValue(),
+                    techId
+            );
+            loadUsers();
+            handleClear();
+            UiHelper.showSuccessBanner(feedbackBanner, "User account updated.");
+        } catch (IllegalArgumentException | SecurityException e) {
+            UiHelper.showErrorBanner(feedbackBanner, e.getMessage());
+        } catch (SQLException e) {
+            UiHelper.showErrorBanner(feedbackBanner, "Database error: " + e.getMessage());
+        }
+    }
+
+    @FXML
+    public void handleResetPassword() {
+        AccessControlService.requireAdmin();
+        UiHelper.clearBanner(feedbackBanner);
+        User selected = usersTable.getSelectionModel().getSelectedItem();
+        if (selected == null) {
+            UiHelper.showErrorBanner(feedbackBanner, "Select a user account to reset its password.");
+            return;
+        }
+
+        TextInputDialog dialog = new TextInputDialog();
+        dialog.setTitle("Reset User Password");
+        dialog.setHeaderText("Reset password for '" + selected.getUsername() + "'");
+        dialog.setContentText("Enter new password (min 4 chars):");
+        Optional<String> result = dialog.showAndWait();
+        if (result.isEmpty()) {
+            return;
+        }
+
+        try {
+            userService.resetPassword(selected.getId(), result.get());
+            passwordField.clear();
+            UiHelper.showSuccessBanner(feedbackBanner, "Password reset for '" + selected.getUsername() + "'.");
+        } catch (IllegalArgumentException | SecurityException e) {
+            UiHelper.showErrorBanner(feedbackBanner, e.getMessage());
+        } catch (SQLException e) {
+            UiHelper.showErrorBanner(feedbackBanner, "Database error: " + e.getMessage());
+        }
+    }
+
+    @FXML
+    public void handleToggleStatus() {
+        AccessControlService.requireAdmin();
+        UiHelper.clearBanner(feedbackBanner);
+        User selected = usersTable.getSelectionModel().getSelectedItem();
+        if (selected == null) {
+            UiHelper.showErrorBanner(feedbackBanner, "Please select a user account to enable or disable.");
+            return;
+        }
+
+        String nextStatus = selected.isActive() ? User.STATUS_DISABLED : User.STATUS_ACTIVE;
+        String actionLabel = selected.isActive() ? "disable" : "enable";
+        if (!MainApp.showConfirmation("Confirm Status Change",
+                "Are you sure you want to " + actionLabel + " account '" + selected.getUsername() + "'?")) {
+            return;
+        }
+
+        try {
+            userService.setAccountStatus(selected.getId(), nextStatus);
+            loadUsers();
+            handleClear();
+            UiHelper.showSuccessBanner(feedbackBanner,
+                    "Account '" + selected.getUsername() + "' is now " + nextStatus + ".");
+        } catch (IllegalArgumentException | SecurityException e) {
+            UiHelper.showErrorBanner(feedbackBanner, e.getMessage());
+        } catch (SQLException e) {
+            UiHelper.showErrorBanner(feedbackBanner, "Database error: " + e.getMessage());
+        }
+    }
+
+    @FXML
+    public void handleClear() {
+        usersTable.getSelectionModel().clearSelection();
+        fullNameField.clear();
+        usernameField.clear();
+        emailField.clear();
+        passwordField.clear();
+        roleCombo.setValue(Role.STUDENT);
+        technicianCombo.setValue(null);
+        statusCombo.setValue(User.STATUS_ACTIVE);
+        updateTechnicianComboAvailability();
+    }
+
+    private void loadTechnicians() {
+        try {
+            List<Technician> options = new ArrayList<>();
+            options.add(null);
+            options.addAll(technicianService.getAllTechnicians());
+            technicianCombo.setItems(FXCollections.observableArrayList(options));
+        } catch (SQLException e) {
+            UiHelper.showErrorBanner(feedbackBanner, "Could not load technicians: " + e.getMessage());
+        }
+    }
+
+    private void loadUsers() {
+        try {
+            String roleStr = roleFilterCombo.getValue();
+            Role roleFilter = (roleStr == null || "All".equals(roleStr)) ? null : Role.fromString(roleStr);
+            List<User> list = userService.searchUsers(searchField.getText(), roleFilter, statusFilterCombo.getValue());
+            usersTable.setItems(FXCollections.observableArrayList(list));
+        } catch (SQLException e) {
+            UiHelper.showErrorBanner(feedbackBanner, "Could not load user accounts: " + e.getMessage());
+        }
+    }
+
+    private void populateForm(User user) {
+        fullNameField.setText(user.getFullName());
+        usernameField.setText(user.getUsername());
+        emailField.setText(user.getEmail());
+        passwordField.clear();
+        roleCombo.setValue(user.getRole());
+        statusCombo.setValue(user.getStatus());
+
+        if (user.getTechnicianId() == null) {
+            technicianCombo.setValue(null);
+        } else {
+            technicianCombo.getItems().stream()
+                    .filter(t -> t != null && t.getId() == user.getTechnicianId())
+                    .findFirst()
+                    .ifPresentOrElse(technicianCombo::setValue, () -> technicianCombo.setValue(null));
+        }
+        updateTechnicianComboAvailability();
+    }
+
+    private void updateTechnicianComboAvailability() {
+        boolean isTech = roleCombo.getValue() == Role.TECHNICIAN;
+        technicianCombo.setDisable(!isTech);
+        if (!isTech) {
+            technicianCombo.setValue(null);
+        }
+    }
 }
