@@ -221,4 +221,122 @@ public class DashboardController {
         IconSystem.applyToLabel(techWorkloadChartTitleLabel, IconSystem.Icon.USERS, 16, IconSystem.COLOR_SOFT_BLUE);
         IconSystem.applyToLabel(recentActivityTitleLabel, IconSystem.Icon.ACTIVITY, 16, IconSystem.COLOR_ACCENT);
     }
+
+    private void inspectRecentRequest(MaintenanceRequest req) {
+        String body = "Request #" + req.getId()
+                + "\nEquipment: " + req.getEquipmentName()
+                + "\nPriority: " + req.getPriority() + "  |  Status: " + req.getStatus()
+                + "\nTechnician: " + req.getTechnicianName()
+                + "\nSubmitted: " + req.getRequestDate()
+                + "\n\nProblem Description:\n" + req.getProblemDescription();
+        UiHelper.showDetailDialog("Maintenance Request Overview", "Request #" + req.getId() + " â€” " + req.getEquipmentName(), body);
+    }
+
+    @FXML
+    public void showDashboard() {
+        AccessControlService.requireAdmin();
+        setActiveNav(navDashboardBtn);
+        if (breadcrumbLabel != null) {
+            breadcrumbLabel.setText("Operations Command Center");
+        }
+        contentArea.getChildren().setAll(dashboardOverview);
+        UiHelper.playSubtleEntrance(dashboardOverview);
+        if (brandSubtitleLabel != null) {
+            brandSubtitleLabel.setText(settingsService.getInstitutionName());
+        }
+        refreshDashboard();
+    }
+
+    @FXML
+    public void showEquipment() {
+        loadAdminView("/com/equipmentcare/view/equipment.fxml", navEquipmentBtn, "Asset Control & Inventory");
+    }
+
+    @FXML
+    public void showMaintenance() {
+        loadAdminView("/com/equipmentcare/view/maintenance.fxml", navMaintenanceBtn, "Maintenance Workflow");
+    }
+
+    @FXML
+    public void showPreventive() {
+        loadAdminView("/com/equipmentcare/view/preventive.fxml", navPreventiveBtn, "Reliability & Preventive");
+    }
+
+    @FXML
+    public void showTechnicians() {
+        loadAdminView("/com/equipmentcare/view/technicians.fxml", navTechniciansBtn, "Technicians & Workload");
+    }
+
+    @FXML
+    public void showUsers() {
+        loadAdminView("/com/equipmentcare/view/users.fxml", navUsersBtn, "User & Role Directory");
+    }
+
+    @FXML
+    public void showReports() {
+        loadAdminView("/com/equipmentcare/view/reports.fxml", navReportsBtn, "Reports & Analytics");
+    }
+
+    @FXML
+    public void showSettings() {
+        loadAdminView("/com/equipmentcare/view/settings.fxml", navSettingsBtn, "System Configuration");
+    }
+
+    @FXML
+    public void showProfile() {
+        AccessControlService.requireAdmin();
+        try {
+            URL resource = getClass().getResource("/com/equipmentcare/view/profile.fxml");
+            if (resource == null) {
+                throw new IOException("View resource not found: /com/equipmentcare/view/profile.fxml");
+            }
+            FXMLLoader loader = new FXMLLoader(resource);
+            Node view = loader.load();
+            ProfileController profileCtrl = loader.getController();
+            profileCtrl.setOnProfileUpdated(this::refreshProfileBadge);
+            if (breadcrumbLabel != null) {
+                breadcrumbLabel.setText("Profile & Account Settings");
+            }
+            contentArea.getChildren().setAll(view);
+            UiHelper.playSubtleEntrance(view);
+            setActiveNav(navProfileBtn);
+        } catch (IOException e) {
+            MainApp.showError("Navigation Error", "Could not open profile settings.\n\n" + e.getMessage());
+        }
+    }
+
+    public void refreshProfileBadge() {
+        User current = AuthService.getCurrentUser();
+        if (current == null) {
+            return;
+        }
+        if (signedInUserLabel != null) {
+            signedInUserLabel.setText(current.getFullName());
+        }
+        if (topUserNameLabel != null) {
+            topUserNameLabel.setText(current.getFullName());
+        }
+        if (topRoleBadgeLabel != null) {
+            topRoleBadgeLabel.setText(current.getRole().name());
+        }
+        if (sidebarAvatarContainer != null) {
+            sidebarAvatarContainer.getChildren().setAll(
+                    BrandAssets.createAvatarNode(current.getFullName(), current.getProfilePhotoPath(), 34));
+        }
+        if (headerAvatarContainer != null) {
+            headerAvatarContainer.getChildren().setAll(
+                    BrandAssets.createAvatarNode(current.getFullName(), current.getProfilePhotoPath(), 30));
+        }
+    }
+
+    @FXML
+    public void handleLogout() {
+        boolean confirmed = MainApp.showConfirmation(
+                "Confirm Logout",
+                "Are you sure you want to log out of EquipmentCare?"
+        );
+        if (confirmed) {
+            MainApp.logout();
+        }
+    }
 }
