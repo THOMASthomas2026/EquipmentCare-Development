@@ -175,6 +175,7 @@ public class TechnicianDashboardController {
     private final TechnicianService technicianService = new TechnicianService();
     private final PreventiveMaintenanceService pmService = new PreventiveMaintenanceService();
     private final SettingsService settingsService = new SettingsService();
+    private Integer workLogTaskId;
 
     @FXML
     public void initialize() {
@@ -205,7 +206,7 @@ public class TechnicianDashboardController {
                 selectedTaskProblemLabel.setText(selected.getProblemDescription()
                         + (selected.getLocation().isBlank() ? "" : "\nLocation: " + selected.getLocation()));
                 taskUpdateStatusCombo.setValue(selected.getStatus());
-                requesterNoteField.setText(selected.getResolutionSummary());
+                bindWorkLogToTask(selected);
             } else {
                 selectedTaskEquipLabel.setText("Select a task from the table");
                 selectedTaskProblemLabel.setText("-");
@@ -223,6 +224,7 @@ public class TechnicianDashboardController {
             if (selected != null) {
                 pmSummaryField.setText(selected.getSummary());
                 pmNotesArea.setText(selected.getNotes());
+                pmCostField.clear();
             }
         });
 
@@ -429,13 +431,16 @@ public class TechnicianDashboardController {
 
             maintenanceService.updateMyAssignedRequestStatus(selected.getId(), newStatus, reqNote);
 
-            if ((notes != null && !notes.isBlank())
-                    || !findingsField.getText().isBlank()
-                    || !diagnosisField.getText().isBlank()) {
+            boolean hasWorkDetails = hasText(notes)
+                    || hasText(findingsField.getText())
+                    || hasText(diagnosisField.getText())
+                    || hasText(partsUsedField.getText())
+                    || cost > 0;
+            if (hasWorkDetails) {
                 MaintenanceRecord record = new MaintenanceRecord(
                         selected.getId(),
                         null,
-                        notes == null || notes.isBlank() ? "Inspection / status update: " + newStatus : notes.trim(),
+                        !hasText(notes) ? "Inspection / status update: " + newStatus : notes.trim(),
                         LocalDate.now(),
                         cost
                 );
@@ -446,12 +451,7 @@ public class TechnicianDashboardController {
                 maintenanceService.addRepairRecord(record);
             }
 
-            findingsField.clear();
-            diagnosisField.clear();
-            repairNotesArea.clear();
-            partsUsedField.clear();
-            requesterNoteField.clear();
-            repairCostField.clear();
+            clearWorkLogForm();
             refreshAll();
             UiHelper.showSuccessBanner(feedbackBanner,
                     "Maintenance request #" + selected.getId() + " updated to " + newStatus + ".");
@@ -814,6 +814,31 @@ public class TechnicianDashboardController {
         } catch (NumberFormatException e) {
             throw new IllegalArgumentException("Please enter a valid numeric repair cost (e.g., 20.00).");
         }
+    }
+
+    private void bindWorkLogToTask(MaintenanceRequest task) {
+        if (workLogTaskId != null && workLogTaskId == task.getId()) {
+            return;
+        }
+        if (workLogTaskId != null) {
+            clearWorkLogForm();
+        }
+        workLogTaskId = task.getId();
+        requesterNoteField.setText(task.getResolutionSummary());
+    }
+
+    private void clearWorkLogForm() {
+        findingsField.clear();
+        diagnosisField.clear();
+        repairNotesArea.clear();
+        partsUsedField.clear();
+        requesterNoteField.clear();
+        repairCostField.clear();
+        workLogTaskId = null;
+    }
+
+    private static boolean hasText(String text) {
+        return text != null && !text.isBlank();
     }
 
     private void switchPane(VBox targetPane, Button activeButton) {
