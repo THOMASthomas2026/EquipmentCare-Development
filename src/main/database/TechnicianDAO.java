@@ -12,9 +12,20 @@ import java.util.List;
 
 /**
  * Data Access Object for CRUD and workload queries on the technicians table.
+ *
+ * <p>An <strong>active task</strong> is a maintenance request that is assigned to the technician
+ * and has the status "Assigned" or "In Progress". Preventive maintenance jobs are not counted.</p>
+ *
+ * <p>Each public method opens its own connection with {@link Database#getConnection()} and closes
+ * it before it returns. This class does not check whether the values are valid or whether the user
+ * is allowed to make the change. The caller must do this first.</p>
  */
 public class TechnicianDAO {
 
+    /**
+     * Shared start of every query that reads technicians. It adds the profile photo of the linked user
+     * account and the number of active tasks.
+     */
     private static final String BASE_SELECT = """
             SELECT t.id, t.full_name, t.specialization, t.phone_number, t.availability_status,
                    COALESCE(t.email, '') AS email, COALESCE(t.active, 1) AS active,
@@ -25,6 +36,15 @@ public class TechnicianDAO {
             LEFT JOIN users u ON u.technician_id = t.id
             """;
 
+    /**
+     * Saves a new technician and stores the generated ID in the given object.
+     *
+     * <p>The profile photo is not saved, because it belongs to the linked user account.</p>
+     *
+     * @param technician the technician to save; its current ID is ignored
+     * @return the same object, with its new ID
+     * @throws SQLException if a database error occurs
+     */
     public Technician insert(Technician technician) throws SQLException {
         String sql = """
                 INSERT INTO technicians (full_name, specialization, phone_number, availability_status, email, active)
@@ -45,6 +65,15 @@ public class TechnicianDAO {
         }
     }
 
+    /**
+     * Saves the values of an existing technician. The technician is found by its ID.
+     *
+     * <p>The profile photo is not saved, because it belongs to the linked user account.</p>
+     *
+     * @param technician the technician with its ID and new values
+     * @return {@code true} if the technician was updated; {@code false} if no technician has this ID
+     * @throws SQLException if a database error occurs
+     */
     public boolean update(Technician technician) throws SQLException {
         String sql = """
                 UPDATE technicians
@@ -61,6 +90,16 @@ public class TechnicianDAO {
         }
     }
 
+    /**
+     * Activates or deactivates a technician.
+     *
+     * <p>Only the active flag changes. The tasks and the linked user account stay as they are.</p>
+     *
+     * @param id the ID of the technician
+     * @param active {@code true} to activate the technician; {@code false} to deactivate
+     * @return {@code true} if the technician was updated; {@code false} if no technician has this ID
+     * @throws SQLException if a database error occurs
+     */
     public boolean setActive(int id, boolean active) throws SQLException {
         String sql = "UPDATE technicians SET active = ? WHERE id = ?;";
         try (Connection conn = Database.getConnection();
@@ -71,6 +110,17 @@ public class TechnicianDAO {
         }
     }
 
+    /**
+     * Deletes a technician.
+     *
+     * <p>The database keeps the maintenance requests, repair records, preventive maintenance logs and
+     * user account that are linked to the technician, but removes the link. The status of the requests
+     * does not change. To keep the links, use {@link #setActive(int, boolean)} instead.</p>
+     *
+     * @param id the ID of the technician to delete
+     * @return {@code true} if the technician was deleted; {@code false} if no technician has this ID
+     * @throws SQLException if a database error occurs
+     */
     public boolean delete(int id) throws SQLException {
         String sql = "DELETE FROM technicians WHERE id = ?;";
         try (Connection conn = Database.getConnection();
@@ -80,6 +130,13 @@ public class TechnicianDAO {
         }
     }
 
+    /**
+     * Finds a technician by its ID.
+     *
+     * @param id the ID to look for
+     * @return the matching technician, or {@code null} if there is none
+     * @throws SQLException if a database error occurs
+     */
     public Technician findById(int id) throws SQLException {
         String sql = BASE_SELECT + " WHERE t.id = ?;";
         try (Connection conn = Database.getConnection();
@@ -91,6 +148,12 @@ public class TechnicianDAO {
         }
     }
 
+    /**
+     * Gets all technicians, including those that are not active.
+     *
+     * @return the technicians ordered by full name, or an empty list if there are none
+     * @throws SQLException if a database error occurs
+     */
     public List<Technician> findAll() throws SQLException {
         String sql = BASE_SELECT + " ORDER BY t.full_name ASC;";
         List<Technician> list = new ArrayList<>();
@@ -104,6 +167,12 @@ public class TechnicianDAO {
         return list;
     }
 
+    /**
+     * Gets the active technicians that have the availability "Available".
+     *
+     * @return the available technicians ordered by full name, or an empty list if there are none
+     * @throws SQLException if a database error occurs
+     */
     public List<Technician> findAvailable() throws SQLException {
         String sql = BASE_SELECT
                 + " WHERE t.availability_status = 'Available' AND COALESCE(t.active, 1) = 1 ORDER BY t.full_name ASC;";
@@ -118,6 +187,12 @@ public class TechnicianDAO {
         return list;
     }
 
+    /**
+     * Counts all technicians, including those that are not active.
+     *
+     * @return the number of technicians
+     * @throws SQLException if a database error occurs
+     */
     public int countAll() throws SQLException {
         String sql = "SELECT COUNT(*) FROM technicians;";
         try (Connection conn = Database.getConnection();
@@ -127,6 +202,13 @@ public class TechnicianDAO {
         }
     }
 
+    /**
+     * Counts the active technicians that have a given availability.
+     *
+     * @param availabilityStatus the exact availability to match (for example "Available")
+     * @return the number of matching technicians
+     * @throws SQLException if a database error occurs
+     */
     public int countByAvailability(String availabilityStatus) throws SQLException {
         String sql = "SELECT COUNT(*) FROM technicians WHERE availability_status = ? AND COALESCE(active, 1) = 1;";
         try (Connection conn = Database.getConnection();
@@ -138,6 +220,13 @@ public class TechnicianDAO {
         }
     }
 
+    /**
+     * Counts the active tasks of a technician.
+     *
+     * @param technicianId the ID of the technician
+     * @return the number of requests with the status "Assigned" or "In Progress"
+     * @throws SQLException if a database error occurs
+     */
     public int countActiveRequestsForTechnician(int technicianId) throws SQLException {
         String sql = """
                 SELECT COUNT(*) FROM maintenance_requests
@@ -152,6 +241,16 @@ public class TechnicianDAO {
         }
     }
 
+    /**
+     * Fills in parameters 1 to 6 of an insert or update statement.
+     *
+     * <p>The order must match the columns in {@link #insert(Technician)} and
+     * {@link #update(Technician)}.</p>
+     *
+     * @param ps the statement to fill in
+     * @param technician the technician that provides the values
+     * @throws SQLException if a parameter cannot be set
+     */
     private void bindParams(PreparedStatement ps, Technician technician) throws SQLException {
         ps.setString(1, technician.getFullName().trim());
         ps.setString(2, technician.getSpecialization().trim());
@@ -161,6 +260,13 @@ public class TechnicianDAO {
         ps.setInt(6, technician.isActive() ? 1 : 0);
     }
 
+    /**
+     * Creates a technician from the current row of a result.
+     *
+     * @param rs the result of a {@link #BASE_SELECT} query, already placed on the row to read
+     * @return a new technician with the values of the row
+     * @throws SQLException if a column cannot be read
+     */
     private Technician mapRow(ResultSet rs) throws SQLException {
         Technician tech = new Technician(
                 rs.getInt("id"),
