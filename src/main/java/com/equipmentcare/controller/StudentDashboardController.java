@@ -450,14 +450,14 @@ public class StudentDashboardController {
                 sb.append("No technician updates recorded yet.");
             } else {
                 for (MaintenanceRecord rec : records) {
-                    sb.append(String.format("â€¢ %s (%s): %s%n",
+                    sb.append(String.format("• %s (%s): %s%n",
                             rec.getCompletionDate(), rec.getTechnicianName(), rec.getActionTaken()));
                     if (!rec.getRequesterNotes().isBlank()) {
                         sb.append("  Note: ").append(rec.getRequesterNotes()).append("\n");
                     }
                 }
             }
-            UiHelper.showDetailDialog("My Request Details", "Request #" + selected.getId() + " â€” " + selected.getStatus(), sb.toString());
+            UiHelper.showDetailDialog("My Request Details", "Request #" + selected.getId() + " — " + selected.getStatus(), sb.toString());
         } catch (SQLException | SecurityException e) {
             UiHelper.showErrorBanner(feedbackBanner, e.getMessage());
         }
@@ -477,5 +477,253 @@ public class StudentDashboardController {
         if (MainApp.showConfirmation("Confirm Logout", "Are you sure you want to log out of EquipmentCare?")) {
             MainApp.logout();
         }
+    }
+
+    private void configureTables() {
+        ovIdCol.setCellValueFactory(cell -> cell.getValue().idProperty());
+        ovEquipCol.setCellValueFactory(cell -> cell.getValue().equipmentNameProperty());
+        ovProblemCol.setCellValueFactory(cell -> cell.getValue().problemDescriptionProperty());
+        ovPriorityCol.setCellValueFactory(cell -> cell.getValue().priorityProperty());
+        ovPriorityCol.setCellFactory(UiHelper.badgeCellFactory());
+        ovDateCol.setCellValueFactory(cell -> cell.getValue().requestDateProperty());
+        ovTechCol.setCellValueFactory(cell -> cell.getValue().technicianNameProperty());
+        ovStatusCol.setCellValueFactory(cell -> cell.getValue().statusProperty());
+        ovStatusCol.setCellFactory(UiHelper.badgeCellFactory());
+        overviewRequestsTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        overviewRequestsTable.setPlaceholder(BrandAssets.createEmptyState(
+                IconSystem.Icon.CLIPBOARD_LIST,
+                "No Submitted Requests", "Submit a fault report when institutional equipment needs repair."));
+
+        eqIdCol.setCellValueFactory(cell -> cell.getValue().idProperty());
+        eqNameCol.setCellValueFactory(cell -> cell.getValue().nameProperty());
+        eqCategoryCol.setCellValueFactory(cell -> cell.getValue().categoryProperty());
+        eqLocationCol.setCellValueFactory(cell -> cell.getValue().locationProperty());
+        eqConditionCol.setCellValueFactory(cell -> cell.getValue().conditionProperty());
+        eqConditionCol.setCellFactory(UiHelper.badgeCellFactory());
+        eqStatusCol.setCellValueFactory(cell -> cell.getValue().statusProperty());
+        eqStatusCol.setCellFactory(UiHelper.badgeCellFactory());
+        if (eqActionsCol != null) {
+            eqActionsCol.setCellFactory(col -> new TableCell<>() {
+                private final Button reportBtn = IconSystem.createIconActionButton(
+                        IconSystem.Icon.ALERT_TRIANGLE, "Report fault for this equipment", "table-action-btn-accent", () -> {
+                            Equipment item = getTableRow() != null ? getTableRow().getItem() : null;
+                            if (item != null) {
+                                equipmentTable.getSelectionModel().select(item);
+                                handleReportSelectedEquipment();
+                            }
+                        });
+                private final HBox box = new HBox(4, reportBtn);
+
+                {
+                    box.setAlignment(Pos.CENTER);
+                }
+
+                @Override
+                protected void updateItem(Void item, boolean empty) {
+                    super.updateItem(item, empty);
+                    setGraphic(empty || getTableRow() == null || getTableRow().getItem() == null ? null : box);
+                }
+            });
+        }
+        equipmentTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        equipmentTable.setPlaceholder(BrandAssets.createEmptyState(
+                IconSystem.Icon.MONITOR,
+                "No Matching Equipment", "No equipment records match the filter."));
+
+        reqIdCol.setCellValueFactory(cell -> cell.getValue().idProperty());
+        reqEquipCol.setCellValueFactory(cell -> cell.getValue().equipmentNameProperty());
+        reqTitleCol.setCellValueFactory(cell -> {
+            MaintenanceRequest r = cell.getValue();
+            String text = r.getFaultTitle().isBlank() ? r.getProblemDescription() : r.getFaultTitle();
+            return new SimpleStringProperty(text);
+        });
+        reqPriorityCol.setCellValueFactory(cell -> cell.getValue().priorityProperty());
+        reqPriorityCol.setCellFactory(UiHelper.badgeCellFactory());
+        reqDateCol.setCellValueFactory(cell -> cell.getValue().requestDateProperty());
+        reqTechCol.setCellValueFactory(cell -> cell.getValue().technicianNameProperty());
+        reqStatusCol.setCellValueFactory(cell -> cell.getValue().statusProperty());
+        reqStatusCol.setCellFactory(UiHelper.badgeCellFactory());
+        if (reqActionsCol != null) {
+            reqActionsCol.setCellFactory(col -> new TableCell<>() {
+                private final Button viewBtn = IconSystem.createIconActionButton(
+                        IconSystem.Icon.EYE, "View Full Details", "table-action-btn-accent", () -> {
+                            MaintenanceRequest item = getTableRow() != null ? getTableRow().getItem() : null;
+                            if (item != null) {
+                                myRequestsTable.getSelectionModel().select(item);
+                                handleViewRequestDetails();
+                            }
+                        });
+                private final Button cancelBtn = IconSystem.createIconActionButton(
+                        IconSystem.Icon.X_CIRCLE, "Cancel Pending Request", "table-action-btn-danger", () -> {
+                            MaintenanceRequest item = getTableRow() != null ? getTableRow().getItem() : null;
+                            if (item != null) {
+                                myRequestsTable.getSelectionModel().select(item);
+                                handleCancelSelectedRequest();
+                            }
+                        });
+                private final HBox box = new HBox(5, viewBtn, cancelBtn);
+
+                {
+                    box.setAlignment(Pos.CENTER);
+                }
+
+                @Override
+                protected void updateItem(Void item, boolean empty) {
+                    super.updateItem(item, empty);
+                    if (empty || getTableRow() == null || getTableRow().getItem() == null) {
+                        setGraphic(null);
+                    } else {
+                        MaintenanceRequest req = getTableRow().getItem();
+                        boolean pending = "Pending".equalsIgnoreCase(req.getStatus());
+                        cancelBtn.setVisible(pending);
+                        cancelBtn.setManaged(pending);
+                        setGraphic(box);
+                    }
+                }
+            });
+        }
+        myRequestsTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        myRequestsTable.setPlaceholder(BrandAssets.createEmptyState(
+                IconSystem.Icon.CLIPBOARD_LIST,
+                "No Requests Found", "No requests match this status filter."));
+
+        recTechCol.setCellValueFactory(cell -> cell.getValue().technicianNameProperty());
+        recActionCol.setCellValueFactory(cell -> cell.getValue().actionTakenProperty());
+        recNotesCol.setCellValueFactory(cell -> cell.getValue().requesterNotesProperty());
+        recDateCol.setCellValueFactory(cell -> cell.getValue().completionDateProperty());
+        myRequestRecordsTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        myRequestRecordsTable.setPlaceholder(BrandAssets.createEmptyState(
+                IconSystem.Icon.WRENCH,
+                "No Request Selected", "Select one of your requests to see technician repair updates."));
+    }
+
+    private void configureForms() {
+        priorityCombo.setItems(FXCollections.observableArrayList("Low", "Medium", "High", "Critical"));
+        priorityCombo.setValue("Medium");
+
+        statusFilterCombo.setItems(FXCollections.observableArrayList(
+                "All", "Pending", "Assigned", "In Progress", "Resolved", "Rejected", "Cancelled"
+        ));
+        statusFilterCombo.setValue("All");
+        statusFilterCombo.setOnAction(event -> loadMyRequests());
+
+        List<String> cats = new ArrayList<>();
+        cats.add("All");
+        cats.addAll(settingsService.getEquipmentCategories());
+        equipmentCategoryFilterCombo.setItems(FXCollections.observableArrayList(cats));
+        equipmentCategoryFilterCombo.setValue("All");
+        equipmentCategoryFilterCombo.setOnAction(e -> loadEquipment());
+
+        equipmentStatusFilterCombo.setItems(FXCollections.observableArrayList(
+                "All", "Operational", "Under Maintenance", "Out of Service"
+        ));
+        equipmentStatusFilterCombo.setValue("All");
+        equipmentStatusFilterCombo.setOnAction(e -> loadEquipment());
+
+        requestEquipmentCombo.setConverter(new StringConverter<>() {
+            @Override
+            public String toString(Equipment eq) {
+                return eq == null ? "" : eq.getName() + " (" + eq.getLocation() + " • " + eq.getStatus() + ")";
+            }
+
+            @Override
+            public Equipment fromString(String s) {
+                return null;
+            }
+        });
+    }
+
+    private void loadOverview() {
+        try {
+            List<MaintenanceRequest> myAll = maintenanceService.getRequestsForCurrentUser("All");
+            long pending = myAll.stream().filter(r -> "Pending".equals(r.getStatus())).count();
+            long active = myAll.stream()
+                    .filter(r -> "Assigned".equals(r.getStatus()) || "In Progress".equals(r.getStatus()))
+                    .count();
+            long resolved = myAll.stream().filter(r -> "Resolved".equals(r.getStatus())).count();
+
+            if (totalCountLabel != null) {
+                totalCountLabel.setText(String.valueOf(myAll.size()));
+            }
+            pendingCountLabel.setText(String.valueOf(pending));
+            activeCountLabel.setText(String.valueOf(active));
+            resolvedCountLabel.setText(String.valueOf(resolved));
+
+            List<MaintenanceRequest> recent = myAll.size() > 10 ? myAll.subList(0, 10) : myAll;
+            overviewRequestsTable.setItems(FXCollections.observableArrayList(recent));
+        } catch (SQLException e) {
+            UiHelper.showErrorBanner(feedbackBanner, "Could not load your overview: " + e.getMessage());
+        }
+    }
+
+    private void loadEquipment() {
+        try {
+            String cat = equipmentCategoryFilterCombo != null ? equipmentCategoryFilterCombo.getValue() : "All";
+            String status = equipmentStatusFilterCombo != null ? equipmentStatusFilterCombo.getValue() : "All";
+            List<Equipment> list = equipmentService.searchEquipmentFiltered(
+                    equipmentSearchField.getText(), cat, status, "All", null)
+                    .stream()
+                    .filter(eq -> !"Retired".equalsIgnoreCase(eq.getStatus()))
+                    .toList();
+            equipmentTable.setItems(FXCollections.observableArrayList(list));
+        } catch (SQLException e) {
+            UiHelper.showErrorBanner(feedbackBanner, "Could not load available equipment: " + e.getMessage());
+        }
+    }
+
+    private void loadEquipmentDropdown() {
+        try {
+            List<Equipment> activeEq = equipmentService.getAllEquipment().stream()
+                    .filter(eq -> !"Retired".equalsIgnoreCase(eq.getStatus()))
+                    .toList();
+            requestEquipmentCombo.setItems(FXCollections.observableArrayList(activeEq));
+        } catch (SQLException e) {
+            UiHelper.showErrorBanner(feedbackBanner, "Could not load equipment list: " + e.getMessage());
+        }
+    }
+
+    private void loadMyRequests() {
+        try {
+            String query = requestSearchField == null || requestSearchField.getText() == null
+                    ? "" : requestSearchField.getText().trim().toLowerCase();
+            List<MaintenanceRequest> list = maintenanceService.getRequestsForCurrentUser(statusFilterCombo.getValue())
+                    .stream()
+                    .filter(r -> query.isEmpty()
+                            || String.valueOf(r.getId()).contains(query)
+                            || r.getEquipmentName().toLowerCase().contains(query)
+                            || r.getFaultTitle().toLowerCase().contains(query)
+                            || r.getProblemDescription().toLowerCase().contains(query))
+                    .toList();
+            myRequestsTable.setItems(FXCollections.observableArrayList(list));
+        } catch (SQLException e) {
+            UiHelper.showErrorBanner(feedbackBanner, "Could not load your maintenance requests: " + e.getMessage());
+        }
+    }
+
+    private void loadRecordsForSelectedRequest(int requestId) {
+        try {
+            myRequestRecordsTable.setItems(
+                    FXCollections.observableArrayList(maintenanceService.getRecordsForRequest(requestId)));
+        } catch (SQLException | SecurityException e) {
+            UiHelper.showErrorBanner(feedbackBanner, e.getMessage());
+        }
+    }
+
+    private void switchPane(VBox targetPane, Button activeButton) {
+        for (VBox pane : List.of(overviewPane, equipmentPane, submitPane, requestsPane, profilePane)) {
+            boolean show = pane == targetPane;
+            pane.setVisible(show);
+            pane.setManaged(show);
+        }
+        for (Button btn : List.of(navOverviewBtn, navEquipmentBtn, navSubmitBtn, navMyRequestsBtn, navProfileBtn)) {
+            btn.getStyleClass().remove("nav-button-active");
+        }
+        if (!activeButton.getStyleClass().contains("nav-button-active")) {
+            activeButton.getStyleClass().add("nav-button-active");
+        }
+        if (breadcrumbLabel != null) {
+            breadcrumbLabel.setText(activeButton.getText());
+        }
+        UiHelper.playSubtleEntrance(targetPane);
     }
 }
