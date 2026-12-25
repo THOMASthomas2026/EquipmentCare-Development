@@ -19,11 +19,27 @@ import java.util.Map;
 
 /**
  * Data Access Object for maintenance requests, repair records, and maintenance analytics.
+ *
+ * <p>A <strong>request</strong> reports a problem with an equipment item. A
+ * <strong>repair record</strong> describes work that was done for a request, and one request can
+ * have many records.</p>
+ *
+ * <p>Each public method opens its own connection with {@link Database#getConnection()} and closes
+ * it before it returns, so two method calls never share a transaction. Lists of requests and
+ * records are ordered newest first.</p>
+ *
+ * <p>This class does not check whether the values are valid or whether the user is allowed to make
+ * the change. The caller must do this first.</p>
  */
 public class MaintenanceDAO {
 
+    /** Format of the time when a request was last updated, for example "2026-01-31 14:05". */
     private static final DateTimeFormatter TS_FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
+    /**
+     * Shared start of every query that reads requests. It adds the names of the equipment, technician
+     * and submitter. If a request has no location, the location of its equipment is used.
+     */
     private static final String BASE_REQUEST_SELECT = """
             SELECT mr.id, mr.equipment_id, e.name AS equipment_name,
                    COALESCE(mr.fault_title, '') AS fault_title,
@@ -41,6 +57,10 @@ public class MaintenanceDAO {
             LEFT JOIN users u ON mr.submitted_by_user_id = u.id
             """;
 
+    /**
+     * Shared start of every query that reads repair records. It adds the names of the equipment and
+     * technician.
+     */
     private static final String BASE_RECORD_SELECT = """
             SELECT r.id, r.request_id, e.name AS equipment_name,
                    r.technician_id, t.full_name AS technician_name,
@@ -56,6 +76,15 @@ public class MaintenanceDAO {
             LEFT JOIN technicians t ON r.technician_id = t.id
             """;
 
+    /**
+     * Saves a new maintenance request and stores the generated ID in the given object.
+     *
+     * <p>If the request has no last update time, it is set to now.</p>
+     *
+     * @param request the request to save; its current ID is ignored
+     * @return the same object, with its new ID
+     * @throws SQLException if a database error occurs
+     */
     public MaintenanceRequest insertRequest(MaintenanceRequest request) throws SQLException {
         String sql = """
                 INSERT INTO maintenance_requests
@@ -83,6 +112,15 @@ public class MaintenanceDAO {
         }
     }
 
+    /**
+     * Saves all the values of an existing request. The request is found by its ID.
+     *
+     * <p>The last update time of the given object is set to now.</p>
+     *
+     * @param request the request with its ID and new values
+     * @return {@code true} if the request was updated; {@code false} if no request has this ID
+     * @throws SQLException if a database error occurs
+     */
     public boolean updateRequest(MaintenanceRequest request) throws SQLException {
         String sql = """
                 UPDATE maintenance_requests
@@ -103,6 +141,20 @@ public class MaintenanceDAO {
         }
     }
 
+    /**
+     * Changes the status of a request, together with its dates and resolution summary.
+     *
+     * <p>Values that are not given are kept as they are, so this method cannot remove a date or a
+     * summary that was saved before. The last update time is set to now.</p>
+     *
+     * @param requestId the ID of the request
+     * @param status the new status; must not be {@code null}
+     * @param startedDate the new started date, or {@code null} to keep the current one
+     * @param resolvedDate the new resolved date, or {@code null} to keep the current one
+     * @param resolutionSummary the new summary; {@code null} or blank keeps the current one
+     * @return {@code true} if the request was updated; {@code false} if no request has this ID
+     * @throws SQLException if a database error occurs
+     */
     public boolean updateRequestStatusAndTimestamps(int requestId, String status, LocalDate startedDate,
                                                     LocalDate resolvedDate, String resolutionSummary) throws SQLException {
         String sql = """
@@ -128,12 +180,30 @@ public class MaintenanceDAO {
         }
     }
 
+    /**
+     * Changes the status of a request and sets the matching date.
+     *
+     * <p>"In Progress" sets the started date to today, and "Resolved" sets the resolved date to today,
+     * even if the request already has that date. Other statuses do not change the dates.</p>
+     *
+     * @param requestId the ID of the request
+     * @param status the new status; must not be {@code null}
+     * @return {@code true} if the request was updated; {@code false} if no request has this ID
+     * @throws SQLException if a database error occurs
+     */
     public boolean updateRequestStatusOnly(int requestId, String status) throws SQLException {
         LocalDate started = "In Progress".equalsIgnoreCase(status) ? LocalDate.now() : null;
         LocalDate resolved = "Resolved".equalsIgnoreCase(status) ? LocalDate.now() : null;
         return updateRequestStatusAndTimestamps(requestId, status, started, resolved, "");
     }
 
+    /**
+     * Deletes a maintenance request. The database also deletes its repair records.
+     *
+     * @param id the ID of the request to delete
+     * @return {@code true} if the request was deleted; {@code false} if no request has this ID
+     * @throws SQLException if a database error occurs
+     */
     public boolean deleteRequest(int id) throws SQLException {
         String sql = "DELETE FROM maintenance_requests WHERE id = ?;";
         try (Connection conn = Database.getConnection();
@@ -143,6 +213,13 @@ public class MaintenanceDAO {
         }
     }
 
+    /**
+     * Finds a maintenance request by its ID.
+     *
+     * @param id the ID to look for
+     * @return the matching request, or {@code null} if there is none
+     * @throws SQLException if a database error occurs
+     */
     public MaintenanceRequest findRequestById(int id) throws SQLException {
         String sql = BASE_REQUEST_SELECT + " WHERE mr.id = ?;";
         try (Connection conn = Database.getConnection();
@@ -154,21 +231,49 @@ public class MaintenanceDAO {
         }
     }
 
+    /**
+     * Gets all maintenance requests.
+     *
+     * @return the requests, or an empty list if there are none
+     * @throws SQLException if a database error occurs
+     */
     public List<MaintenanceRequest> findAllRequests() throws SQLException {
         String sql = BASE_REQUEST_SELECT + " ORDER BY mr.id DESC;";
         return queryRequests(sql, null);
     }
 
+    /**
+     * Finds the requests that have a given status.
+     *
+     * @param status the exact status to match; unlike in other methods, "All" has no special meaning
+     * @return the matching requests
+     * @throws SQLException if a database error occurs
+     */
     public List<MaintenanceRequest> findRequestsByStatus(String status) throws SQLException {
         String sql = BASE_REQUEST_SELECT + " WHERE mr.status = ? ORDER BY mr.id DESC;";
         return queryRequests(sql, ps -> ps.setString(1, status));
     }
 
+    /**
+     * Finds the requests of an equipment item.
+     *
+     * @param equipmentId the ID of the equipment
+     * @return the matching requests
+     * @throws SQLException if a database error occurs
+     */
     public List<MaintenanceRequest> findRequestsByEquipmentId(int equipmentId) throws SQLException {
         String sql = BASE_REQUEST_SELECT + " WHERE mr.equipment_id = ? ORDER BY mr.id DESC;";
         return queryRequests(sql, ps -> ps.setInt(1, equipmentId));
     }
 
+    /**
+     * Finds the requests that are assigned to a technician.
+     *
+     * @param technicianId the ID of the technician
+     * @param status the exact status to match; {@code null}, blank or "All" matches every status
+     * @return the matching requests
+     * @throws SQLException if a database error occurs
+     */
     public List<MaintenanceRequest> findRequestsByTechnician(int technicianId, String status) throws SQLException {
         boolean hasStatus = status != null && !status.isBlank() && !"All".equalsIgnoreCase(status);
         String sql = BASE_REQUEST_SELECT
@@ -182,6 +287,14 @@ public class MaintenanceDAO {
         });
     }
 
+    /**
+     * Finds the requests that a user submitted.
+     *
+     * @param userId the ID of the user
+     * @param status the exact status to match; {@code null}, blank or "All" matches every status
+     * @return the matching requests
+     * @throws SQLException if a database error occurs
+     */
     public List<MaintenanceRequest> findRequestsBySubmitter(int userId, String status) throws SQLException {
         boolean hasStatus = status != null && !status.isBlank() && !"All".equalsIgnoreCase(status);
         String sql = BASE_REQUEST_SELECT
@@ -195,11 +308,24 @@ public class MaintenanceDAO {
         });
     }
 
+    /**
+     * Gets the newest maintenance requests.
+     *
+     * @param limit the highest number of requests to return
+     * @return the newest requests
+     * @throws SQLException if a database error occurs
+     */
     public List<MaintenanceRequest> findRecentRequests(int limit) throws SQLException {
         String sql = BASE_REQUEST_SELECT + " ORDER BY mr.id DESC LIMIT ?;";
         return queryRequests(sql, ps -> ps.setInt(1, limit));
     }
 
+    /**
+     * Counts all maintenance requests.
+     *
+     * @return the number of requests
+     * @throws SQLException if a database error occurs
+     */
     public int countAllRequests() throws SQLException {
         String sql = "SELECT COUNT(*) FROM maintenance_requests;";
         try (Connection conn = Database.getConnection();
@@ -209,6 +335,13 @@ public class MaintenanceDAO {
         }
     }
 
+    /**
+     * Counts the requests that have a given status.
+     *
+     * @param status the exact status to match
+     * @return the number of matching requests
+     * @throws SQLException if a database error occurs
+     */
     public int countRequestsByStatus(String status) throws SQLException {
         String sql = "SELECT COUNT(*) FROM maintenance_requests WHERE status = ?;";
         try (Connection conn = Database.getConnection();
@@ -220,6 +353,13 @@ public class MaintenanceDAO {
         }
     }
 
+    /**
+     * Counts the requests that have a given priority.
+     *
+     * @param priority the exact priority to match
+     * @return the number of matching requests
+     * @throws SQLException if a database error occurs
+     */
     public int countRequestsByPriority(String priority) throws SQLException {
         String sql = "SELECT COUNT(*) FROM maintenance_requests WHERE priority = ?;";
         try (Connection conn = Database.getConnection();
@@ -231,6 +371,12 @@ public class MaintenanceDAO {
         }
     }
 
+    /**
+     * Counts the requests for each status. A status that no request has is not included.
+     *
+     * @return the number of requests for each status, ordered from the highest count to the lowest
+     * @throws SQLException if a database error occurs
+     */
     public Map<String, Integer> countRequestsGroupedByStatus() throws SQLException {
         String sql = "SELECT status, COUNT(*) AS cnt FROM maintenance_requests GROUP BY status ORDER BY cnt DESC;";
         Map<String, Integer> counts = new LinkedHashMap<>();
@@ -244,6 +390,16 @@ public class MaintenanceDAO {
         return counts;
     }
 
+    /**
+     * Finds the equipment with the most maintenance requests.
+     *
+     * <p>Equipment without requests is not included. Items with the same number of requests are ordered
+     * by their open requests and then by name.</p>
+     *
+     * @param limit the highest number of equipment items to return
+     * @return the statistics, ordered from the most requests to the fewest
+     * @throws SQLException if a database error occurs
+     */
     public List<EquipmentBreakdownStat> findEquipmentBreakdownStats(int limit) throws SQLException {
         String sql = """
                 SELECT e.id, e.name, e.serial_number, e.category,
@@ -275,6 +431,16 @@ public class MaintenanceDAO {
         return stats;
     }
 
+    /**
+     * Saves a new repair record and stores the generated ID in the given object.
+     *
+     * <p>This does not change the status of the request.</p>
+     *
+     * @param record the record to save; its current ID is ignored and its completion date must not be
+     *         {@code null}
+     * @return the same object, with its new ID
+     * @throws SQLException if a database error occurs, for example because the request does not exist
+     */
     public MaintenanceRecord insertRecord(MaintenanceRecord record) throws SQLException {
         String sql = """
                 INSERT INTO maintenance_records (
@@ -309,26 +475,59 @@ public class MaintenanceDAO {
         }
     }
 
+    /**
+     * Finds the repair records of a maintenance request.
+     *
+     * @param requestId the ID of the request
+     * @return the matching records
+     * @throws SQLException if a database error occurs
+     */
     public List<MaintenanceRecord> findRecordsByRequestId(int requestId) throws SQLException {
         String sql = BASE_RECORD_SELECT + " WHERE r.request_id = ? ORDER BY r.id DESC;";
         return queryRecords(sql, ps -> ps.setInt(1, requestId));
     }
 
+    /**
+     * Finds the repair records of an equipment item, from all of its requests.
+     *
+     * @param equipmentId the ID of the equipment
+     * @return the matching records
+     * @throws SQLException if a database error occurs
+     */
     public List<MaintenanceRecord> findRecordsByEquipmentId(int equipmentId) throws SQLException {
         String sql = BASE_RECORD_SELECT + " WHERE mr.equipment_id = ? ORDER BY r.id DESC;";
         return queryRecords(sql, ps -> ps.setInt(1, equipmentId));
     }
 
+    /**
+     * Gets all repair records.
+     *
+     * @return the records, or an empty list if there are none
+     * @throws SQLException if a database error occurs
+     */
     public List<MaintenanceRecord> findAllRecords() throws SQLException {
         String sql = BASE_RECORD_SELECT + " ORDER BY r.id DESC;";
         return queryRecords(sql, null);
     }
 
+    /**
+     * Finds the repair records that belong to a technician.
+     *
+     * @param technicianId the ID of the technician
+     * @return the matching records
+     * @throws SQLException if a database error occurs
+     */
     public List<MaintenanceRecord> findRecordsByTechnician(int technicianId) throws SQLException {
         String sql = BASE_RECORD_SELECT + " WHERE r.technician_id = ? ORDER BY r.id DESC;";
         return queryRecords(sql, ps -> ps.setInt(1, technicianId));
     }
 
+    /**
+     * Adds up the cost of all repair records. Preventive maintenance costs are not included.
+     *
+     * @return the total cost, or {@code 0.0} if there are no records
+     * @throws SQLException if a database error occurs
+     */
     public double sumTotalRepairCost() throws SQLException {
         String sql = "SELECT COALESCE(SUM(cost), 0.0) FROM maintenance_records;";
         try (Connection conn = Database.getConnection();
@@ -338,6 +537,12 @@ public class MaintenanceDAO {
         }
     }
 
+    /**
+     * Counts all repair records.
+     *
+     * @return the number of records
+     * @throws SQLException if a database error occurs
+     */
     public int countAllRecords() throws SQLException {
         String sql = "SELECT COUNT(*) FROM maintenance_records;";
         try (Connection conn = Database.getConnection();
@@ -347,15 +552,42 @@ public class MaintenanceDAO {
         }
     }
 
+    /**
+     * The number of maintenance requests of one equipment item.
+     *
+     * @param equipmentId the ID of the equipment
+     * @param equipmentName the name of the equipment
+     * @param serialNumber the serial number of the equipment
+     * @param category the category of the equipment
+     * @param totalRequests the number of all its requests
+     * @param openRequests the number of its requests that are Pending, Assigned or In Progress
+     */
     public record EquipmentBreakdownStat(int equipmentId, String equipmentName, String serialNumber,
                                          String category, int totalRequests, int openRequests) {
     }
 
+    /**
+     * Sets the parameters of a query before it is run.
+     */
     @FunctionalInterface
     private interface StatementBinder {
+        /**
+         * Sets the parameters of the statement.
+         *
+         * @param ps the statement to fill in
+         * @throws SQLException if a parameter cannot be set
+         */
         void bind(PreparedStatement ps) throws SQLException;
     }
 
+    /**
+     * Runs a query and converts every row to a maintenance request.
+     *
+     * @param sql the query to run
+     * @param binder sets the parameters of the query, or {@code null} if it has none
+     * @return the requests in the order of the query
+     * @throws SQLException if a database error occurs
+     */
     private List<MaintenanceRequest> queryRequests(String sql, StatementBinder binder) throws SQLException {
         List<MaintenanceRequest> list = new ArrayList<>();
         try (Connection conn = Database.getConnection();
@@ -372,6 +604,14 @@ public class MaintenanceDAO {
         return list;
     }
 
+    /**
+     * Runs a query and converts every row to a repair record.
+     *
+     * @param sql the query to run
+     * @param binder sets the parameters of the query, or {@code null} if it has none
+     * @return the records in the order of the query
+     * @throws SQLException if a database error occurs
+     */
     private List<MaintenanceRecord> queryRecords(String sql, StatementBinder binder) throws SQLException {
         List<MaintenanceRecord> list = new ArrayList<>();
         try (Connection conn = Database.getConnection();
@@ -388,6 +628,16 @@ public class MaintenanceDAO {
         return list;
     }
 
+    /**
+     * Fills in parameters 1 to 15 of an insert or update statement.
+     *
+     * <p>The order must match the columns in {@link #insertRequest(MaintenanceRequest)} and
+     * {@link #updateRequest(MaintenanceRequest)}.</p>
+     *
+     * @param ps the statement to fill in
+     * @param request the request that provides the values; its request date must not be {@code null}
+     * @throws SQLException if a parameter cannot be set
+     */
     private void bindRequestParams(PreparedStatement ps, MaintenanceRequest request) throws SQLException {
         ps.setInt(1, request.getEquipmentId());
         ps.setString(2, safeTrim(request.getFaultTitle()));
@@ -414,6 +664,14 @@ public class MaintenanceDAO {
         ps.setString(15, safeTrim(request.getResolutionSummary()));
     }
 
+    /**
+     * Sets a date parameter as text, or as {@code NULL} if there is no date.
+     *
+     * @param ps the statement to fill in
+     * @param index the position of the parameter, starting at 1
+     * @param date the date to set; may be {@code null}
+     * @throws SQLException if the parameter cannot be set
+     */
     private void setNullableDate(PreparedStatement ps, int index, LocalDate date) throws SQLException {
         if (date != null) {
             ps.setString(index, date.toString());
@@ -422,14 +680,35 @@ public class MaintenanceDAO {
         }
     }
 
+    /**
+     * Removes the spaces around a text.
+     *
+     * @param text the text to trim; may be {@code null}
+     * @return the trimmed text, or an empty string if the text is {@code null}
+     */
     private String safeTrim(String text) {
         return text == null ? "" : text.trim();
     }
 
+    /**
+     * Converts a stored text to a date.
+     *
+     * @param dateText the text in the format {@code yyyy-MM-dd}; may be {@code null} or blank
+     * @return the date, or {@code null} if the text is {@code null} or blank
+     * @throws java.time.format.DateTimeParseException if the text is not a valid date
+     */
     private LocalDate parseDate(String dateText) {
         return (dateText != null && !dateText.isBlank()) ? LocalDate.parse(dateText) : null;
     }
 
+    /**
+     * Creates a maintenance request from the current row of a result.
+     *
+     * @param rs the result of a {@link #BASE_REQUEST_SELECT} query, already placed on the row to read
+     * @return a new request with the values of the row
+     * @throws SQLException if a column cannot be read
+     * @throws java.time.format.DateTimeParseException if a stored date is not valid
+     */
     private MaintenanceRequest mapRequestRow(ResultSet rs) throws SQLException {
         int rawTechId = rs.getInt("technician_id");
         Integer techId = rs.wasNull() ? null : rawTechId;
@@ -460,6 +739,14 @@ public class MaintenanceDAO {
         return req;
     }
 
+    /**
+     * Creates a repair record from the current row of a result.
+     *
+     * @param rs the result of a {@link #BASE_RECORD_SELECT} query, already placed on the row to read
+     * @return a new record with the values of the row
+     * @throws SQLException if a column cannot be read
+     * @throws java.time.format.DateTimeParseException if a stored date is not valid
+     */
     private MaintenanceRecord mapRecordRow(ResultSet rs) throws SQLException {
         int rawTechId = rs.getInt("technician_id");
         Integer techId = rs.wasNull() ? null : rawTechId;
