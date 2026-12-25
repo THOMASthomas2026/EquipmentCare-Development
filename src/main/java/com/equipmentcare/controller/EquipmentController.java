@@ -175,7 +175,7 @@ public class EquipmentController {
 
         loadEquipment();
     }
-s
+
     private void applyIcons() {
         IconSystem.applyToButton(viewHistoryBtn, IconSystem.Icon.HISTORY, 15, IconSystem.COLOR_PRIMARY);
         IconSystem.applyToButton(searchBtn, IconSystem.Icon.SEARCH, 15, IconSystem.COLOR_ON_PRIMARY);
@@ -187,3 +187,281 @@ s
         IconSystem.applyToLabel(inventoryTitleLabel, IconSystem.Icon.MONITOR, 16, IconSystem.COLOR_ACCENT);
         IconSystem.applyToLabel(detailsTitleLabel, IconSystem.Icon.LAYERS, 16, IconSystem.COLOR_SOFT_BLUE);
     }
+
+    @FXML
+    public void handleSearch() {
+        UiHelper.clearBanner(feedbackBanner);
+        try {
+            List<Equipment> results = equipmentService.searchEquipmentFiltered(
+                    searchField.getText(),
+                    categoryFilterCombo.getValue(),
+                    statusFilterCombo.getValue(),
+                    conditionFilterCombo.getValue(),
+                    null
+            );
+            equipmentTable.setItems(FXCollections.observableArrayList(results));
+        } catch (SQLException e) {
+            UiHelper.showErrorBanner(feedbackBanner, "Search error: " + e.getMessage());
+        }
+    }
+
+    @FXML
+    public void handleClearSearch() {
+        searchField.clear();
+        categoryFilterCombo.setValue("All");
+        statusFilterCombo.setValue("All");
+        conditionFilterCombo.setValue("All");
+        UiHelper.clearBanner(feedbackBanner);
+        loadEquipment();
+    }
+
+    @FXML
+    public void handleAdd() {
+        UiHelper.clearBanner(feedbackBanner);
+        try {
+            Equipment equipment = buildEquipmentFromForm(0);
+            equipmentService.addEquipment(equipment);
+            loadEquipment();
+            handleClear();
+            UiHelper.showSuccessBanner(feedbackBanner, "Equipment '" + equipment.getName() + "' registered (ID #" + equipment.getId() + ").");
+        } catch (IllegalArgumentException e) {
+            UiHelper.showErrorBanner(feedbackBanner, e.getMessage());
+        } catch (SQLException e) {
+            UiHelper.showErrorBanner(feedbackBanner, "Database error: " + e.getMessage());
+        }
+    }
+
+    @FXML
+    public void handleUpdate() {
+        UiHelper.clearBanner(feedbackBanner);
+        Equipment selected = equipmentTable.getSelectionModel().getSelectedItem();
+        if (selected == null) {
+            UiHelper.showErrorBanner(feedbackBanner, "Please select an equipment item from the table to update.");
+            return;
+        }
+
+        try {
+            Equipment updated = buildEquipmentFromForm(selected.getId());
+            equipmentService.updateEquipment(updated);
+            loadEquipment();
+            handleClear();
+            UiHelper.showSuccessBanner(feedbackBanner, "Equipment '" + updated.getName() + "' updated successfully.");
+        } catch (IllegalArgumentException e) {
+            UiHelper.showErrorBanner(feedbackBanner, e.getMessage());
+        } catch (SQLException e) {
+            UiHelper.showErrorBanner(feedbackBanner, "Database error: " + e.getMessage());
+        }
+    }
+
+    @FXML
+    public void handleDelete() {
+        UiHelper.clearBanner(feedbackBanner);
+        Equipment selected = equipmentTable.getSelectionModel().getSelectedItem();
+        if (selected == null) {
+            UiHelper.showErrorBanner(feedbackBanner, "Please select an equipment item from the table to delete.");
+            return;
+        }
+
+        try {
+            int linkedCount = equipmentService.getLinkedRequestCount(selected.getId());
+            String message = "Are you sure you want to delete '" + selected.getName()
+                    + "' (Serial: " + selected.getSerialNumber() + ")?";
+            if (linkedCount > 0) {
+                message += "\n\nWarning: This will also delete " + linkedCount
+                        + " linked maintenance request(s).";
+            }
+
+            if (!MainApp.showConfirmation("Confirm Deletion", message)) {
+                return;
+            }
+
+            equipmentService.deleteEquipment(selected.getId());
+            loadEquipment();
+            handleClear();
+            UiHelper.showSuccessBanner(feedbackBanner, "Equipment '" + selected.getName() + "' removed.");
+        } catch (IllegalArgumentException e) {
+            UiHelper.showErrorBanner(feedbackBanner, e.getMessage());
+        } catch (SQLException e) {
+            UiHelper.showErrorBanner(feedbackBanner, "Database error: " + e.getMessage());
+        }
+    }
+
+    @FXML
+    public void handleViewDetails() {
+        Equipment selected = equipmentTable.getSelectionModel().getSelectedItem();
+        if (selected == null) {
+            UiHelper.showErrorBanner(feedbackBanner, "Select an equipment item to view its details and history.");
+            return;
+        }
+        try {
+            List<MaintenanceRequest> requests = maintenanceService.getRequestsForEquipment(selected.getId());
+            List<MaintenanceRecord> records = maintenanceService.getRecordsForEquipment(selected.getId());
+            List<PreventiveMaintenanceLog> pmLogs = pmService.getLogsForEquipment(selected.getId());
+
+            StringBuilder sb = new StringBuilder();
+            sb.append("Equipment ID: #").append(selected.getId()).append("\n");
+            sb.append("Name: ").append(selected.getName()).append("\n");
+            sb.append("Category: ").append(selected.getCategory()).append("\n");
+            sb.append("Serial Number: ").append(selected.getSerialNumber()).append("\n");
+            sb.append("Model / Manufacturer: ")
+                    .append(selected.getModel().isBlank() ? "-" : selected.getModel())
+                    .append(" / ")
+                    .append(selected.getManufacturer().isBlank() ? "-" : selected.getManufacturer()).append("\n");
+            sb.append("Location: ").append(selected.getLocation()).append("\n");
+            sb.append("Department: ").append(selected.getAssignedDepartment().isBlank() ? "-" : selected.getAssignedDepartment()).append("\n");
+            sb.append("Purchase Date: ").append(selected.getPurchaseDate() != null ? selected.getPurchaseDate() : "N/A").append("\n");
+            sb.append("Warranty Expiry: ").append(selected.getWarrantyExpiry() != null ? selected.getWarrantyExpiry() : "N/A").append("\n");
+            sb.append("Condition: ").append(selected.getCondition()).append("   |   Status: ").append(selected.getStatus()).append("\n");
+            sb.append("Preventive Interval: ").append(selected.getMaintenanceIntervalDays() != null ? selected.getMaintenanceIntervalDays() + " days" : "Not set").append("\n");
+            sb.append("Last / Next PM: ")
+                    .append(selected.getLastMaintenanceDate() != null ? selected.getLastMaintenanceDate() : "N/A")
+                    .append(" -> ")
+                    .append(selected.getNextMaintenanceDate() != null ? selected.getNextMaintenanceDate() : "N/A").append("\n");
+            if (!selected.getDescription().isBlank()) {
+                sb.append("Description: ").append(selected.getDescription()).append("\n");
+            }
+
+            sb.append("\n--- Maintenance Requests (").append(requests.size()).append(") ---\n");
+            if (requests.isEmpty()) {
+                sb.append("No maintenance requests recorded.\n");
+            } else {
+                for (MaintenanceRequest r : requests) {
+                    sb.append(String.format("#%d [%s | %s] %s - %s (%s)%n",
+                            r.getId(), r.getStatus(), r.getPriority(), r.getRequestDate(),
+                            r.getProblemDescription(), r.getTechnicianName()));
+                }
+            }
+
+            sb.append("\n--- Repair Logs (").append(records.size()).append(") ---\n");
+            if (records.isEmpty()) {
+                sb.append("No repair logs recorded.\n");
+            } else {
+                for (MaintenanceRecord rec : records) {
+                    sb.append(String.format("Log #%d (Req #%d) on %s by %s: %s (Cost: $%.2f)%n",
+                            rec.getId(), rec.getRequestId(), rec.getCompletionDate(),
+                            rec.getTechnicianName(), rec.getActionTaken(), rec.getCost()));
+                }
+            }
+
+            sb.append("\n--- Preventive Maintenance Logs (").append(pmLogs.size()).append(") ---\n");
+            if (pmLogs.isEmpty()) {
+                sb.append("No preventive maintenance logs recorded.\n");
+            } else {
+                for (PreventiveMaintenanceLog pm : pmLogs) {
+                    sb.append(String.format("PM #%d [%s] Sched: %s | Comp: %s | %s%n",
+                            pm.getId(), pm.getStatus(), pm.getScheduledDate(),
+                            pm.getCompletedDate() != null ? pm.getCompletedDate() : "-", pm.getSummary()));
+                }
+            }
+
+            UiHelper.showDetailDialog("Equipment Lifecycle Details", selected.getName() + " (" + selected.getSerialNumber() + ")", sb.toString());
+        } catch (SQLException e) {
+            UiHelper.showErrorBanner(feedbackBanner, "Could not load equipment history: " + e.getMessage());
+        }
+    }
+
+    @FXML
+    public void handleClear() {
+        equipmentTable.getSelectionModel().clearSelection();
+        nameField.clear();
+        categoryCombo.setValue(null);
+        categoryCombo.getEditor().clear();
+        serialNumberField.clear();
+        locationField.clear();
+        modelField.clear();
+        manufacturerField.clear();
+        departmentField.clear();
+        purchaseDatePicker.setValue(null);
+        warrantyExpiryPicker.setValue(null);
+        pmIntervalField.clear();
+        lastPmDatePicker.setValue(null);
+        nextPmDatePicker.setValue(null);
+        descriptionArea.clear();
+        setDefaultComboValues();
+    }
+
+    private void loadEquipment() {
+        try {
+            List<Equipment> list = equipmentService.searchEquipmentFiltered(
+                    searchField.getText(),
+                    categoryFilterCombo.getValue(),
+                    statusFilterCombo.getValue(),
+                    conditionFilterCombo.getValue(),
+                    null
+            );
+            equipmentTable.setItems(FXCollections.observableArrayList(list));
+        } catch (SQLException e) {
+            UiHelper.showErrorBanner(feedbackBanner, "Could not load equipment list: " + e.getMessage());
+        }
+    }
+
+    private void populateForm(Equipment equipment) {
+        nameField.setText(equipment.getName());
+        categoryCombo.setValue(equipment.getCategory());
+        categoryCombo.getEditor().setText(equipment.getCategory());
+        serialNumberField.setText(equipment.getSerialNumber());
+        locationField.setText(equipment.getLocation());
+        modelField.setText(equipment.getModel());
+        manufacturerField.setText(equipment.getManufacturer());
+        departmentField.setText(equipment.getAssignedDepartment());
+        purchaseDatePicker.setValue(equipment.getPurchaseDate());
+        warrantyExpiryPicker.setValue(equipment.getWarrantyExpiry());
+        conditionCombo.setValue(equipment.getCondition());
+        statusCombo.setValue(equipment.getStatus());
+        pmIntervalField.setText(equipment.getMaintenanceIntervalDays() != null
+                ? String.valueOf(equipment.getMaintenanceIntervalDays()) : "");
+        lastPmDatePicker.setValue(equipment.getLastMaintenanceDate());
+        nextPmDatePicker.setValue(equipment.getNextMaintenanceDate());
+        descriptionArea.setText(equipment.getDescription());
+    }
+
+    private Equipment buildEquipmentFromForm(int id) {
+        String category = categoryCombo.getEditor().getText();
+        if (category == null || category.isBlank()) {
+            category = categoryCombo.getValue();
+        }
+
+        Integer interval = parseOptionalPositiveInt(pmIntervalField.getText(), "Preventive interval");
+
+        Equipment eq = new Equipment(
+                id,
+                nameField.getText(),
+                category,
+                serialNumberField.getText(),
+                locationField.getText(),
+                purchaseDatePicker.getValue(),
+                conditionCombo.getValue(),
+                statusCombo.getValue()
+        );
+        eq.setModel(modelField.getText());
+        eq.setManufacturer(manufacturerField.getText());
+        eq.setAssignedDepartment(departmentField.getText());
+        eq.setWarrantyExpiry(warrantyExpiryPicker.getValue());
+        eq.setMaintenanceIntervalDays(interval);
+        eq.setLastMaintenanceDate(lastPmDatePicker.getValue());
+        eq.setNextMaintenanceDate(nextPmDatePicker.getValue());
+        eq.setDescription(descriptionArea.getText());
+        return eq;
+    }
+
+    private Integer parseOptionalPositiveInt(String text, String fieldName) {
+        if (text == null || text.isBlank()) {
+            return null;
+        }
+        try {
+            int val = Integer.parseInt(text.trim());
+            if (val < 0) {
+                throw new IllegalArgumentException(fieldName + " cannot be negative.");
+            }
+            return val == 0 ? null : val;
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException(fieldName + " must be a whole number of days (e.g., 90).");
+        }
+    }
+
+    private void setDefaultComboValues() {
+        conditionCombo.setValue("Good");
+        statusCombo.setValue("Operational");
+    }
+}
+
