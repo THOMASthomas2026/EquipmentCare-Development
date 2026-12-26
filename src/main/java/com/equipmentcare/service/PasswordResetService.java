@@ -36,15 +36,32 @@ public class PasswordResetService {
     private final AuthTokenDAO tokenDAO;
     private final EmailService emailService;
 
+    /**
+     * Summarizes whether password recovery email delivery was configured and attempted.
+     *
+     * @param emailProviderConfigured whether the email provider has valid configuration
+     * @param deliveryAttempted whether a delivery attempt was made
+     * @param deliverySucceeded whether delivery succeeded or no active matching account needed delivery
+     * @param uiMessage user-facing recovery status message
+     */
     public record ResetRequestOutcome(boolean emailProviderConfigured, boolean deliveryAttempted,
                                       boolean deliverySucceeded, String uiMessage) {
     }
 
+    /** Creates the service with standard user, token, and email collaborators. */
     public PasswordResetService() {
         this(new UserDAO(), new AuthTokenDAO(), new EmailService());
     }
 
-    public PasswordResetService(UserDAO userDAO, AuthTokenDAO tokenDAO, EmailService emailService) {
+    /**
+     * Creates the service with injected persistence and email collaborators.
+     *
+     * @param userDAO data access object used to find accounts
+     * @param tokenDAO data access object used to issue and consume reset tokens
+     * @param emailService service used to deliver reset instructions
+     */
+    public PasswordResetService(
+            final UserDAO userDAO, final AuthTokenDAO tokenDAO, final EmailService emailService) {
         this.userDAO = userDAO;
         this.tokenDAO = tokenDAO;
         this.emailService = emailService;
@@ -52,8 +69,13 @@ public class PasswordResetService {
 
     /**
      * Initiates password recovery without revealing whether a given email exists in the database.
+     *
+     * @param email address requesting password recovery
+     * @return delivery configuration and user-facing outcome
+     * @throws IllegalArgumentException if the email address is invalid
+     * @throws SQLException if account lookup or token persistence fails
      */
-    public ResetRequestOutcome requestPasswordReset(String email) throws SQLException {
+    public ResetRequestOutcome requestPasswordReset(final String email) throws SQLException {
         if (email == null || email.isBlank() || !AuthService.isValidEmail(email)) {
             throw new IllegalArgumentException("Please enter a valid registered email address.");
         }
@@ -92,8 +114,13 @@ public class PasswordResetService {
 
     /**
      * Creates a hashed, expiring reset token in SQLite (used by email recovery and automated tests).
+     *
+     * @param userId account identifier for the token
+     * @param expiresAt token expiration time
+     * @return the raw token that may be delivered to the user
+     * @throws SQLException if pending tokens cannot be invalidated or the new token cannot be stored
      */
-    public String issueTokenForUser(int userId, LocalDateTime expiresAt) throws SQLException {
+    public String issueTokenForUser(final int userId, final LocalDateTime expiresAt) throws SQLException {
         tokenDAO.invalidatePendingResetTokensForUser(userId);
         byte[] bytes = new byte[24];
         RANDOM.nextBytes(bytes);
@@ -102,7 +129,14 @@ public class PasswordResetService {
         return rawToken;
     }
 
-    public boolean isTokenValid(String rawToken) throws SQLException {
+    /**
+     * Checks whether a raw reset token exists, is unused, and has not expired.
+     *
+     * @param rawToken raw token supplied by the user
+     * @return {@code true} if the token may be used
+     * @throws SQLException if token lookup fails
+     */
+    public boolean isTokenValid(final String rawToken) throws SQLException {
         if (rawToken == null || rawToken.isBlank()) {
             return false;
         }
@@ -110,7 +144,18 @@ public class PasswordResetService {
         return rec != null && !rec.used() && rec.expiresAt().isAfter(LocalDateTime.now());
     }
 
-    public void resetPasswordWithToken(String rawToken, String newPassword, String confirmPassword)
+    /**
+     * Changes an account password and consumes the corresponding single-use reset token.
+     *
+     * @param rawToken raw token supplied by the user
+     * @param newPassword requested password
+     * @param confirmPassword confirmation of the requested password
+     * @throws IllegalArgumentException if the token is invalid or the password does not meet the
+     *         strength and confirmation requirements
+     * @throws SQLException if token lookup or password update fails
+     */
+    public void resetPasswordWithToken(
+            final String rawToken, final String newPassword, final String confirmPassword)
             throws SQLException {
         if (rawToken == null || rawToken.isBlank()) {
             throw new IllegalArgumentException("Please enter your password reset token.");
@@ -138,7 +183,15 @@ public class PasswordResetService {
         }
     }
 
-    public static String hashToken(String rawToken) {
+    /**
+     * Returns the hexadecimal SHA-256 digest used to store a reset token.
+     *
+     * @param rawToken raw token to hash
+     * @return lowercase hexadecimal digest
+     * @throws NullPointerException if {@code rawToken} is null
+     * @throws IllegalStateException if SHA-256 is unavailable
+     */
+    public static String hashToken(final String rawToken) {
         try {
             MessageDigest md = MessageDigest.getInstance("SHA-256");
             byte[] digest = md.digest(rawToken.getBytes(StandardCharsets.UTF_8));
@@ -154,13 +207,39 @@ public class PasswordResetService {
      */
     public static class EmailService {
 
+        /**
+         * SMTP connection and sender settings loaded from application configuration.
+         *
+         * @param host SMTP server host
+         * @param port SMTP server port
+         * @param username SMTP authentication username
+         * @param password SMTP authentication password
+         * @param fromAddress sender email address
+         */
         public record EmailConfig(String host, int port, String username, String password, String fromAddress) {
+            /**
+             * Checks whether all required SMTP settings are present and the port is positive.
+             *
+             * @return {@code true} when this configuration can be used for delivery
+             */
             public boolean isValid() {
                 return notBlank(host) && port > 0 && notBlank(username) && notBlank(password) && notBlank(fromAddress);
             }
         }
 
+        /**
+         * Describes whether a password recovery message was configured and delivered.
+         *
+         * @param configured whether SMTP settings were valid
+         * @param sent whether delivery succeeded
+         * @param message user-facing delivery status
+         */
         public record DeliveryResult(boolean configured, boolean sent, String message) {
+            /**
+             * Creates the result used when email delivery is not configured.
+             *
+             * @return an unconfigured, unsent delivery result with setup guidance
+             */
             public static DeliveryResult notConfigured() {
                 return new DeliveryResult(false, false,
                         "Email recovery provider is not configured. Set EQUIPMENTCARE_SMTP_HOST, "
@@ -169,6 +248,11 @@ public class PasswordResetService {
             }
         }
 
+        /**
+         * Loads SMTP settings from system properties and environment variables.
+         *
+         * @return the resulting configuration, which may be invalid when settings are missing
+         */
         public EmailConfig loadConfig() {
             String host = readSetting("EQUIPMENTCARE_SMTP_HOST", "equipmentcare.smtp.host");
             String portRaw = readSetting("EQUIPMENTCARE_SMTP_PORT", "equipmentcare.smtp.port");
@@ -187,11 +271,25 @@ public class PasswordResetService {
             return new EmailConfig(host, port, user, pass, from);
         }
 
+        /**
+         * Reports whether the currently loaded SMTP configuration is usable.
+         *
+         * @return {@code true} when all required SMTP settings are present
+         */
         public boolean isConfigured() {
             return loadConfig().isValid();
         }
 
-        public DeliveryResult sendPasswordResetEmail(String toEmail, String rawResetToken, int expiryMinutes) {
+        /**
+         * Sends password recovery instructions using the configured SMTP provider.
+         *
+         * @param toEmail recipient email address
+         * @param rawResetToken raw reset token to include in the message
+         * @param expiryMinutes token validity duration shown in the message
+         * @return the configuration and delivery result; delivery errors are reported in the result
+         */
+        public DeliveryResult sendPasswordResetEmail(
+                final String toEmail, final String rawResetToken, final int expiryMinutes) {
             EmailConfig cfg = loadConfig();
             if (!cfg.isValid()) {
                 return DeliveryResult.notConfigured();
@@ -205,7 +303,8 @@ public class PasswordResetService {
             }
         }
 
-        private void sendViaStartTlsSmtp(EmailConfig cfg, String toEmail, String rawToken, int expiryMinutes)
+        private void sendViaStartTlsSmtp(
+                final EmailConfig cfg, final String toEmail, final String rawToken, final int expiryMinutes)
                 throws IOException {
             try (Socket plain = new Socket()) {
                 plain.connect(new InetSocketAddress(cfg.host(), cfg.port()), 10_000);
@@ -261,12 +360,12 @@ public class PasswordResetService {
             }
         }
 
-        private void sendCommand(BufferedWriter writer, String command) throws IOException {
+        private void sendCommand(final BufferedWriter writer, final String command) throws IOException {
             writer.write(command + "\r\n");
             writer.flush();
         }
 
-        private void expectCode(BufferedReader reader, String prefix) throws IOException {
+        private void expectCode(final BufferedReader reader, final String prefix) throws IOException {
             String line;
             while ((line = reader.readLine()) != null) {
                 if (line.length() >= 4 && line.charAt(3) == '-') {
@@ -280,7 +379,7 @@ public class PasswordResetService {
             throw new IOException("Unexpected end of SMTP stream.");
         }
 
-        private String readSetting(String envName, String propName) {
+        private String readSetting(final String envName, final String propName) {
             String prop = System.getProperty(propName);
             if (notBlank(prop)) {
                 return prop.trim();
@@ -289,7 +388,7 @@ public class PasswordResetService {
             return notBlank(env) ? env.trim() : "";
         }
 
-        private static boolean notBlank(String value) {
+        private static boolean notBlank(final String value) {
             return value != null && !value.isBlank();
         }
     }
