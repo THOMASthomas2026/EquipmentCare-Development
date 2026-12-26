@@ -22,10 +22,9 @@ import java.util.Set;
  */
 public class MaintenanceService {
 
-    public static final Set<String> VALID_STATUSES =
-            Set.of("Pending", "Assigned", "In Progress", "Resolved", "Cancelled", "Rejected");
-    public static final Set<String> VALID_PRIORITIES =
-            Set.of("Low", "Medium", "High", "Critical");
+    public static final Set<String> VALID_STATUSES = Set.of("Pending", "Assigned", "In Progress", "Resolved",
+            "Cancelled", "Rejected");
+    public static final Set<String> VALID_PRIORITIES = Set.of("Low", "Medium", "High", "Critical");
 
     private final MaintenanceDAO maintenanceDAO;
     private final EquipmentDAO equipmentDAO;
@@ -55,7 +54,8 @@ public class MaintenanceService {
     }
 
     /**
-     * Returns only the maintenance requests visible to the currently authenticated user's role.
+     * Returns only the maintenance requests visible to the currently authenticated
+     * user's role.
      */
     public List<MaintenanceRequest> getRequestsForCurrentUser(String status) throws SQLException {
         User user = AccessControlService.requireAuthenticated();
@@ -181,7 +181,8 @@ public class MaintenanceService {
             throw new IllegalArgumentException("Maintenance request #" + requestId + " was not found.");
         }
         if ("Cancelled".equals(existing.getStatus()) || "Rejected".equals(existing.getStatus())) {
-            throw new IllegalArgumentException("Cannot assign a technician to a closed (" + existing.getStatus() + ") request.");
+            throw new IllegalArgumentException(
+                    "Cannot assign a technician to a closed (" + existing.getStatus() + ") request.");
         }
         if (technicianId != null) {
             Technician tech = technicianDAO.findById(technicianId);
@@ -255,9 +256,11 @@ public class MaintenanceService {
         validateTransition(existing.getStatus(), newStatus, true);
 
         LocalDate started = "In Progress".equals(newStatus) && existing.getStartedDate() == null
-                ? LocalDate.now() : null;
+                ? LocalDate.now()
+                : null;
         LocalDate resolved = "Resolved".equals(newStatus) && existing.getResolvedDate() == null
-                ? LocalDate.now() : null;
+                ? LocalDate.now()
+                : null;
         return maintenanceDAO.updateRequestStatusAndTimestamps(
                 requestId, newStatus, started, resolved, resolutionSummary);
     }
@@ -373,7 +376,8 @@ public class MaintenanceService {
                 || "Rejected".equals(request.getStatus())) && request.getResolvedDate() == null) {
             request.setResolvedDate(LocalDate.now());
         }
-        if (existing != null && request.getResolutionSummary().isBlank() && !existing.getResolutionSummary().isBlank()) {
+        if (existing != null && request.getResolutionSummary().isBlank()
+                && !existing.getResolutionSummary().isBlank()) {
             request.setResolutionSummary(existing.getResolutionSummary());
         }
     }
