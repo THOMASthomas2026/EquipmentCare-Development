@@ -144,7 +144,8 @@ public class OAuthService {
      * Resolves or safely provisions an authenticated EquipmentCare user from a verified OAuth identity.
      */
     public User completeAuthenticatedIdentity(OAuthIdentity identity) throws SQLException {
-        if (identity == null || identity.providerId() == null || identity.providerId().isBlank()) {
+        if (identity == null || identity.provider() == null
+                || identity.providerId() == null || identity.providerId().isBlank()) {
             throw new SecurityException("Missing verified external provider identity.");
         }
         Provider provider = identity.provider();

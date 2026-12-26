@@ -258,6 +258,15 @@ class AuthProfileAndPhotoTest {
     }
 
     @Test
+    void oauthIdentityWithoutProviderIsRejected() {
+        OAuthService oauthService = new OAuthService();
+        OAuthService.OAuthIdentity identity =
+                new OAuthService.OAuthIdentity(null, "provider-id", "", false, "Unknown User");
+
+        assertThrows(SecurityException.class, () -> oauthService.completeAuthenticatedIdentity(identity));
+    }
+
+    @Test
     void oauthAndEmailServicesReportUnconfiguredWithoutFakingSuccess() {
         OAuthService oauthService = new OAuthService();
         EmailService emailService = new EmailService();
