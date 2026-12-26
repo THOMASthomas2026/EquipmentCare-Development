@@ -14,7 +14,8 @@ import java.util.Set;
  */
 public final class AccessControlService {
 
-    private static final Set<String> TECHNICIAN_UPDATABLE_STATUSES = Set.of("Assigned", "In Progress", "Resolved");
+    private static final Set<String> TECHNICIAN_UPDATABLE_STATUSES =
+            Set.of("Assigned", "In Progress", "Resolved");
 
     private AccessControlService() {
     }
@@ -113,8 +114,7 @@ public final class AccessControlService {
             User techUser = requireTechnicianWithProfile();
             if (log != null && log.getTechnicianId() != null
                     && !log.getTechnicianId().equals(techUser.getTechnicianId())) {
-                throw new SecurityException(
-                        "Access denied: this preventive schedule is assigned to another technician.");
+                throw new SecurityException("Access denied: this preventive schedule is assigned to another technician.");
             }
         }
     }
