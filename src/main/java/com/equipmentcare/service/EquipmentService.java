@@ -148,3 +148,10 @@ public class EquipmentService {
                     "Serial number '" + equipment.getSerialNumber().trim() + "' is already registered.");
         }
     }
+
+    private void requireNotBlank(String value, String message) {
+        if (value == null || value.isBlank()) {
+            throw new IllegalArgumentException(message);
+        }
+    }
+}
