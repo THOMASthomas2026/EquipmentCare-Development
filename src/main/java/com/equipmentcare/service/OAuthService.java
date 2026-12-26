@@ -25,6 +25,7 @@ import java.sql.SQLException;
 import java.time.Duration;
 import java.util.Base64;
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Properties;
 import java.util.concurrent.CompletableFuture;
@@ -161,7 +162,7 @@ public class OAuthService {
             return matched;
         }
 
-        String normalizedEmail = identity.email() == null ? "" : identity.email().trim().toLowerCase();
+        String normalizedEmail = identity.email() == null ? "" : identity.email().trim().toLowerCase(Locale.ROOT);
         if (!normalizedEmail.isBlank()) {
             User existingByEmail = userDAO.findByEmail(normalizedEmail);
             if (existingByEmail != null) {
