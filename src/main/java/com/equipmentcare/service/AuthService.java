@@ -23,8 +23,7 @@ import java.util.HexFormat;
 import java.util.regex.Pattern;
 
 /**
- * Database-backed authentication, salted PBKDF2 hashing, revocable Remember-Me
- * tokens,
+ * Database-backed authentication, salted PBKDF2 hashing, revocable Remember-Me tokens,
  * and session management service.
  */
 public final class AuthService {
@@ -44,7 +43,8 @@ public final class AuthService {
     private static final int KEY_LENGTH_BITS = 256;
     private static final String HASH_PREFIX = "pbkdf2$";
     private static final int REMEMBER_DAYS = 14;
-    private static final Pattern EMAIL_PATTERN = Pattern.compile("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$");
+    private static final Pattern EMAIL_PATTERN =
+            Pattern.compile("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$");
     private static final SecureRandom RANDOM = new SecureRandom();
 
     private static volatile User authenticatedUser;
@@ -57,10 +57,8 @@ public final class AuthService {
     }
 
     /**
-     * Authenticates a user by username or email against the SQLite {@code users}
-     * table.
-     * Optionally creates a revocable, expiring Remember-Me token without storing
-     * plaintext passwords.
+     * Authenticates a user by username or email against the SQLite {@code users} table.
+     * Optionally creates a revocable, expiring Remember-Me token without storing plaintext passwords.
      */
     public static boolean login(String usernameOrEmail, String password, boolean rememberMe) throws SQLException {
         if (usernameOrEmail == null || usernameOrEmail.isBlank()) {
@@ -90,8 +88,7 @@ public final class AuthService {
     }
 
     /**
-     * Attempts to restore an authenticated session from a non-expired, non-revoked
-     * Remember-Me token.
+     * Attempts to restore an authenticated session from a non-expired, non-revoked Remember-Me token.
      */
     public static boolean tryAutoLoginFromRememberMe() {
         Path tokenFile = getRememberTokenFilePath();
@@ -142,8 +139,7 @@ public final class AuthService {
     }
 
     /**
-     * Clears the current authenticated session and revokes any active Remember-Me
-     * token.
+     * Clears the current authenticated session and revokes any active Remember-Me token.
      */
     public static void logout() {
         authenticatedUser = null;
@@ -258,8 +254,7 @@ public final class AuthService {
         String validator = Base64.getUrlEncoder().withoutPadding().encodeToString(valBytes);
         String validatorHash = HexFormat.of().formatHex(sha256Bytes(validator));
 
-        new AuthTokenDAO().insertRememberToken(userId, selector, validatorHash,
-                LocalDateTime.now().plusDays(REMEMBER_DAYS));
+        new AuthTokenDAO().insertRememberToken(userId, selector, validatorHash, LocalDateTime.now().plusDays(REMEMBER_DAYS));
 
         Path tokenFile = getRememberTokenFilePath();
         try {
