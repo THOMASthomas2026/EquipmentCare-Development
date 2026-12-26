@@ -26,14 +26,25 @@ public class ProfilePhotoService {
 
     private final UserDAO userDAO;
 
+    /** Creates the service with the standard user data access object. */
     public ProfilePhotoService() {
         this(new UserDAO());
     }
 
-    public ProfilePhotoService(UserDAO userDAO) {
+    /**
+     * Creates the service with an injected user data access object.
+     *
+     * @param userDAO data access object used to read and update profile photo paths
+     */
+    public ProfilePhotoService(final UserDAO userDAO) {
         this.userDAO = userDAO;
     }
 
+    /**
+     * Resolves the directory used to store normalized profile photos.
+     *
+     * @return the normalized profile photo storage directory
+     */
     public static Path getPhotoStorageDirectory() {
         Path dbParent = Database.getDatabasePath().toAbsolutePath().getParent();
         Path base = dbParent != null ? dbParent : Path.of(System.getProperty("user.home"), ".equipmentcare");
@@ -43,8 +54,11 @@ public class ProfilePhotoService {
     /**
      * Resolves a stored photo identifier strictly within the profile-photos directory,
      * rejecting path traversal or absolute paths.
+     *
+     * @param storedIdentifier stored file name to resolve
+     * @return the resolved file path, or {@code null} for a blank or unsafe identifier
      */
-    public static Path resolveStoredPhotoPath(String storedIdentifier) {
+    public static Path resolveStoredPhotoPath(final String storedIdentifier) {
         if (storedIdentifier == null || storedIdentifier.isBlank()) {
             return null;
         }
@@ -63,8 +77,13 @@ public class ProfilePhotoService {
     /**
      * Validates that a source file exists, is within size limits, has PNG or JPEG magic bytes,
      * and decodes cleanly into a valid image.
+     *
+     * @param sourceFile image file to validate
+     * @return the decoded image
+     * @throws IllegalArgumentException if the file is missing, empty, too large, or not a valid PNG/JPEG image
+     * @throws IOException if the file cannot be read
      */
-    public BufferedImage validateAndLoadImage(Path sourceFile) throws IOException {
+    public BufferedImage validateAndLoadImage(final Path sourceFile) throws IOException {
         if (sourceFile == null || !Files.isRegularFile(sourceFile)) {
             throw new IllegalArgumentException("Selected photo file does not exist.");
         }
@@ -90,7 +109,19 @@ public class ProfilePhotoService {
         return loaded;
     }
 
-    public String saveUserProfilePhoto(int targetUserId, Path sourceFile) throws SQLException, IOException {
+    /**
+     * Validates, normalizes, and saves a profile photo for the current user or an administrator's target user.
+     *
+     * @param targetUserId account identifier whose profile photo will be replaced
+     * @param sourceFile selected PNG or JPEG image
+     * @return the generated file name stored for the user's profile
+     * @throws IllegalArgumentException if the account or image is invalid
+     * @throws IOException if image data cannot be read or stored
+     * @throws SQLException if account or profile-photo persistence fails
+     * @throws SecurityException if the current user cannot modify the target account
+     */
+    public String saveUserProfilePhoto(final int targetUserId, final Path sourceFile)
+            throws SQLException, IOException {
         User current = AccessControlService.requireAuthenticated();
         if (current.getId() != targetUserId && current.getRole() != Role.ADMIN) {
             throw new SecurityException("Access denied: you cannot modify another user's profile photo.");
@@ -101,11 +132,19 @@ public class ProfilePhotoService {
     /**
      * Package/service-level helper used during student account registration right after user creation.
      */
-    String savePhotoForNewUser(int newUserId, Path sourceFile) throws SQLException, IOException {
+    String savePhotoForNewUser(final int newUserId, final Path sourceFile) throws SQLException, IOException {
         return storePhotoForUser(newUserId, sourceFile);
     }
 
-    public void removeUserProfilePhoto(int targetUserId) throws SQLException {
+    /**
+     * Removes a user's profile photo reference and deletes the file when no account still uses it.
+     *
+     * @param targetUserId account identifier whose photo will be removed
+     * @throws IllegalArgumentException if the target account does not exist
+     * @throws SQLException if account lookup or profile-photo persistence fails
+     * @throws SecurityException if the current user cannot modify the target account
+     */
+    public void removeUserProfilePhoto(final int targetUserId) throws SQLException {
         User current = AccessControlService.requireAuthenticated();
         if (current.getId() != targetUserId && current.getRole() != Role.ADMIN) {
             throw new SecurityException("Access denied: you cannot remove another user's profile photo.");
@@ -122,7 +161,7 @@ public class ProfilePhotoService {
         }
     }
 
-    private String storePhotoForUser(int userId, Path sourceFile) throws SQLException, IOException {
+    private String storePhotoForUser(final int userId, final Path sourceFile) throws SQLException, IOException {
         User target = userDAO.findById(userId);
         if (target == null) {
             throw new IllegalArgumentException("User account no longer exists.");
@@ -153,7 +192,7 @@ public class ProfilePhotoService {
         return safeFileName;
     }
 
-    private void deletePhotoFileIfUnreferenced(String oldFileName, int excludeUserId) throws SQLException {
+    private void deletePhotoFileIfUnreferenced(final String oldFileName, final int excludeUserId) throws SQLException {
         Path resolved = resolveStoredPhotoPath(oldFileName);
         if (resolved == null) {
             return;
@@ -167,7 +206,7 @@ public class ProfilePhotoService {
         }
     }
 
-    private BufferedImage normalizeSquareAvatar(BufferedImage source, int size) {
+    private BufferedImage normalizeSquareAvatar(final BufferedImage source, final int size) {
         int srcW = source.getWidth();
         int srcH = source.getHeight();
         int cropSize = Math.min(srcW, srcH);
@@ -188,7 +227,7 @@ public class ProfilePhotoService {
         return output;
     }
 
-    private boolean hasValidPngOrJpegHeader(Path file) throws IOException {
+    private boolean hasValidPngOrJpegHeader(final Path file) throws IOException {
         byte[] header = new byte[8];
         try (InputStream in = Files.newInputStream(file)) {
             int read = in.read(header);
