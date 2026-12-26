@@ -34,6 +34,7 @@ import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 
 /**
@@ -449,7 +450,7 @@ public class MaintenanceController {
         try {
             String statusFilter = statusFilterCombo.getValue();
             String priorityFilter = priorityFilterCombo.getValue();
-            String query = searchField.getText() == null ? "" : searchField.getText().trim().toLowerCase();
+            String query = searchField.getText() == null ? "" : searchField.getText().trim().toLowerCase(Locale.ROOT);
             boolean overdueOnly = overdueOnlyCheck.isSelected();
             int overdueDays = settingsService.getOverdueDaysThreshold();
 
@@ -459,11 +460,11 @@ public class MaintenanceController {
                     .filter(r -> !overdueOnly || r.isOverdue(overdueDays))
                     .filter(r -> query.isEmpty()
                             || String.valueOf(r.getId()).contains(query)
-                            || r.getEquipmentName().toLowerCase().contains(query)
-                            || r.getFaultTitle().toLowerCase().contains(query)
-                            || r.getProblemDescription().toLowerCase().contains(query)
-                            || r.getTechnicianName().toLowerCase().contains(query)
-                            || r.getSubmittedByName().toLowerCase().contains(query))
+                            || safeLower(r.getEquipmentName()).contains(query)
+                            || safeLower(r.getFaultTitle()).contains(query)
+                            || safeLower(r.getProblemDescription()).contains(query)
+                            || safeLower(r.getTechnicianName()).contains(query)
+                            || safeLower(r.getSubmittedByName()).contains(query))
                     .toList();
             requestsTable.setItems(FXCollections.observableArrayList(list));
         } catch (SQLException e) {
@@ -554,8 +555,8 @@ public class MaintenanceController {
         }
         try {
             double cost = Double.parseDouble(costText.trim());
-            if (cost < 0) {
-                throw new IllegalArgumentException("Repair cost cannot be negative.");
+            if (!Double.isFinite(cost) || cost < 0) {
+                throw new IllegalArgumentException("Repair cost must be a non-negative finite number.");
             }
             return cost;
         } catch (NumberFormatException e) {
@@ -567,5 +568,9 @@ public class MaintenanceController {
         priorityCombo.setValue("Medium");
         requestDatePicker.setValue(LocalDate.now());
         statusCombo.setValue("Pending");
+    }
+
+    private static String safeLower(String text) {
+        return text == null ? "" : text.toLowerCase(Locale.ROOT);
     }
 }
