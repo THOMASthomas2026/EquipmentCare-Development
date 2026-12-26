@@ -19,15 +19,29 @@ public class UserService {
     private final ProfilePhotoService photoService;
     private final AuthTokenDAO tokenDAO;
 
+    /** Creates the service with the standard user, profile-photo, and token collaborators. */
     public UserService() {
         this(new UserDAO(), new ProfilePhotoService(), new AuthTokenDAO());
     }
 
-    public UserService(UserDAO userDAO) {
+    /**
+     * Creates the service with an injected user data access object and matching collaborators.
+     *
+     * @param userDAO data access object used to manage users
+     */
+    public UserService(final UserDAO userDAO) {
         this(userDAO, new ProfilePhotoService(userDAO), new AuthTokenDAO());
     }
 
-    public UserService(UserDAO userDAO, ProfilePhotoService photoService, AuthTokenDAO tokenDAO) {
+    /**
+     * Creates the service with injected user, profile-photo, and token collaborators.
+     *
+     * @param userDAO data access object used to manage users
+     * @param photoService service used to validate and store profile photos
+     * @param tokenDAO data access object used to manage Remember-Me tokens
+     */
+    public UserService(
+            final UserDAO userDAO, final ProfilePhotoService photoService, final AuthTokenDAO tokenDAO) {
         this.userDAO = userDAO;
         this.photoService = photoService;
         this.tokenDAO = tokenDAO;
@@ -35,10 +49,23 @@ public class UserService {
 
     /**
      * Public self-registration endpoint. Strictly creates STUDENT accounts only.
+     *
+     * @param fullName registrant's full name
+     * @param username requested username
+     * @param email registrant's email address
+     * @param password requested password
+     * @param confirmPassword confirmation of the requested password
+     * @param acceptedTerms whether the registrant accepted the usage policy
+     * @param optionalPhotoFile optional image to use as the profile photo
+     * @return the created student account
+     * @throws IllegalArgumentException if required details, credentials, terms, or the optional image are invalid
+     * @throws IOException if an optional profile image cannot be read or saved
+     * @throws SQLException if duplicate checks or account persistence fail
      */
-    public User registerStudent(String fullName, String username, String email,
-                                String password, String confirmPassword,
-                                boolean acceptedTerms, Path optionalPhotoFile) throws SQLException, IOException {
+    public User registerStudent(
+            final String fullName, final String username, final String email,
+            final String password, final String confirmPassword,
+            final boolean acceptedTerms, final Path optionalPhotoFile) throws SQLException, IOException {
         if (fullName == null || fullName.isBlank()) {
             throw new IllegalArgumentException("Full name is required.");
         }
@@ -95,8 +122,15 @@ public class UserService {
 
     /**
      * Allows the authenticated user to update only their own allowed profile details (never role or status).
+     *
+     * @param fullName updated full name
+     * @param email updated email address
+     * @return the refreshed current user
+     * @throws IllegalArgumentException if either field is invalid or the email is already in use
+     * @throws SQLException if account lookup or persistence fails
+     * @throws SecurityException if no active user is authenticated
      */
-    public User updateOwnProfile(String fullName, String email) throws SQLException {
+    public User updateOwnProfile(final String fullName, final String email) throws SQLException {
         User current = AccessControlService.requireAuthenticated();
         if (fullName == null || fullName.isBlank()) {
             throw new IllegalArgumentException("Full name is required.");
@@ -126,8 +160,16 @@ public class UserService {
 
     /**
      * Allows the authenticated user to change their own password after verifying their current password.
+     *
+     * @param currentPassword current password for verification
+     * @param newPassword requested password
+     * @param confirmPassword confirmation of the requested password
+     * @throws IllegalArgumentException if the current password is incorrect or the new password is invalid
+     * @throws SQLException if account lookup, persistence, or token revocation fails
+     * @throws SecurityException if no active user is authenticated
      */
-    public void changeOwnPassword(String currentPassword, String newPassword, String confirmPassword)
+    public void changeOwnPassword(
+            final String currentPassword, final String newPassword, final String confirmPassword)
             throws SQLException {
         User current = AccessControlService.requireAuthenticated();
         if (currentPassword == null || currentPassword.isBlank()) {
@@ -147,12 +189,30 @@ public class UserService {
         AuthService.refreshCurrentUser();
     }
 
+    /**
+     * Retrieves all user accounts for an administrator.
+     *
+     * @return all user accounts
+     * @throws SQLException if the user query fails
+     * @throws SecurityException if the current user is not an administrator
+     */
     public List<User> getAllUsers() throws SQLException {
         AccessControlService.requireAdmin();
         return userDAO.findAll();
     }
 
-    public List<User> searchUsers(String query, Role roleFilter, String statusFilter) throws SQLException {
+    /**
+     * Searches users by name, username, email, or linked technician name, with optional role and status filters.
+     *
+     * @param query free-text query, or {@code null} or blank to include all names
+     * @param roleFilter role to include, or {@code null} for any role
+     * @param statusFilter status to include, or {@code null}, blank, or {@code "All"} for any status
+     * @return matching user accounts
+     * @throws SQLException if the user query fails
+     * @throws SecurityException if the current user is not an administrator
+     */
+    public List<User> searchUsers(final String query, final Role roleFilter, final String statusFilter)
+            throws SQLException {
         AccessControlService.requireAdmin();
         String q = query == null ? "" : query.trim().toLowerCase();
         return userDAO.findAll().stream()
@@ -168,13 +228,44 @@ public class UserService {
                 .toList();
     }
 
-    public User createUser(String fullName, String username, String rawPassword,
-                           Role role, String status, Integer technicianId) throws SQLException {
+    /**
+     * Creates an account for an administrator without assigning an email address.
+     *
+     * @param fullName user's full name
+     * @param username requested username
+     * @param rawPassword initial password
+     * @param role account role
+     * @param status account status
+     * @param technicianId technician profile to link when the role is {@link Role#TECHNICIAN}
+     * @return the inserted account
+     * @throws IllegalArgumentException if account details or the password length are invalid
+     * @throws SQLException if uniqueness checks or persistence fail
+     * @throws SecurityException if the current user is not an administrator
+     */
+    public User createUser(
+            final String fullName, final String username, final String rawPassword,
+            final Role role, final String status, final Integer technicianId) throws SQLException {
         return createUser(fullName, username, "", rawPassword, role, status, technicianId);
     }
 
-    public User createUser(String fullName, String username, String email, String rawPassword,
-                           Role role, String status, Integer technicianId) throws SQLException {
+    /**
+     * Creates an account for an administrator, optionally including an email address.
+     *
+     * @param fullName user's full name
+     * @param username requested username
+     * @param email optional email address
+     * @param rawPassword initial password
+     * @param role account role
+     * @param status account status
+     * @param technicianId technician profile to link when the role is {@link Role#TECHNICIAN}
+     * @return the inserted account
+     * @throws IllegalArgumentException if account details, email, or password length are invalid
+     * @throws SQLException if uniqueness checks or persistence fail
+     * @throws SecurityException if the current user is not an administrator
+     */
+    public User createUser(
+            final String fullName, final String username, final String email, final String rawPassword,
+            final Role role, final String status, final Integer technicianId) throws SQLException {
         AccessControlService.requireAdmin();
         validateCommonFields(fullName, username, email, role, status, technicianId, null);
 
@@ -195,13 +286,47 @@ public class UserService {
         return userDAO.insert(user);
     }
 
-    public boolean updateUser(int userId, String fullName, String username, String optionalNewPassword,
-                              Role role, String status, Integer technicianId) throws SQLException {
+    /**
+     * Updates an account while preserving its existing email address.
+     *
+     * @param userId account identifier
+     * @param fullName updated full name
+     * @param username updated username
+     * @param optionalNewPassword replacement password, or blank to retain the current password
+     * @param role updated role
+     * @param status updated account status
+     * @param technicianId technician profile to link when the role is {@link Role#TECHNICIAN}
+     * @return {@code true} if the account was updated
+     * @throws IllegalArgumentException if the account or updated details are invalid
+     * @throws SQLException if account lookup, uniqueness checks, or persistence fail
+     * @throws SecurityException if the current user is not an administrator
+     */
+    public boolean updateUser(
+            final int userId, final String fullName, final String username, final String optionalNewPassword,
+            final Role role, final String status, final Integer technicianId) throws SQLException {
         return updateUser(userId, fullName, username, null, optionalNewPassword, role, status, technicianId);
     }
 
-    public boolean updateUser(int userId, String fullName, String username, String email, String optionalNewPassword,
-                              Role role, String status, Integer technicianId) throws SQLException {
+    /**
+     * Updates an account, including its email address when a non-null email is supplied.
+     *
+     * @param userId account identifier
+     * @param fullName updated full name
+     * @param username updated username
+     * @param email updated email address, or {@code null} to preserve the current address
+     * @param optionalNewPassword replacement password, or blank to retain the current password
+     * @param role updated role
+     * @param status updated account status
+     * @param technicianId technician profile to link when the role is {@link Role#TECHNICIAN}
+     * @return {@code true} if the account was updated
+     * @throws IllegalArgumentException if the account or updated details are invalid
+     * @throws SQLException if account lookup, uniqueness checks, or persistence fail
+     * @throws SecurityException if the current user is not an administrator or violates self-update restrictions
+     */
+    public boolean updateUser(
+            final int userId, final String fullName, final String username, final String email,
+            final String optionalNewPassword, final Role role, final String status,
+            final Integer technicianId) throws SQLException {
         User admin = AccessControlService.requireAdmin();
         if (userId <= 0) {
             throw new IllegalArgumentException("Please select an existing user to update.");
@@ -244,7 +369,17 @@ public class UserService {
         return userDAO.update(existing);
     }
 
-    public boolean resetPassword(int userId, String newPassword) throws SQLException {
+    /**
+     * Replaces an account password and revokes its Remember-Me tokens after a successful update.
+     *
+     * @param userId account identifier
+     * @param newPassword replacement password
+     * @return {@code true} if the password was updated
+     * @throws IllegalArgumentException if the identifier, password length, or account is invalid
+     * @throws SQLException if account lookup, persistence, or token revocation fails
+     * @throws SecurityException if the current user is not an administrator
+     */
+    public boolean resetPassword(final int userId, final String newPassword) throws SQLException {
         AccessControlService.requireAdmin();
         if (userId <= 0) {
             throw new IllegalArgumentException("Please select an existing user.");
@@ -264,7 +399,17 @@ public class UserService {
         return updated;
     }
 
-    public boolean setAccountStatus(int userId, String status) throws SQLException {
+    /**
+     * Sets an account to the supported active or disabled status.
+     *
+     * @param userId account identifier
+     * @param status requested {@code ACTIVE} or {@code DISABLED} status
+     * @return {@code true} if the account status was updated
+     * @throws IllegalArgumentException if the status is invalid or the administrator would disable their own account
+     * @throws SQLException if status persistence or token revocation fails
+     * @throws SecurityException if the current user is not an administrator
+     */
+    public boolean setAccountStatus(final int userId, final String status) throws SQLException {
         User admin = AccessControlService.requireAdmin();
         String normalizedStatus = normalizeStatus(status);
         if (userId == admin.getId() && User.STATUS_DISABLED.equals(normalizedStatus)) {
@@ -277,18 +422,34 @@ public class UserService {
         return updated;
     }
 
+    /**
+     * Counts all user accounts.
+     *
+     * @return the total user count
+     * @throws SQLException if the count query fails
+     * @throws SecurityException if the current user is not an administrator
+     */
     public int getTotalUserCount() throws SQLException {
         AccessControlService.requireAdmin();
         return userDAO.countAll();
     }
 
-    public int getUserCountByRole(Role role) throws SQLException {
+    /**
+     * Counts user accounts assigned to a role.
+     *
+     * @param role role to count
+     * @return the number of accounts with that role
+     * @throws SQLException if the count query fails
+     * @throws SecurityException if the current user is not an administrator
+     */
+    public int getUserCountByRole(final Role role) throws SQLException {
         AccessControlService.requireAdmin();
         return userDAO.countByRole(role);
     }
 
-    private void validateCommonFields(String fullName, String username, String email, Role role,
-                                      String status, Integer technicianId, Integer excludeUserId)
+    private void validateCommonFields(
+            final String fullName, final String username, final String email, final Role role,
+            final String status, final Integer technicianId, final Integer excludeUserId)
             throws SQLException {
         if (fullName == null || fullName.isBlank()) {
             throw new IllegalArgumentException("Full name is required.");
@@ -327,7 +488,7 @@ public class UserService {
         }
     }
 
-    private String normalizeStatus(String status) {
+    private String normalizeStatus(final String status) {
         if (status == null || status.isBlank()) {
             throw new IllegalArgumentException("Account status is required.");
         }
