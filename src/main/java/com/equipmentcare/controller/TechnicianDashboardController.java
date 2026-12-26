@@ -40,6 +40,7 @@ import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Role-specific workspace controller for TECHNICIAN users.
@@ -754,7 +755,7 @@ public class TechnicianDashboardController {
     private void loadAssignedTasks() {
         try {
             String query = taskSearchField == null || taskSearchField.getText() == null
-                    ? "" : taskSearchField.getText().trim().toLowerCase();
+                    ? "" : taskSearchField.getText().trim().toLowerCase(Locale.ROOT);
             String priority = taskPriorityFilterCombo == null ? "All" : taskPriorityFilterCombo.getValue();
 
             List<MaintenanceRequest> tasks = maintenanceService.getRequestsForCurrentUser(taskStatusFilterCombo.getValue())
@@ -762,10 +763,10 @@ public class TechnicianDashboardController {
                     .filter(r -> priority == null || "All".equals(priority) || priority.equalsIgnoreCase(r.getPriority()))
                     .filter(r -> query.isEmpty()
                             || String.valueOf(r.getId()).contains(query)
-                            || r.getEquipmentName().toLowerCase().contains(query)
-                            || r.getProblemDescription().toLowerCase().contains(query)
-                            || r.getFaultTitle().toLowerCase().contains(query)
-                            || r.getLocation().toLowerCase().contains(query))
+                            || safeLower(r.getEquipmentName()).contains(query)
+                            || safeLower(r.getProblemDescription()).contains(query)
+                            || safeLower(r.getFaultTitle()).contains(query)
+                            || safeLower(r.getLocation()).contains(query))
                     .toList();
             assignedTasksTable.setItems(FXCollections.observableArrayList(tasks));
         } catch (SQLException e) {
@@ -807,8 +808,8 @@ public class TechnicianDashboardController {
         }
         try {
             double cost = Double.parseDouble(costText.trim());
-            if (cost < 0) {
-                throw new IllegalArgumentException("Repair cost cannot be negative.");
+            if (!Double.isFinite(cost) || cost < 0) {
+                throw new IllegalArgumentException("Repair cost must be a non-negative finite number.");
             }
             return cost;
         } catch (NumberFormatException e) {
@@ -839,6 +840,10 @@ public class TechnicianDashboardController {
 
     private static boolean hasText(String text) {
         return text != null && !text.isBlank();
+    }
+
+    private static String safeLower(String text) {
+        return text == null ? "" : text.toLowerCase(Locale.ROOT);
     }
 
     private void switchPane(VBox targetPane, Button activeButton) {
