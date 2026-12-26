@@ -49,18 +49,36 @@ public final class AuthService {
 
     private static volatile User authenticatedUser;
 
+    /** Prevents instances of this static authentication service. */
     private AuthService() {
     }
 
-    public static boolean login(String usernameOrEmail, String password) throws SQLException {
+    /**
+     * Authenticates a user by username or email without creating a Remember-Me session.
+     *
+     * @param usernameOrEmail the user's username or email address
+     * @param password the user's plaintext password
+     * @return {@code true} when the credentials are valid
+     * @throws IllegalArgumentException if either input is blank or the account is disabled
+     * @throws SQLException if database access fails
+     */
+    public static boolean login(final String usernameOrEmail, final String password) throws SQLException {
         return login(usernameOrEmail, password, false);
     }
 
     /**
      * Authenticates a user by username or email against the SQLite {@code users} table.
      * Optionally creates a revocable, expiring Remember-Me token without storing plaintext passwords.
+     *
+     * @param usernameOrEmail the user's username or email address
+     * @param password the user's plaintext password
+     * @param rememberMe whether to create a persistent Remember-Me session
+     * @return {@code true} when the credentials are valid
+     * @throws IllegalArgumentException if either input is blank or the account is disabled
+     * @throws SQLException if database access fails
      */
-    public static boolean login(String usernameOrEmail, String password, boolean rememberMe) throws SQLException {
+    public static boolean login(
+            final String usernameOrEmail, final String password, final boolean rememberMe) throws SQLException {
         if (usernameOrEmail == null || usernameOrEmail.isBlank()) {
             throw new IllegalArgumentException("Please enter your username or email.");
         }
@@ -88,7 +106,9 @@ public final class AuthService {
     }
 
     /**
-     * Attempts to restore an authenticated session from a non-expired, non-revoked Remember-Me token.
+     * Restores the authenticated session from the local Remember-Me token when it is valid.
+     *
+     * @return {@code true} when a valid token restores an active user's session; {@code false} otherwise
      */
     public static boolean tryAutoLoginFromRememberMe() {
         Path tokenFile = getRememberTokenFilePath();
@@ -146,6 +166,12 @@ public final class AuthService {
         clearLocalRememberMeFileAndRevoke();
     }
 
+    /**
+     * Reloads the current user from the database and clears the session if that account is missing
+     * or disabled.
+     *
+     * @throws SQLException if the user cannot be reloaded from the database
+     */
     public static void refreshCurrentUser() throws SQLException {
         User current = authenticatedUser;
         if (current != null) {
@@ -162,33 +188,70 @@ public final class AuthService {
         authenticatedUser = user;
     }
 
+    /**
+     * Reports whether an authenticated user is present in the current session.
+     *
+     * @return {@code true} when a user is authenticated
+     */
     public static boolean isAuthenticated() {
         return authenticatedUser != null;
     }
 
+    /**
+     * Returns the current authenticated user, if one is present.
+     *
+     * @return the current user, or {@code null} when no user is authenticated
+     */
     public static User getCurrentUser() {
         return authenticatedUser;
     }
 
+    /**
+     * Returns the current user's username, if authenticated.
+     *
+     * @return the username, or {@code null} when no user is authenticated
+     */
     public static String getCurrentUsername() {
         return authenticatedUser != null ? authenticatedUser.getUsername() : null;
     }
 
+    /**
+     * Returns the current user's role, if authenticated.
+     *
+     * @return the role, or {@code null} when no user is authenticated
+     */
     public static Role getCurrentRole() {
         return authenticatedUser != null ? authenticatedUser.getRole() : null;
     }
 
+    /**
+     * Requires an authenticated user to be present in the current session.
+     *
+     * @throws SecurityException if no user is authenticated
+     */
     public static void requireAuthenticated() {
         if (!isAuthenticated()) {
             throw new SecurityException("Authentication required before accessing this screen.");
         }
     }
 
-    public static boolean isValidEmail(String email) {
+    /**
+     * Checks whether an email address matches the service's accepted email format.
+     *
+     * @param email the email address to validate
+     * @return {@code true} when the address is non-null and has the expected format
+     */
+    public static boolean isValidEmail(final String email) {
         return email != null && EMAIL_PATTERN.matcher(email.trim()).matches();
     }
 
-    public static void validateStrongPassword(String password) {
+    /**
+     * Enforces the minimum length and character-class requirements for a strong password.
+     *
+     * @param password the password to validate
+     * @throws IllegalArgumentException if the password is null, too short, or lacks a required character class
+     */
+    public static void validateStrongPassword(final String password) {
         if (password == null || password.length() < 8) {
             throw new IllegalArgumentException("Password must be at least 8 characters long.");
         }
@@ -201,7 +264,15 @@ public final class AuthService {
         }
     }
 
-    public static String hashPassword(String rawPassword) {
+    /**
+     * Creates a salted PBKDF2 hash suitable for storage instead of the plaintext password.
+     *
+     * @param rawPassword the plaintext password to hash
+     * @return the encoded algorithm, iteration count, salt, and password hash
+     * @throws IllegalArgumentException if the password is null or empty
+     * @throws IllegalStateException if the configured hashing algorithm is unavailable
+     */
+    public static String hashPassword(final String rawPassword) {
         if (rawPassword == null || rawPassword.isEmpty()) {
             throw new IllegalArgumentException("Password cannot be empty.");
         }
@@ -214,7 +285,15 @@ public final class AuthService {
                 + Base64.getEncoder().encodeToString(hash);
     }
 
-    public static boolean verifyPassword(String rawPassword, String storedHash) {
+    /**
+     * Verifies a plaintext password against a supported stored password hash.
+     *
+     * @param rawPassword the candidate plaintext password
+     * @param storedHash the encoded hash to check
+     * @return {@code true} when the password matches; {@code false} for invalid or malformed input
+     * @throws IllegalStateException if the configured hashing algorithm is unavailable
+     */
+    public static boolean verifyPassword(final String rawPassword, final String storedHash) {
         if (rawPassword == null || storedHash == null || storedHash.isBlank()) {
             return false;
         }
@@ -282,6 +361,11 @@ public final class AuthService {
         }
     }
 
+    /**
+     * Resolves the local file used to persist the Remember-Me selector and validator.
+     *
+     * @return the normalized token file path beside the database, or in the user's application directory
+     */
     public static Path getRememberTokenFilePath() {
         Path parent = Database.getDatabasePath().toAbsolutePath().getParent();
         Path base = parent != null ? parent : Path.of(System.getProperty("user.home"), ".equipmentcare");
