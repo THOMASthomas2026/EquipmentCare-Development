@@ -37,7 +37,7 @@ public class EquipmentService {
     }
 
     public List<Equipment> searchEquipmentFiltered(String query, String category, String status,
-            String condition, String location) throws SQLException {
+                                                   String condition, String location) throws SQLException {
         AccessControlService.requireAuthenticated();
         return equipmentDAO.searchFiltered(query, category, status, condition, location);
     }
