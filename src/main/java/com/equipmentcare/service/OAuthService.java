@@ -48,15 +48,34 @@ public class OAuthService {
 
         private final String displayName;
 
-        Provider(String displayName) {
+        /**
+         * Creates a provider value with its user-facing name.
+         *
+         * @param displayName label shown to users
+         */
+        Provider(final String displayName) {
             this.displayName = displayName;
         }
 
+        /**
+         * Returns the provider name shown in messages and the user interface.
+         *
+         * @return the provider's display name
+         */
         public String getDisplayName() {
             return displayName;
         }
     }
 
+    /**
+     * Verified identity information returned by an external OAuth provider.
+     *
+     * @param provider provider that issued the identity
+     * @param providerId stable identifier assigned by the provider
+     * @param email email address returned by the provider, or blank when unavailable
+     * @param emailVerified whether the provider verified the email address
+     * @param name display name returned by the provider, if available
+     */
     public record OAuthIdentity(Provider provider, String providerId, String email, boolean emailVerified, String name) {
     }
 
@@ -67,19 +86,34 @@ public class OAuthService {
     private final UserDAO userDAO;
     private volatile HttpClient httpClient;
 
+    /** Creates the service with a standard user DAO and a lazily initialized HTTP client. */
     public OAuthService() {
         this(new UserDAO(), null);
     }
 
-    public OAuthService(UserDAO userDAO, HttpClient httpClient) {
+    /**
+     * Creates the service with injected persistence and HTTP collaborators.
+     *
+     * @param userDAO data access object used to resolve and persist users
+     * @param httpClient HTTP client to use, or {@code null} to create one on demand
+     */
+    public OAuthService(final UserDAO userDAO, final HttpClient httpClient) {
         this.userDAO = userDAO;
         this.httpClient = httpClient;
     }
 
+    /**
+     * Reports whether an interactive OAuth flow is currently active.
+     *
+     * @return {@code true} while an OAuth flow is in progress
+     */
     public static boolean isAuthInProgress() {
         return AUTH_IN_PROGRESS.get();
     }
 
+    /**
+     * Cancels the callback wait for the active OAuth flow, if one is pending.
+     */
     public static void cancelActiveAuth() {
         CompletableFuture<Map<String, String>> pending = ACTIVE_CALLBACK.getAndSet(null);
         if (pending != null && !pending.isDone()) {
@@ -98,15 +132,30 @@ public class OAuthService {
         return httpClient;
     }
 
+    /**
+     * Reports whether a Google client ID is available in the supported configuration sources.
+     *
+     * @return {@code true} when a Google client ID is configured
+     */
     public boolean isGoogleConfigured() {
         return !readConfig("EQUIPMENTCARE_GOOGLE_CLIENT_ID", "equipmentcare.google.clientId").isBlank();
     }
 
+    /**
+     * Reports whether both required GitHub OAuth credentials are configured.
+     *
+     * @return {@code true} when the GitHub client ID and secret are configured
+     */
     public boolean isGithubConfigured() {
         return !readConfig("EQUIPMENTCARE_GITHUB_CLIENT_ID", "equipmentcare.github.clientId").isBlank()
                 && !readConfig("EQUIPMENTCARE_GITHUB_CLIENT_SECRET", "equipmentcare.github.clientSecret").isBlank();
     }
 
+    /**
+     * Returns setup instructions for configuring Google OAuth.
+     *
+     * @return a configuration hint describing the required Google credentials
+     */
     public String getGoogleConfigurationHint() {
         return "Google OAuth 2.0 (Desktop PKCE) Setup Requirements:\n\n"
                 + "1. Create a 'Desktop app' OAuth Client ID in Google Cloud Console.\n"
@@ -118,6 +167,11 @@ public class OAuthService {
                 + "3. Restart EquipmentCare and click Continue with Google on the sign-in screen.";
     }
 
+    /**
+     * Returns setup instructions for configuring GitHub OAuth.
+     *
+     * @return a configuration hint describing the required GitHub credentials
+     */
     public String getGithubConfigurationHint() {
         return "GitHub OAuth 2.0 Setup Requirements:\n\n"
                 + "1. Create a GitHub OAuth App (GitHub Settings -> Developer settings -> OAuth Apps).\n"
@@ -136,15 +190,28 @@ public class OAuthService {
      * verified email, or provisions a new Role.STUDENT account when the user is new.
      * Never grants Admin/Technician roles automatically and never links unverified or staff emails silently.
      */
-    public User authenticateWithProvider(Provider provider) throws Exception {
+    /**
+     * Completes an interactive OAuth login and resolves the returned identity to an EquipmentCare user.
+     *
+     * @param provider external identity provider to authenticate with
+     * @return the authenticated or newly provisioned EquipmentCare user
+     * @throws Exception if configuration, browser authentication, identity verification, or persistence fails
+     */
+    public User authenticateWithProvider(final Provider provider) throws Exception {
         OAuthIdentity identity = executeInteractiveOAuth(provider);
         return completeAuthenticatedIdentity(identity);
     }
 
     /**
      * Resolves or safely provisions an authenticated EquipmentCare user from a verified OAuth identity.
+     *
+     * @param identity verified identity data returned by an OAuth provider
+     * @return the matched, linked, or newly created student account
+     * @throws SecurityException if the identity is missing or cannot be safely linked
+     * @throws IllegalArgumentException if a matching account is disabled
+     * @throws SQLException if account lookup or persistence fails
      */
-    public User completeAuthenticatedIdentity(OAuthIdentity identity) throws SQLException {
+    public User completeAuthenticatedIdentity(final OAuthIdentity identity) throws SQLException {
         if (identity == null || identity.provider() == null
                 || identity.providerId() == null || identity.providerId().isBlank()) {
             throw new SecurityException("Missing verified external provider identity.");
@@ -233,7 +300,7 @@ public class OAuthService {
         return created;
     }
 
-    private String generateUniqueUsername(String rawBase, Provider provider) throws SQLException {
+    private String generateUniqueUsername(final String rawBase, final Provider provider) throws SQLException {
         String sanitized = rawBase == null ? "" : rawBase.toLowerCase().replaceAll("[^a-z0-9_]", "");
         if (sanitized.length() < 3) {
             sanitized = provider.name().toLowerCase() + "_" + sanitized;
@@ -252,8 +319,12 @@ public class OAuthService {
 
     /**
      * Allows an already-authenticated user to securely verify and link their Google or GitHub identity.
+     *
+     * @param provider provider identity to link
+     * @return the refreshed authenticated user
+     * @throws Exception if authentication, ownership validation, or persistence fails
      */
-    public User linkProviderToCurrentUser(Provider provider) throws Exception {
+    public User linkProviderToCurrentUser(final Provider provider) throws Exception {
         User current = AccessControlService.requireAuthenticated();
         OAuthIdentity identity = executeInteractiveOAuth(provider);
 
@@ -286,7 +357,14 @@ public class OAuthService {
         return AuthService.getCurrentUser();
     }
 
-    public void unlinkProviderFromCurrentUser(Provider provider) throws SQLException {
+    /**
+     * Unlinks the selected external identity from the current user's account.
+     *
+     * @param provider provider identity to unlink
+     * @throws SQLException if the account update or session refresh fails
+     * @throws SecurityException if no active user is authenticated
+     */
+    public void unlinkProviderFromCurrentUser(final Provider provider) throws SQLException {
         User current = AccessControlService.requireAuthenticated();
         User fresh = userDAO.findById(current.getId());
         if (fresh == null) {
@@ -301,7 +379,7 @@ public class OAuthService {
         AuthService.refreshCurrentUser();
     }
 
-    private OAuthIdentity executeInteractiveOAuth(Provider provider) throws Exception {
+    private OAuthIdentity executeInteractiveOAuth(final Provider provider) throws Exception {
         if (provider == Provider.GOOGLE && !isGoogleConfigured()) {
             throw new IllegalStateException(getGoogleConfigurationHint());
         }
@@ -395,7 +473,8 @@ public class OAuthService {
         }
     }
 
-    private String buildAuthorizeUrl(Provider provider, String redirectUri, String state, String codeChallenge) {
+    private String buildAuthorizeUrl(
+            final Provider provider, final String redirectUri, final String state, final String codeChallenge) {
         if (provider == Provider.GOOGLE) {
             String clientId = readConfig("EQUIPMENTCARE_GOOGLE_CLIENT_ID", "equipmentcare.google.clientId");
             return "https://accounts.google.com/o/oauth2/v2/auth"
@@ -418,7 +497,8 @@ public class OAuthService {
                 + "&code_challenge_method=S256";
     }
 
-    private OAuthIdentity completeGoogleFlow(String code, String codeVerifier, String redirectUri) throws Exception {
+    private OAuthIdentity completeGoogleFlow(
+            final String code, final String codeVerifier, final String redirectUri) throws Exception {
         String clientId = readConfig("EQUIPMENTCARE_GOOGLE_CLIENT_ID", "equipmentcare.google.clientId");
         String clientSecret = readConfig("EQUIPMENTCARE_GOOGLE_CLIENT_SECRET", "equipmentcare.google.clientSecret");
 
@@ -464,7 +544,8 @@ public class OAuthService {
         return new OAuthIdentity(Provider.GOOGLE, sub, email, verified, name);
     }
 
-    private OAuthIdentity completeGithubFlow(String code, String codeVerifier, String redirectUri) throws Exception {
+    private OAuthIdentity completeGithubFlow(
+            final String code, final String codeVerifier, final String redirectUri) throws Exception {
         String clientId = readConfig("EQUIPMENTCARE_GITHUB_CLIENT_ID", "equipmentcare.github.clientId");
         String clientSecret = readConfig("EQUIPMENTCARE_GITHUB_CLIENT_SECRET", "equipmentcare.github.clientSecret");
 
@@ -523,7 +604,7 @@ public class OAuthService {
         return new OAuthIdentity(Provider.GITHUB, id, email, verified, name);
     }
 
-    private void openSystemBrowser(String url) throws IOException {
+    private void openSystemBrowser(final String url) throws IOException {
         if (!Desktop.isDesktopSupported() || !Desktop.getDesktop().isSupported(Desktop.Action.BROWSE)) {
             throw new UnsupportedOperationException(
                     "Unable to launch the default web browser automatically in this environment.");
@@ -535,7 +616,7 @@ public class OAuthService {
         }
     }
 
-    private static Map<String, String> parseQuery(String rawQuery) {
+    private static Map<String, String> parseQuery(final String rawQuery) {
         Map<String, String> map = new HashMap<>();
         if (rawQuery == null || rawQuery.isBlank()) {
             return map;
@@ -549,12 +630,12 @@ public class OAuthService {
         return map;
     }
 
-    private static String extractJsonString(String json, String key) {
+    private static String extractJsonString(final String json, final String key) {
         Matcher m = Pattern.compile("\"" + Pattern.quote(key) + "\"\\s*:\\s*\"([^\"]*)\"").matcher(json);
         return m.find() ? m.group(1) : "";
     }
 
-    private static String extractJsonNumberOrString(String json, String key) {
+    private static String extractJsonNumberOrString(final String json, final String key) {
         String s = extractJsonString(json, key);
         if (!s.isBlank()) {
             return s;
@@ -563,28 +644,28 @@ public class OAuthService {
         return m.find() ? m.group(1) : "";
     }
 
-    private static boolean extractJsonBoolean(String json, String key) {
+    private static boolean extractJsonBoolean(final String json, final String key) {
         Matcher m = Pattern.compile("\"" + Pattern.quote(key) + "\"\\s*:\\s*(true|false)").matcher(json);
         return m.find() && Boolean.parseBoolean(m.group(1));
     }
 
-    private static String randomUrlSafe(int bytesLen) {
+    private static String randomUrlSafe(final int bytesLen) {
         byte[] buf = new byte[bytesLen];
         RANDOM.nextBytes(buf);
         return Base64.getUrlEncoder().withoutPadding().encodeToString(buf);
     }
 
-    private static String sha256Base64Url(String input) throws Exception {
+    private static String sha256Base64Url(final String input) throws Exception {
         MessageDigest md = MessageDigest.getInstance("SHA-256");
         byte[] digest = md.digest(input.getBytes(StandardCharsets.US_ASCII));
         return Base64.getUrlEncoder().withoutPadding().encodeToString(digest);
     }
 
-    private static String urlEncode(String val) {
+    private static String urlEncode(final String val) {
         return URLEncoder.encode(val, StandardCharsets.UTF_8);
     }
 
-    private String readConfig(String envName, String propName) {
+    private String readConfig(final String envName, final String propName) {
         String prop = System.getProperty(propName);
         if (prop != null && !prop.isBlank()) {
             return prop.trim();
