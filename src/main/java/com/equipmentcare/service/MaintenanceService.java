@@ -31,33 +31,67 @@ public class MaintenanceService {
     private final EquipmentDAO equipmentDAO;
     private final TechnicianDAO technicianDAO;
 
+    /** Creates the service with the standard maintenance, equipment, and technician data access objects. */
     public MaintenanceService() {
         this(new MaintenanceDAO(), new EquipmentDAO(), new TechnicianDAO());
     }
 
-    public MaintenanceService(MaintenanceDAO maintenanceDAO) {
+    /**
+     * Creates the service with an injected maintenance data access object and standard supporting DAOs.
+     *
+     * @param maintenanceDAO data access object for maintenance requests and records
+     */
+    public MaintenanceService(final MaintenanceDAO maintenanceDAO) {
         this(maintenanceDAO, new EquipmentDAO(), new TechnicianDAO());
     }
 
-    public MaintenanceService(MaintenanceDAO maintenanceDAO, EquipmentDAO equipmentDAO, TechnicianDAO technicianDAO) {
+    /**
+     * Creates the service with injected persistence collaborators.
+     *
+     * @param maintenanceDAO data access object for maintenance requests and records
+     * @param equipmentDAO data access object used to validate equipment references
+     * @param technicianDAO data access object used to validate technician assignments
+     */
+    public MaintenanceService(
+            final MaintenanceDAO maintenanceDAO, final EquipmentDAO equipmentDAO, final TechnicianDAO technicianDAO) {
         this.maintenanceDAO = maintenanceDAO;
         this.equipmentDAO = equipmentDAO;
         this.technicianDAO = technicianDAO;
     }
 
+    /**
+     * Retrieves all maintenance requests for an administrator.
+     *
+     * @return all maintenance requests
+     * @throws SQLException if the request query fails
+     * @throws SecurityException if the current user is not an administrator
+     */
     public List<MaintenanceRequest> getAllRequests() throws SQLException {
         AccessControlService.requireAdmin();
         return maintenanceDAO.findAllRequests();
     }
 
-    public List<MaintenanceRequest> getRequestsByStatus(String status) throws SQLException {
+    /**
+     * Retrieves current-user-visible maintenance requests, optionally filtered by status.
+     *
+     * @param status status filter, or blank or {@code "All"} for all visible requests
+     * @return requests visible to the current user
+     * @throws SQLException if the request query fails
+     * @throws SecurityException if the current user is unauthenticated or lacks a technician profile
+     */
+    public List<MaintenanceRequest> getRequestsByStatus(final String status) throws SQLException {
         return getRequestsForCurrentUser(status);
     }
 
     /**
      * Returns only the maintenance requests visible to the currently authenticated user's role.
+     *
+     * @param status status filter, or blank or {@code "All"} for all visible requests
+     * @return requests visible to the current user
+     * @throws SQLException if the request query fails
+     * @throws SecurityException if the current user is unauthenticated or lacks a technician profile
      */
-    public List<MaintenanceRequest> getRequestsForCurrentUser(String status) throws SQLException {
+    public List<MaintenanceRequest> getRequestsForCurrentUser(final String status) throws SQLException {
         User user = AccessControlService.requireAuthenticated();
         boolean all = status == null || status.isBlank() || "All".equalsIgnoreCase(status);
 
@@ -71,7 +105,15 @@ public class MaintenanceService {
         };
     }
 
-    public MaintenanceRequest getRequestById(int requestId) throws SQLException {
+    /**
+     * Finds a request by identifier and checks that the current user may view it.
+     *
+     * @param requestId maintenance request identifier
+     * @return the request, or {@code null} when no request has that identifier
+     * @throws SQLException if the request query fails
+     * @throws SecurityException if the current user cannot view the request
+     */
+    public MaintenanceRequest getRequestById(final int requestId) throws SQLException {
         MaintenanceRequest request = maintenanceDAO.findRequestById(requestId);
         if (request == null) {
             return null;
@@ -80,7 +122,15 @@ public class MaintenanceService {
         return request;
     }
 
-    public List<MaintenanceRequest> getRecentRequests(int limit) throws SQLException {
+    /**
+     * Retrieves the newest requests visible to the current user, limited to the requested count.
+     *
+     * @param limit maximum number of requests to return
+     * @return the newest visible requests up to the limit
+     * @throws SQLException if the request query fails
+     * @throws SecurityException if the current user is unauthenticated or lacks a technician profile
+     */
+    public List<MaintenanceRequest> getRecentRequests(final int limit) throws SQLException {
         User user = AccessControlService.requireAuthenticated();
         if (user.getRole() == Role.ADMIN) {
             return maintenanceDAO.findRecentRequests(limit);
@@ -89,24 +139,57 @@ public class MaintenanceService {
         return scoped.size() > limit ? scoped.subList(0, limit) : scoped;
     }
 
-    public List<MaintenanceRequest> getRequestsForEquipment(int equipmentId) throws SQLException {
+    /**
+     * Retrieves requests for an equipment item, restricted to administrators and technicians.
+     *
+     * @param equipmentId equipment identifier
+     * @return requests associated with the equipment
+     * @throws SQLException if the request query fails
+     * @throws SecurityException if the current user is not an administrator or technician
+     */
+    public List<MaintenanceRequest> getRequestsForEquipment(final int equipmentId) throws SQLException {
         AccessControlService.requireRole(Role.ADMIN, Role.TECHNICIAN);
         return maintenanceDAO.findRequestsByEquipmentId(equipmentId);
     }
 
-    public List<MaintenanceRecord> getRecordsForEquipment(int equipmentId) throws SQLException {
+    /**
+     * Retrieves repair records for an equipment item.
+     *
+     * @param equipmentId equipment identifier
+     * @return repair records associated with the equipment
+     * @throws SQLException if the record query fails
+     * @throws SecurityException if the current user is not an administrator or technician
+     */
+    public List<MaintenanceRecord> getRecordsForEquipment(final int equipmentId) throws SQLException {
         AccessControlService.requireRole(Role.ADMIN, Role.TECHNICIAN);
         return maintenanceDAO.findRecordsByEquipmentId(equipmentId);
     }
 
-    public List<MaintenanceRequest> getOverdueRequests(int overdueDaysThreshold) throws SQLException {
+    /**
+     * Retrieves requests that are overdue according to the supplied threshold.
+     *
+     * @param overdueDaysThreshold number of days used to determine whether a request is overdue
+     * @return overdue requests
+     * @throws SQLException if the request query fails
+     * @throws SecurityException if the current user is not an administrator
+     */
+    public List<MaintenanceRequest> getOverdueRequests(final int overdueDaysThreshold) throws SQLException {
         AccessControlService.requireAdmin();
         return maintenanceDAO.findAllRequests().stream()
                 .filter(r -> r.isOverdue(overdueDaysThreshold))
                 .toList();
     }
 
-    public MaintenanceRequest createRequest(MaintenanceRequest request) throws SQLException {
+    /**
+     * Creates a maintenance request after applying the current user's role-specific defaults and validation.
+     *
+     * @param request request details to create
+     * @return the inserted request
+     * @throws IllegalArgumentException if the request or its required fields are invalid
+     * @throws SQLException if equipment validation or persistence fails
+     * @throws SecurityException if the current user's role cannot create the requested assignment or status
+     */
+    public MaintenanceRequest createRequest(final MaintenanceRequest request) throws SQLException {
         User user = AccessControlService.requireRole(Role.ADMIN, Role.STUDENT);
         if (request == null) {
             throw new IllegalArgumentException("Maintenance request details cannot be empty.");
@@ -137,7 +220,16 @@ public class MaintenanceService {
         return maintenanceDAO.insertRequest(request);
     }
 
-    public boolean updateRequest(MaintenanceRequest request) throws SQLException {
+    /**
+     * Updates a request, restricting technicians to permitted status-only changes.
+     *
+     * @param request updated request details
+     * @return {@code true} if the request was updated
+     * @throws IllegalArgumentException if the request is invalid or no matching request exists
+     * @throws SQLException if request validation or persistence fails
+     * @throws SecurityException if the current user cannot update the request
+     */
+    public boolean updateRequest(final MaintenanceRequest request) throws SQLException {
         User user = AccessControlService.requireRole(Role.ADMIN, Role.TECHNICIAN);
         if (request == null || request.getId() <= 0) {
             throw new IllegalArgumentException("Please select an existing maintenance request to update.");
@@ -173,7 +265,20 @@ public class MaintenanceService {
         return maintenanceDAO.updateRequest(request);
     }
 
-    public boolean assignTechnician(int requestId, Integer technicianId, LocalDate dueDate, String priority)
+    /**
+     * Assigns or unassigns a technician and optionally updates the due date and priority.
+     *
+     * @param requestId maintenance request identifier
+     * @param technicianId technician identifier, or {@code null} to unassign
+     * @param dueDate new due date, or {@code null} to preserve the current date
+     * @param priority priority to apply when it is valid, or {@code null} to preserve the current priority
+     * @return {@code true} if the request was updated
+     * @throws IllegalArgumentException if the request is missing, closed, or the technician is invalid
+     * @throws SQLException if request validation or persistence fails
+     * @throws SecurityException if the current user is not an administrator
+     */
+    public boolean assignTechnician(
+            final int requestId, final Integer technicianId, final LocalDate dueDate, final String priority)
             throws SQLException {
         AccessControlService.requireAdmin();
         MaintenanceRequest existing = maintenanceDAO.findRequestById(requestId);
@@ -211,7 +316,17 @@ public class MaintenanceService {
         return maintenanceDAO.updateRequest(existing);
     }
 
-    public boolean rejectRequest(int requestId, String reason) throws SQLException {
+    /**
+     * Rejects an open request with a required explanation.
+     *
+     * @param requestId maintenance request identifier
+     * @param reason explanation for rejecting the request
+     * @return {@code true} if the request status was updated
+     * @throws IllegalArgumentException if the request is missing, closed, or the reason is blank
+     * @throws SQLException if the status update fails
+     * @throws SecurityException if the current user is not an administrator
+     */
+    public boolean rejectRequest(final int requestId, final String reason) throws SQLException {
         AccessControlService.requireAdmin();
         MaintenanceRequest existing = maintenanceDAO.findRequestById(requestId);
         if (existing == null) {
@@ -227,7 +342,17 @@ public class MaintenanceService {
                 requestId, "Rejected", null, LocalDate.now(), reason.trim());
     }
 
-    public boolean cancelMyRequest(int requestId, String reason) throws SQLException {
+    /**
+     * Cancels the current student's request, using a default explanation when none is supplied.
+     *
+     * @param requestId maintenance request identifier
+     * @param reason optional cancellation explanation
+     * @return {@code true} if the request status was updated
+     * @throws IllegalArgumentException if the request is missing or cannot be cancelled in its current state
+     * @throws SQLException if the status update fails
+     * @throws SecurityException if the current user is not allowed to cancel the request
+     */
+    public boolean cancelMyRequest(final int requestId, final String reason) throws SQLException {
         MaintenanceRequest existing = maintenanceDAO.findRequestById(requestId);
         AccessControlService.requireCanCancelRequest(existing);
         String summary = (reason == null || reason.isBlank())
@@ -237,11 +362,33 @@ public class MaintenanceService {
                 requestId, "Cancelled", null, LocalDate.now(), summary);
     }
 
-    public boolean updateMyAssignedRequestStatus(int requestId, String newStatus) throws SQLException {
+    /**
+     * Updates the assigned technician's request status without a resolution summary.
+     *
+     * @param requestId maintenance request identifier
+     * @param newStatus requested status
+     * @return {@code true} if the request status was updated
+     * @throws IllegalArgumentException if the request or status transition is invalid
+     * @throws SQLException if the status update fails
+     * @throws SecurityException if the current user is not the assigned technician
+     */
+    public boolean updateMyAssignedRequestStatus(final int requestId, final String newStatus) throws SQLException {
         return updateMyAssignedRequestStatus(requestId, newStatus, null);
     }
 
-    public boolean updateMyAssignedRequestStatus(int requestId, String newStatus, String resolutionSummary)
+    /**
+     * Updates the assigned technician's request status and optional resolution summary.
+     *
+     * @param requestId maintenance request identifier
+     * @param newStatus requested status
+     * @param resolutionSummary optional summary of the resolution
+     * @return {@code true} if the request status was updated
+     * @throws IllegalArgumentException if the request or status transition is invalid
+     * @throws SQLException if the status update fails
+     * @throws SecurityException if the current user is not the assigned technician
+     */
+    public boolean updateMyAssignedRequestStatus(
+            final int requestId, final String newStatus, final String resolutionSummary)
             throws SQLException {
         User techUser = AccessControlService.requireTechnicianWithProfile();
         MaintenanceRequest existing = maintenanceDAO.findRequestById(requestId);
@@ -262,7 +409,16 @@ public class MaintenanceService {
                 requestId, newStatus, started, resolved, resolutionSummary);
     }
 
-    public boolean deleteRequest(int requestId) throws SQLException {
+    /**
+     * Deletes a maintenance request by identifier.
+     *
+     * @param requestId positive maintenance request identifier
+     * @return {@code true} if a request was deleted
+     * @throws IllegalArgumentException if the identifier is not positive
+     * @throws SQLException if the delete operation fails
+     * @throws SecurityException if the current user is not an administrator
+     */
+    public boolean deleteRequest(final int requestId) throws SQLException {
         AccessControlService.requireAdmin();
         if (requestId <= 0) {
             throw new IllegalArgumentException("Invalid maintenance request ID.");
@@ -270,7 +426,16 @@ public class MaintenanceService {
         return maintenanceDAO.deleteRequest(requestId);
     }
 
-    public MaintenanceRecord addRepairRecord(MaintenanceRecord record) throws SQLException {
+    /**
+     * Validates and records repair work against an existing request.
+     *
+     * @param record repair record details
+     * @return the inserted repair record
+     * @throws IllegalArgumentException if the record, request, work description, or cost is invalid
+     * @throws SQLException if request lookup or persistence fails
+     * @throws SecurityException if the current user cannot record work for the request
+     */
+    public MaintenanceRecord addRepairRecord(final MaintenanceRecord record) throws SQLException {
         User user = AccessControlService.requireRole(Role.ADMIN, Role.TECHNICIAN);
         if (record == null || record.getRequestId() <= 0) {
             throw new IllegalArgumentException("A valid maintenance request is required for a repair record.");
@@ -302,7 +467,15 @@ public class MaintenanceService {
         return maintenanceDAO.insertRecord(record);
     }
 
-    public List<MaintenanceRecord> getRecordsForRequest(int requestId) throws SQLException {
+    /**
+     * Retrieves records for a request visible to the current user.
+     *
+     * @param requestId maintenance request identifier
+     * @return repair records, or an empty list when the request does not exist
+     * @throws SQLException if the request or record query fails
+     * @throws SecurityException if the current user cannot view the request
+     */
+    public List<MaintenanceRecord> getRecordsForRequest(final int requestId) throws SQLException {
         MaintenanceRequest request = maintenanceDAO.findRequestById(requestId);
         if (request == null) {
             return List.of();
@@ -311,52 +484,119 @@ public class MaintenanceService {
         return maintenanceDAO.findRecordsByRequestId(requestId);
     }
 
+    /**
+     * Retrieves every repair record for an administrator.
+     *
+     * @return all repair records
+     * @throws SQLException if the record query fails
+     * @throws SecurityException if the current user is not an administrator
+     */
     public List<MaintenanceRecord> getAllRepairRecords() throws SQLException {
         AccessControlService.requireAdmin();
         return maintenanceDAO.findAllRecords();
     }
 
+    /**
+     * Retrieves repair records attributed to the current technician.
+     *
+     * @return the current technician's repair records
+     * @throws SQLException if the record query fails
+     * @throws SecurityException if the current user is not a technician with a profile
+     */
     public List<MaintenanceRecord> getMyRepairRecords() throws SQLException {
         User techUser = AccessControlService.requireTechnicianWithProfile();
         return maintenanceDAO.findRecordsByTechnician(techUser.getTechnicianId());
     }
 
+    /**
+     * Counts all maintenance requests.
+     *
+     * @return the total request count
+     * @throws SQLException if the count query fails
+     * @throws SecurityException if the current user is not an administrator
+     */
     public int getTotalRequestCount() throws SQLException {
         AccessControlService.requireAdmin();
         return maintenanceDAO.countAllRequests();
     }
 
-    public int getRequestCountByStatus(String status) throws SQLException {
+    /**
+     * Counts requests with the specified status.
+     *
+     * @param status status to count
+     * @return the number of matching requests
+     * @throws SQLException if the count query fails
+     * @throws SecurityException if the current user is not an administrator
+     */
+    public int getRequestCountByStatus(final String status) throws SQLException {
         AccessControlService.requireAdmin();
         return maintenanceDAO.countRequestsByStatus(status);
     }
 
-    public int getRequestCountByPriority(String priority) throws SQLException {
+    /**
+     * Counts requests with the specified priority.
+     *
+     * @param priority priority to count
+     * @return the number of matching requests
+     * @throws SQLException if the count query fails
+     * @throws SecurityException if the current user is not an administrator
+     */
+    public int getRequestCountByPriority(final String priority) throws SQLException {
         AccessControlService.requireAdmin();
         return maintenanceDAO.countRequestsByPriority(priority);
     }
 
+    /**
+     * Counts maintenance requests grouped by status.
+     *
+     * @return counts keyed by request status
+     * @throws SQLException if the grouped count query fails
+     * @throws SecurityException if the current user is not an administrator
+     */
     public Map<String, Integer> getRequestCountsByStatus() throws SQLException {
         AccessControlService.requireAdmin();
         return maintenanceDAO.countRequestsGroupedByStatus();
     }
 
-    public List<MaintenanceDAO.EquipmentBreakdownStat> getEquipmentBreakdownStats(int limit) throws SQLException {
+    /**
+     * Retrieves equipment breakdown statistics, limited to the requested number of results.
+     *
+     * @param limit maximum number of statistics to return
+     * @return equipment breakdown statistics
+     * @throws SQLException if the statistics query fails
+     * @throws SecurityException if the current user is not an administrator
+     */
+    public List<MaintenanceDAO.EquipmentBreakdownStat> getEquipmentBreakdownStats(final int limit) throws SQLException {
         AccessControlService.requireAdmin();
         return maintenanceDAO.findEquipmentBreakdownStats(limit);
     }
 
+    /**
+     * Counts all repair records.
+     *
+     * @return the total repair record count
+     * @throws SQLException if the count query fails
+     * @throws SecurityException if the current user is not an administrator
+     */
     public int getTotalRepairRecordCount() throws SQLException {
         AccessControlService.requireAdmin();
         return maintenanceDAO.countAllRecords();
     }
 
+    /**
+     * Sums the cost of all repair records.
+     *
+     * @return the total repair cost
+     * @throws SQLException if the cost query fails
+     * @throws SecurityException if the current user is not an administrator
+     */
     public double getTotalRepairCost() throws SQLException {
         AccessControlService.requireAdmin();
         return maintenanceDAO.sumTotalRepairCost();
     }
 
-    private void normalizeStatusAndTimestamps(MaintenanceRequest request, MaintenanceRequest existing) {
+    private void normalizeStatusAndTimestamps(
+            final MaintenanceRequest request, final MaintenanceRequest existing) {
         if (request == null) {
             return;
         }
@@ -378,7 +618,8 @@ public class MaintenanceService {
         }
     }
 
-    private void validateTransition(String currentStatus, String nextStatus, boolean technicianRole) {
+    private void validateTransition(
+            final String currentStatus, final String nextStatus, final boolean technicianRole) {
         if (currentStatus == null || currentStatus.equals(nextStatus)) {
             return;
         }
@@ -395,7 +636,8 @@ public class MaintenanceService {
         }
     }
 
-    private void validateRequest(MaintenanceRequest request, boolean verifyEquipmentExists) throws SQLException {
+    private void validateRequest(final MaintenanceRequest request, final boolean verifyEquipmentExists)
+            throws SQLException {
         if (request.getEquipmentId() <= 0) {
             throw new IllegalArgumentException("Please select an equipment item.");
         }
