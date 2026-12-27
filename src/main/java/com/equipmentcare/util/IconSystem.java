@@ -20,15 +20,16 @@ import javafx.scene.shape.StrokeLineJoin;
  */
 public final class IconSystem {
 
-    public static final String COLOR_DEFAULT = "#A7A69D";
-    public static final String COLOR_MUTED = "#77766F";
-    public static final String COLOR_PRIMARY = "#F1EEE6";
-    public static final String COLOR_ON_PRIMARY = "#181917";
-    public static final String COLOR_ON_SUCCESS = "#181917";
-    public static final String COLOR_ACCENT = "#B09A70";
-    public static final String COLOR_SOFT_BLUE = "#D9C9A7";
-    public static final String COLOR_CYAN = "#B09A70";
-    public static final String COLOR_SUCCESS = "#6E9E72";
+    // Shared green-and-white reference palette used by the JavaFX stylesheet.
+    public static final String COLOR_DEFAULT = "#087A34";
+    public static final String COLOR_MUTED = "#648171";
+    public static final String COLOR_PRIMARY = "#FFFFFF";
+    public static final String COLOR_ON_PRIMARY = "#163B27";
+    public static final String COLOR_ON_SUCCESS = "#FFFFFF";
+    public static final String COLOR_ACCENT = "#12A94B";
+    public static final String COLOR_SOFT_BLUE = "#EAF8EE";
+    public static final String COLOR_CYAN = "#0A8F3D";
+    public static final String COLOR_SUCCESS = "#0A8F3D";
     public static final String COLOR_WARNING = "#B88C4A";
     public static final String COLOR_DANGER = "#C46565";
 
