@@ -18,6 +18,8 @@ public final class UiPalette {
     public static final String TEXT_PRIMARY = "#163B27";
     public static final String TEXT_MUTED = "#648171";
     public static final String BORDER = "#D6EBDD";
+    public static final String WARNING = "#B88C4A";
+    public static final String DANGER = "#C46565";
 
     /**
      * Returns whether the supplied value belongs to the brand color family.
