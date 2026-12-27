@@ -109,7 +109,11 @@ public class SettingsController {
 
     private int parsePositiveInt(String text, String fieldName) {
         try {
-            return Integer.parseInt(text == null ? "" : text.trim());
+            int val = Integer.parseInt(text == null ? "" : text.trim());
+            if (val <= 0) {
+                throw new IllegalArgumentException(fieldName + " must be a positive whole number.");
+            }
+            return val;
         } catch (NumberFormatException e) {
             throw new IllegalArgumentException(fieldName + " must be a valid whole number.");
         }
