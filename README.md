@@ -250,6 +250,10 @@ Commit messages use a clear imperative subject with a scope where useful, such a
 
 The current supported development baseline is JDK 25, JavaFX 25, Maven, SQLite, and JUnit 5. Changes to that baseline should be documented before adoption.
 
+## Change review
+
+A useful review should check behavior, access control, persistence, FXML loading, visual consistency, and whether documentation still describes the application accurately.
+
 ## Accessibility intent
 
 Labels, focus states, readable contrast, clear role-based navigation, and predictable form behavior are part of the UI refinement work.
