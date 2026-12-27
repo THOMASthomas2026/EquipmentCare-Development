@@ -20,17 +20,17 @@ import javafx.scene.shape.StrokeLineJoin;
  */
 public final class IconSystem {
 
-    public static final String COLOR_DEFAULT = "#A7A69D";
-    public static final String COLOR_MUTED = "#77766F";
-    public static final String COLOR_PRIMARY = "#F1EEE6";
-    public static final String COLOR_ON_PRIMARY = "#181917";
-    public static final String COLOR_ON_SUCCESS = "#181917";
-    public static final String COLOR_ACCENT = "#B09A70";
-    public static final String COLOR_SOFT_BLUE = "#D9C9A7";
-    public static final String COLOR_CYAN = "#B09A70";
-    public static final String COLOR_SUCCESS = "#6E9E72";
-    public static final String COLOR_WARNING = "#B88C4A";
-    public static final String COLOR_DANGER = "#C46565";
+    public static final String COLOR_DEFAULT = UiPalette.BRAND_GREEN;
+    public static final String COLOR_MUTED = UiPalette.TEXT_MUTED;
+    public static final String COLOR_PRIMARY = UiPalette.SURFACE;
+    public static final String COLOR_ON_PRIMARY = UiPalette.TEXT_PRIMARY;
+    public static final String COLOR_ON_SUCCESS = UiPalette.SURFACE;
+    public static final String COLOR_ACCENT = UiPalette.HOVER_GREEN;
+    public static final String COLOR_SOFT_BLUE = UiPalette.MINT_SURFACE;
+    public static final String COLOR_CYAN = UiPalette.ACTION_GREEN;
+    public static final String COLOR_SUCCESS = UiPalette.ACTION_GREEN;
+    public static final String COLOR_WARNING = UiPalette.WARNING;
+    public static final String COLOR_DANGER = UiPalette.DANGER;
 
     public enum Icon {
         LAYOUT_DASHBOARD(
