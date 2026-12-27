@@ -39,6 +39,7 @@ import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Role-specific portal controller for STUDENT / Requester users.
@@ -685,19 +686,23 @@ public class StudentDashboardController {
     private void loadMyRequests() {
         try {
             String query = requestSearchField == null || requestSearchField.getText() == null
-                    ? "" : requestSearchField.getText().trim().toLowerCase();
+                    ? "" : requestSearchField.getText().trim().toLowerCase(Locale.ROOT);
             List<MaintenanceRequest> list = maintenanceService.getRequestsForCurrentUser(statusFilterCombo.getValue())
                     .stream()
                     .filter(r -> query.isEmpty()
                             || String.valueOf(r.getId()).contains(query)
-                            || r.getEquipmentName().toLowerCase().contains(query)
-                            || r.getFaultTitle().toLowerCase().contains(query)
-                            || r.getProblemDescription().toLowerCase().contains(query))
+                            || safeLower(r.getEquipmentName()).contains(query)
+                            || safeLower(r.getFaultTitle()).contains(query)
+                            || safeLower(r.getProblemDescription()).contains(query))
                     .toList();
             myRequestsTable.setItems(FXCollections.observableArrayList(list));
         } catch (SQLException e) {
             UiHelper.showErrorBanner(feedbackBanner, "Could not load your maintenance requests: " + e.getMessage());
         }
+    }
+
+    private static String safeLower(String text) {
+        return text == null ? "" : text.toLowerCase(Locale.ROOT);
     }
 
     private void loadRecordsForSelectedRequest(int requestId) {

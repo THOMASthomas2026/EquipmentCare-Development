@@ -211,14 +211,14 @@ public class ProfileController {
         usernameField.setText(user.getUsername());
         emailField.setText(user.getEmail());
         roleBadgeLabel.setText(user.getRole().getDisplayName() + " (" + user.getRole().name() + ")");
-        emailStatusLabel.setText(user.getEmail().isBlank()
+        emailStatusLabel.setText(user.getEmail() == null || user.getEmail().isBlank()
                 ? "No email set"
                 : (user.isEmailVerified() ? "Verified" : "Pending verification"));
 
         if (pendingPhotoFile == null) {
             avatarContainer.getChildren().setAll(
                     BrandAssets.createAvatarNode(user.getFullName(), user.getProfilePhotoPath(), 88));
-            photoHintLabel.setText(user.getProfilePhotoPath().isBlank()
+            photoHintLabel.setText(user.getProfilePhotoPath() == null || user.getProfilePhotoPath().isBlank()
                     ? "Using default monogram avatar"
                     : "Custom profile photo active");
             savePhotoButton.setDisable(true);
