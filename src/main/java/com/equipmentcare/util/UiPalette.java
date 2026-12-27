@@ -11,4 +11,5 @@ public final class UiPalette {
     public static final String BRAND_GREEN = "#087A34";
     public static final String ACTION_GREEN = "#0A8F3D";
     public static final String HOVER_GREEN = "#12A94B";
+    public static final String DEEP_GREEN = "#045523";
 }
