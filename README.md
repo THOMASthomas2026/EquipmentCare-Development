@@ -254,6 +254,10 @@ The current supported development baseline is JDK 25, JavaFX 25, Maven, SQLite, 
 
 A useful review should check behavior, access control, persistence, FXML loading, visual consistency, and whether documentation still describes the application accurately.
 
+## UI states
+
+Interactive controls should communicate normal, hover, focus, selected, disabled, success, and error states consistently across the application.
+
 ## Accessibility intent
 
 Labels, focus states, readable contrast, clear role-based navigation, and predictable form behavior are part of the UI refinement work.
