@@ -246,6 +246,10 @@ Feature work should be developed on a short-lived branch and merged into `main` 
 
 Commit messages use a clear imperative subject with a scope where useful, such as `docs(readme): ...` or `style(theme): ...`.
 
+## Support matrix
+
+The current supported development baseline is JDK 25, JavaFX 25, Maven, SQLite, and JUnit 5. Changes to that baseline should be documented before adoption.
+
 ## Accessibility intent
 
 Labels, focus states, readable contrast, clear role-based navigation, and predictable form behavior are part of the UI refinement work.
