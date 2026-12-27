@@ -258,6 +258,10 @@ A useful review should check behavior, access control, persistence, FXML loading
 
 Interactive controls should communicate normal, hover, focus, selected, disabled, success, and error states consistently across the application.
 
+## Visual depth
+
+The 3D login experience is supported by layered gradients, rounded panels, orbital illustration space, and soft shadows. The green palette is applied around that depth instead of flattening it.
+
 ## Accessibility intent
 
 Labels, focus states, readable contrast, clear role-based navigation, and predictable form behavior are part of the UI refinement work.
