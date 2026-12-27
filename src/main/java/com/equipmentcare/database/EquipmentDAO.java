@@ -9,30 +9,34 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.sql.Types;
 import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.logging.Logger;
 
 /**
- * Data Access Object for CRUD, search, filtering, and reporting on the equipment table.
+ * Saves, finds, changes and deletes equipment in the database.
  *
- * <p>Each public method opens its own connection with {@link Database#getConnection()} and closes
- * it before it returns. Text values are trimmed before they are saved, and dates are stored as
- * ISO-8601 text (for example "2026-01-31").</p>
+ * <p>Every method opens its own connection and closes it when it is done. Spaces at the start and
+ * end of text are removed before saving. Dates are saved as year-month-day, for example
+ * 2026-01-31.</p>
  *
- * <p>This class does not check whether the values are valid or whether the user is allowed to make
- * the change. The caller must do this first.</p>
+ * <p>These methods do not check that the values make sense or that the user is allowed to make the
+ * change. Do that before calling them.</p>
  */
 public class EquipmentDAO {
 
+    /** Records problems found in the saved data. */
+    private static final Logger LOGGER = Logger.getLogger(EquipmentDAO.class.getName());
+
     /**
-     * Saves a new equipment item and stores the generated ID in the given object.
+     * Saves a new piece of equipment and gives it an ID number.
      *
-     * @param equipment the equipment to save; its current ID is ignored
-     * @return the same object, with its new ID
-     * @throws SQLException if a database error occurs, for example because the serial number is already
-     *         used
+     * @param equipment the equipment to save; any ID it already has is ignored
+     * @return the same object, now with its new ID
+     * @throws SQLException if it cannot be saved, for example because the serial number is already used
      */
     public Equipment insert(Equipment equipment) throws SQLException {
         String sql = """
@@ -45,13 +49,14 @@ public class EquipmentDAO {
                 """;
 
         try (Connection conn = Database.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+             PreparedStatement ps = conn.prepareStatement(sql)) {
             bindEquipmentParams(ps, equipment);
             ps.executeUpdate();
 
-            try (ResultSet keys = ps.getGeneratedKeys()) {
-                if (keys.next()) {
-                    equipment.setId(keys.getInt(1));
+            try (Statement stmt = conn.createStatement();
+                 ResultSet rs = stmt.executeQuery("SELECT last_insert_rowid();")) {
+                if (rs.next()) {
+                    equipment.setId(rs.getInt(1));
                 }
             }
             return equipment;
@@ -59,22 +64,33 @@ public class EquipmentDAO {
     }
 
     /**
-     * Saves the values of an existing equipment item. The item is found by its ID.
+     * Saves changes to a piece of equipment.
      *
-     * @param equipment the equipment with its ID and new values
-     * @return {@code true} if the item was updated; {@code false} if no item has this ID
-     * @throws SQLException if a database error occurs, for example because the serial number is already
-     *         used by another item
+     * <p>If a saved date could not be read and you give no new date, the saved value is kept so that it
+     * can still be corrected.</p>
+     *
+     * @param equipment the equipment, with its ID and new values
+     * @return {@code true} if it was saved; {@code false} if no equipment has this ID
+     * @throws SQLException if it cannot be saved, for example because other equipment has the same serial
+     *         number
      */
     public boolean update(Equipment equipment) throws SQLException {
         String sql = """
                 UPDATE equipment
-                SET name = ?, category = ?, serial_number = ?, location = ?,
-                    purchase_date = ?, condition = ?, status = ?,
-                    description = ?, model = ?, manufacturer = ?, warranty_expiry = ?,
-                    assigned_department = ?, maintenance_interval_days = ?,
-                    last_maintenance_date = ?, next_maintenance_date = ?
-                WHERE id = ?;
+                SET name = ?1, category = ?2, serial_number = ?3, location = ?4,
+                    purchase_date = CASE WHEN ?5 IS NULL AND date(purchase_date) IS NOT purchase_date
+                                         THEN purchase_date ELSE ?5 END,
+                    condition = ?6, status = ?7, description = ?8, model = ?9, manufacturer = ?10,
+                    warranty_expiry = CASE WHEN ?11 IS NULL AND date(warranty_expiry) IS NOT warranty_expiry
+                                           THEN warranty_expiry ELSE ?11 END,
+                    assigned_department = ?12, maintenance_interval_days = ?13,
+                    last_maintenance_date = CASE WHEN ?14 IS NULL
+                                                  AND date(last_maintenance_date) IS NOT last_maintenance_date
+                                                 THEN last_maintenance_date ELSE ?14 END,
+                    next_maintenance_date = CASE WHEN ?15 IS NULL
+                                                  AND date(next_maintenance_date) IS NOT next_maintenance_date
+                                                 THEN next_maintenance_date ELSE ?15 END
+                WHERE id = ?16;
                 """;
 
         try (Connection conn = Database.getConnection();
@@ -86,14 +102,14 @@ public class EquipmentDAO {
     }
 
     /**
-     * Deletes an equipment item.
+     * Deletes a piece of equipment.
      *
-     * <p>The database also deletes everything linked to it: its maintenance requests, their repair
-     * records, and its preventive maintenance logs.</p>
+     * <p><strong>This also deletes its history:</strong> its maintenance requests, repair records and
+     * preventive maintenance records.</p>
      *
-     * @param id the ID of the equipment to delete
-     * @return {@code true} if the item was deleted; {@code false} if no item has this ID
-     * @throws SQLException if a database error occurs
+     * @param id the ID of the equipment
+     * @return {@code true} if it was deleted; {@code false} if no equipment has this ID
+     * @throws SQLException if it cannot be deleted
      */
     public boolean delete(int id) throws SQLException {
         String sql = "DELETE FROM equipment WHERE id = ?;";
@@ -105,11 +121,11 @@ public class EquipmentDAO {
     }
 
     /**
-     * Finds an equipment item by its ID.
+     * Finds one piece of equipment by its ID.
      *
      * @param id the ID to look for
-     * @return the matching equipment, or {@code null} if there is none
-     * @throws SQLException if a database error occurs
+     * @return the equipment, or {@code null} if there is none
+     * @throws SQLException if the database cannot be read
      */
     public Equipment findById(int id) throws SQLException {
         String sql = "SELECT * FROM equipment WHERE id = ?;";
@@ -126,10 +142,10 @@ public class EquipmentDAO {
     }
 
     /**
-     * Gets all equipment, newest first.
+     * Gets all the equipment, newest first.
      *
-     * @return the equipment, or an empty list if there is none
-     * @throws SQLException if a database error occurs
+     * @return a list of equipment, which is empty if there is none
+     * @throws SQLException if the database cannot be read
      */
     public List<Equipment> findAll() throws SQLException {
         String sql = "SELECT * FROM equipment ORDER BY id DESC;";
@@ -145,11 +161,11 @@ public class EquipmentDAO {
     }
 
     /**
-     * Searches equipment by text only, without filters.
+     * Searches the equipment by text.
      *
-     * @param query the text to search for; {@code null} or blank returns all equipment
+     * @param query the text to look for; leave it empty to get everything
      * @return the matching equipment, newest first
-     * @throws SQLException if a database error occurs
+     * @throws SQLException if the database cannot be read
      * @see #searchFiltered(String, String, String, String, String)
      */
     public List<Equipment> search(String query) throws SQLException {
@@ -157,22 +173,25 @@ public class EquipmentDAO {
     }
 
     /**
-     * Searches equipment by text and filters. An item must match all the values that are given.
+     * Searches the equipment by text and filters. Results must match everything you give.
      *
-     * <p>The search text can appear anywhere in the ID, name, serial number, location, model,
-     * manufacturer or category, and letter case is ignored. The category, status and condition must
-     * match exactly, while the location filter matches part of the location and ignores letter case.</p>
+     * <p>The search text may be any part of the ID, name, serial number, location, model, manufacturer or
+     * category. Characters such as {@code %} and {@code _} are searched for as written. Capital and small
+     * English letters are treated the same.</p>
      *
-     * <p>A value that is {@code null} or blank is not used. For the four filters, "All" is not used
-     * either.</p>
+     * <p>Category, status and condition must match completely. For location, part of the name is
+     * enough.</p>
      *
-     * @param query the text to search for
-     * @param category the category to match
-     * @param status the status to match
-     * @param condition the condition to match
-     * @param location the text that the location must contain
+     * <p>Leave a value empty ({@code null} or blank) to skip it. For the four filters, "All" also skips
+     * it.</p>
+     *
+     * @param query the text to look for
+     * @param category the category wanted
+     * @param status the status wanted
+     * @param condition the condition wanted
+     * @param location all or part of the location wanted
      * @return the matching equipment, newest first
-     * @throws SQLException if a database error occurs
+     * @throws SQLException if the database cannot be read
      */
     public List<Equipment> searchFiltered(String query, String category, String status,
                                           String condition, String location) throws SQLException {
@@ -180,11 +199,12 @@ public class EquipmentDAO {
         List<Object> params = new ArrayList<>();
 
         if (query != null && !query.isBlank()) {
-            String pattern = "%" + query.trim().toLowerCase() + "%";
+            String pattern = containsPattern(query);
             sql.append("""
-                     AND (CAST(id AS TEXT) LIKE ? OR LOWER(name) LIKE ? OR LOWER(serial_number) LIKE ?
-                          OR LOWER(location) LIKE ? OR LOWER(COALESCE(model, '')) LIKE ?
-                          OR LOWER(COALESCE(manufacturer, '')) LIKE ? OR LOWER(category) LIKE ?)
+                     AND (CAST(id AS TEXT) LIKE ? ESCAPE '!' OR name LIKE ? ESCAPE '!'
+                          OR serial_number LIKE ? ESCAPE '!' OR location LIKE ? ESCAPE '!'
+                          OR model LIKE ? ESCAPE '!' OR manufacturer LIKE ? ESCAPE '!'
+                          OR category LIKE ? ESCAPE '!')
                     """);
             for (int i = 0; i < 7; i++) {
                 params.add(pattern);
@@ -203,8 +223,8 @@ public class EquipmentDAO {
             params.add(condition.trim());
         }
         if (location != null && !location.isBlank() && !"All".equalsIgnoreCase(location)) {
-            sql.append(" AND LOWER(location) LIKE ?");
-            params.add("%" + location.trim().toLowerCase() + "%");
+            sql.append(" AND location LIKE ? ESCAPE '!'");
+            params.add(containsPattern(location));
         }
         sql.append(" ORDER BY id DESC;");
 
@@ -224,11 +244,10 @@ public class EquipmentDAO {
     }
 
     /**
-     * Gets the equipment that has a next maintenance date or a maintenance interval.
+     * Gets the equipment that has planned maintenance: a next maintenance date or a repeat interval.
      *
-     * @return the equipment ordered by next maintenance date, earliest first; items without a date come
-     *         last
-     * @throws SQLException if a database error occurs
+     * @return the equipment with the earliest date first; equipment without a date comes last
+     * @throws SQLException if the database cannot be read
      */
     public List<Equipment> findWithPreventiveSchedule() throws SQLException {
         String sql = """
@@ -249,15 +268,19 @@ public class EquipmentDAO {
     }
 
     /**
-     * Checks whether a serial number is already used. Letter case and outer spaces are ignored.
+     * Checks whether a serial number is already taken. Capital letters and outer spaces make no
+     * difference.
      *
-     * @param serialNumber the serial number to look for; must not be {@code null}
-     * @param excludeId the ID of an item to leave out of the check, such as the item being edited, or
-     *         {@code null} to check all items
-     * @return {@code true} if another item uses the serial number; {@code false} otherwise
-     * @throws SQLException if a database error occurs
+     * @param serialNumber the serial number to check
+     * @param excludeId equipment to ignore, usually the one being edited; {@code null} checks everything
+     * @return {@code true} if it is taken; {@code false} if it is free or {@code serialNumber} is
+     *         {@code null}
+     * @throws SQLException if the database cannot be read
      */
     public boolean existsBySerialNumber(String serialNumber, Integer excludeId) throws SQLException {
+        if (serialNumber == null) {
+            return false;
+        }
         String sql = excludeId == null
                 ? "SELECT 1 FROM equipment WHERE LOWER(serial_number) = LOWER(?) LIMIT 1;"
                 : "SELECT 1 FROM equipment WHERE LOWER(serial_number) = LOWER(?) AND id <> ? LIMIT 1;";
@@ -275,10 +298,10 @@ public class EquipmentDAO {
     }
 
     /**
-     * Counts all equipment.
+     * Counts all the equipment.
      *
-     * @return the number of equipment items
-     * @throws SQLException if a database error occurs
+     * @return the number of items
+     * @throws SQLException if the database cannot be read
      */
     public int countAll() throws SQLException {
         String sql = "SELECT COUNT(*) FROM equipment;";
@@ -290,11 +313,11 @@ public class EquipmentDAO {
     }
 
     /**
-     * Counts the equipment that has a given status.
+     * Counts the equipment with a certain status.
      *
-     * @param status the exact status to match (for example "Operational")
-     * @return the number of matching items
-     * @throws SQLException if a database error occurs
+     * @param status the status, written exactly as saved, for example "Operational"
+     * @return the number of items
+     * @throws SQLException if the database cannot be read
      */
     public int countByStatus(String status) throws SQLException {
         String sql = "SELECT COUNT(*) FROM equipment WHERE status = ?;";
@@ -308,11 +331,11 @@ public class EquipmentDAO {
     }
 
     /**
-     * Counts the maintenance requests of an equipment item, whatever their status.
+     * Counts all maintenance requests made for one piece of equipment, finished or not.
      *
      * @param equipmentId the ID of the equipment
      * @return the number of requests
-     * @throws SQLException if a database error occurs
+     * @throws SQLException if the database cannot be read
      */
     public int countRequestsForEquipment(int equipmentId) throws SQLException {
         String sql = "SELECT COUNT(*) FROM maintenance_requests WHERE equipment_id = ?;";
@@ -326,15 +349,12 @@ public class EquipmentDAO {
     }
 
     /**
-     * Counts the equipment for each value of a column.
+     * Counts how many items there are of each category, condition or status.
      *
-     * <p>The column name is placed directly in the SQL text, so only "category", "condition" and
-     * "status" are accepted.</p>
-     *
-     * @param columnName the column to group by
-     * @return the number of items for each value, ordered from the highest count to the lowest
-     * @throws IllegalArgumentException if the column is not supported
-     * @throws SQLException if a database error occurs
+     * @param columnName {@code "category"}, {@code "condition"} or {@code "status"}
+     * @return each value with its number of items, largest number first
+     * @throws IllegalArgumentException if any other column is asked for
+     * @throws SQLException if the database cannot be read
      */
     public Map<String, Integer> countGroupedByColumn(String columnName) throws SQLException {
         if (!List.of("category", "condition", "status").contains(columnName)) {
@@ -354,15 +374,25 @@ public class EquipmentDAO {
     }
 
     /**
-     * Fills in parameters 1 to 15 of an insert or update statement.
+     * Builds the search pattern for "contains this text", so that {@code %} and {@code _} have no special
+     * meaning.
      *
-     * <p>The order must match the columns in {@link #insert(Equipment)} and
-     * {@link #update(Equipment)}. A maintenance interval that is missing or not above zero is saved as
-     * {@code NULL}.</p>
+     * @param text the text to look for
+     * @return the pattern to use with {@code LIKE ... ESCAPE '!'}
+     */
+    private String containsPattern(String text) {
+        String literal = text.trim().replace("!", "!!").replace("%", "!%").replace("_", "!_");
+        return "%" + literal + "%";
+    }
+
+    /**
+     * Puts the equipment's values into a save command, in positions 1 to 15.
      *
-     * @param ps the statement to fill in
-     * @param equipment the equipment that provides the values
-     * @throws SQLException if a parameter cannot be set
+     * <p>A repeat interval that is missing or not above zero is left empty.</p>
+     *
+     * @param ps the command to fill in
+     * @param equipment the equipment being saved
+     * @throws SQLException if a value cannot be set
      */
     private void bindEquipmentParams(PreparedStatement ps, Equipment equipment) throws SQLException {
         ps.setString(1, equipment.getName().trim());
@@ -387,12 +417,12 @@ public class EquipmentDAO {
     }
 
     /**
-     * Sets a date parameter as text, or as {@code NULL} if there is no date.
+     * Puts a date into a command, or leaves the place empty if there is no date.
      *
-     * @param ps the statement to fill in
-     * @param index the position of the parameter, starting at 1
-     * @param date the date to set; may be {@code null}
-     * @throws SQLException if the parameter cannot be set
+     * @param ps the command to fill in
+     * @param index the position, counting from 1
+     * @param date the date; may be {@code null}
+     * @throws SQLException if the value cannot be set
      */
     private void setNullableDate(PreparedStatement ps, int index, LocalDate date) throws SQLException {
         if (date != null) {
@@ -405,20 +435,19 @@ public class EquipmentDAO {
     /**
      * Removes the spaces around a text.
      *
-     * @param text the text to trim; may be {@code null}
-     * @return the trimmed text, or an empty string if the text is {@code null}
+     * @param text the text; may be {@code null}
+     * @return the trimmed text, or empty text if there was none
      */
     private String safeTrim(String text) {
         return text == null ? "" : text.trim();
     }
 
     /**
-     * Creates an equipment object from the current row of a result.
+     * Turns one row from the database into an equipment object.
      *
-     * @param rs the result, already placed on the row to read
-     * @return a new equipment object with the values of the row
-     * @throws SQLException if a column cannot be read
-     * @throws java.time.format.DateTimeParseException if a stored date is not valid
+     * @param rs the results, positioned on the row to read
+     * @return the equipment
+     * @throws SQLException if the row cannot be read
      */
     private Equipment mapRow(ResultSet rs) throws SQLException {
         Equipment eq = new Equipment(
@@ -445,13 +474,21 @@ public class EquipmentDAO {
     }
 
     /**
-     * Converts a stored text to a date.
+     * Reads a saved date. A damaged date is logged and treated as empty, so that one bad value does not
+     * stop the whole list from loading.
      *
-     * @param dateText the text in the format {@code yyyy-MM-dd}; may be {@code null} or blank
-     * @return the date, or {@code null} if the text is {@code null} or blank
-     * @throws java.time.format.DateTimeParseException if the text is not a valid date
+     * @param dateText the saved text; may be {@code null}
+     * @return the date, or {@code null} if there is none or it cannot be read
      */
     private LocalDate parseDate(String dateText) {
-        return (dateText != null && !dateText.isBlank()) ? LocalDate.parse(dateText) : null;
+        if (dateText == null || dateText.isBlank()) {
+            return null;
+        }
+        try {
+            return LocalDate.parse(dateText.trim());
+        } catch (DateTimeParseException e) {
+            LOGGER.warning("Ignoring a date that cannot be read: " + dateText);
+            return null;
+        }
     }
 }
