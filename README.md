@@ -238,6 +238,10 @@ Before a demonstration build, confirm that the application starts, authenticatio
 
 Keep commits focused, avoid committing credentials or local databases, and explain behavior changes in the commit message or pull request description.
 
+## Branching strategy
+
+Feature work should be developed on a short-lived branch and merged into `main` only after the relevant tests and review checks are complete.
+
 ## Accessibility intent
 
 Labels, focus states, readable contrast, clear role-based navigation, and predictable form behavior are part of the UI refinement work.
