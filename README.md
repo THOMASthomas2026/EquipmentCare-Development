@@ -203,3 +203,17 @@ No open-source license has been specified yet. EquipmentCare is currently mainta
 ---
 
 **EquipmentCare brings equipment records, maintenance work, and service history into one clear workspace.**
+
+## Product goals
+
+EquipmentCare is designed around three practical goals: keep equipment information reliable, make maintenance work visible, and give every role only the tools it needs. These goals guide both the application workflows and the visual design.
+
+## Role responsibilities
+
+- **Administrators** maintain users, equipment, technicians, system settings, and reports.
+- **Technicians** work from assigned maintenance activity and update service progress.
+- **Students** submit or follow equipment-related maintenance requests through the student portal.
+
+## Navigation flow
+
+The normal journey is simple: start the application, authenticate, enter the dashboard for the current role, complete a task, and return to the shared workspace. A remembered session can skip the login form when its token is still valid; logout always returns the user to secure sign-in.
