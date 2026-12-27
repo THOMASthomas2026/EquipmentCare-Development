@@ -18,4 +18,11 @@ public final class UiPalette {
     public static final String TEXT_PRIMARY = "#163B27";
     public static final String TEXT_MUTED = "#648171";
     public static final String BORDER = "#D6EBDD";
+
+    public static boolean isBrandColor(String color) {
+        return color != null && (BRAND_GREEN.equalsIgnoreCase(color)
+                || ACTION_GREEN.equalsIgnoreCase(color)
+                || HOVER_GREEN.equalsIgnoreCase(color)
+                || DEEP_GREEN.equalsIgnoreCase(color));
+    }
 }
