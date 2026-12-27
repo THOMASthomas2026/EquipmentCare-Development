@@ -222,6 +222,10 @@ The normal journey is simple: start the application, authenticate, enter the das
 
 The next priorities are workflow refinement, stronger reporting, broader integration checks, accessibility review, and preparation for the academic demonstration.
 
+## Known limitations
+
+The project is still in development. Manual usability review, complete OAuth setup, and full end-to-end validation remain before a final release should be considered.
+
 ## Accessibility intent
 
 Labels, focus states, readable contrast, clear role-based navigation, and predictable form behavior are part of the UI refinement work.
