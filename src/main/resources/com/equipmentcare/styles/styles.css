@@ -2130,3 +2130,195 @@
 }
 .brand-lockup .brand-title { -fx-text-fill: #F1EEE6; -fx-font-size: 17px; }
 .brand-lockup .brand-subtitle { -fx-text-fill: #D9C9A7; -fx-font-size: 10px; }
+
+/* ==========================================================================
+   EQUIPMENTCARE GREEN / WHITE REFERENCE THEME
+   The reference UI uses a clean school-management palette: deep green brand
+   surfaces, fresh green actions, white workspace panels, and soft mint edges.
+   These overrides intentionally keep the existing 3D illustration stage,
+   gradients, rounded surfaces, and depth shadows intact.
+   ========================================================================== */
+
+.root {
+    -fx-background-color: #F5FBF7;
+    -fx-text-fill: #163B27;
+}
+
+.sidebar,
+.top-bar {
+    -fx-background-color: #087A34;
+    -fx-border-color: transparent #0A632D transparent transparent;
+}
+
+.sidebar .brand-title,
+.sidebar .brand-subtitle,
+.sidebar .sidebar-user,
+.sidebar .sidebar-footer,
+.sidebar .sidebar-section-label,
+.sidebar .nav-button,
+.top-bar .breadcrumb-muted,
+.top-bar .breadcrumb-active,
+.top-bar .stat-hint,
+.top-bar .sidebar-user {
+    -fx-text-fill: #FFFFFF;
+}
+
+.sidebar-divider { -fx-background-color: rgba(255,255,255,0.25); }
+
+.nav-button:hover,
+.nav-button-active {
+    -fx-background-color: #12A94B;
+    -fx-text-fill: #FFFFFF;
+    -fx-border-color: transparent transparent transparent #D8FFE5;
+}
+
+.content-area,
+.workspace,
+.scroll-pane,
+.scroll-pane > .viewport {
+    -fx-background-color: #F5FBF7;
+}
+
+.page-title,
+.section-title,
+.card .label,
+.stat-value,
+.mini-stat-value,
+.table-cell {
+    -fx-text-fill: #163B27;
+}
+
+.page-subtitle,
+.stat-label,
+.stat-hint,
+.form-label,
+.sidebar-section-label {
+    -fx-text-fill: #648171;
+}
+
+.card,
+.card-translucent,
+.card-elevated,
+.filter-bar,
+.stat-card,
+.mini-stat-card,
+.chart-card,
+.table-card,
+.sidebar-profile-card,
+.top-pill {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: #D6EBDD;
+    -fx-effect: dropshadow(gaussian, rgba(8, 122, 52, 0.14), 14, 0.18, 0, 4);
+}
+
+.card:hover,
+.stat-card:hover,
+.mini-stat-card:hover,
+.top-pill:hover {
+    -fx-border-color: #12A94B;
+    -fx-background-color: #FBFFFC;
+}
+
+.btn-primary,
+.btn-login,
+.btn-success,
+.nav-button-active {
+    -fx-background-color: #0A8F3D;
+    -fx-text-fill: #FFFFFF;
+    -fx-background-radius: 7;
+    -fx-effect: dropshadow(gaussian, rgba(8, 122, 52, 0.28), 9, 0.18, 0, 3);
+}
+
+.btn-primary:hover,
+.btn-login:hover,
+.btn-success:hover {
+    -fx-background-color: #087A34;
+}
+
+.btn-secondary,
+.btn-outline,
+.btn-oauth,
+.theme-toggle {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: #B9DCC5;
+    -fx-text-fill: #087A34;
+}
+
+.btn-secondary:hover,
+.btn-outline:hover,
+.btn-oauth:hover,
+.theme-toggle:hover {
+    -fx-background-color: #EAF8EE;
+    -fx-border-color: #12A94B;
+    -fx-text-fill: #087A34;
+}
+
+.text-field,
+.text-area,
+.password-field,
+.combo-box,
+.date-picker {
+    -fx-background-color: #FFFFFF;
+    -fx-text-fill: #163B27;
+    -fx-prompt-text-fill: #769184;
+    -fx-border-color: #C9E3D1;
+}
+
+.text-field:focused,
+.text-area:focused,
+.password-field:focused,
+.combo-box:focused,
+.date-picker:focused {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: #0A8F3D;
+    -fx-effect: dropshadow(gaussian, rgba(18, 169, 75, 0.20), 8, 0.12, 0, 0);
+}
+
+.login-backdrop { -fx-background-color: #DDF3E4; }
+
+.login-shell {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: #B9DCC5;
+    -fx-effect: dropshadow(gaussian, rgba(8, 122, 52, 0.24), 30, 0.18, 0, 12);
+}
+
+.login-brand-panel {
+    -fx-background-color: linear-gradient(to bottom right, #12A94B 0%, #087A34 58%, #045523 100%);
+    -fx-border-color: transparent #0A632D transparent transparent;
+}
+
+.login-form-scroll,
+.login-form-scroll > .viewport,
+.login-form-panel,
+.login-auth-panel {
+    -fx-background-color: #FFFFFF;
+}
+
+.login-form-title,
+.login-hero-headline,
+.login-hero-sub,
+.login-security-kicker { -fx-text-fill: #087A34; }
+
+.login-brand-panel .login-hero-headline,
+.login-brand-panel .login-hero-sub,
+.login-brand-panel .login-brand-subtitle,
+.login-brand-panel .login-brand-footer,
+.login-brand-panel .login-academic-badge { -fx-text-fill: #FFFFFF; }
+
+.auth-link { -fx-text-fill: #087A34; }
+.auth-link:hover { -fx-text-fill: #0A8F3D; }
+
+.theme-light .root,
+.theme-light { -fx-background-color: #F5FBF7; -fx-text-fill: #163B27; }
+
+.banner-success,
+.pill-green { -fx-background-color: #E3F7E9; -fx-text-fill: #087A34; }
+
+.status-pill,
+.pill-blue,
+.pill-cyan { -fx-text-fill: #087A34; }
+
+.scroll-bar:vertical,
+.scroll-bar:horizontal { -fx-background-color: #EAF8EE; }
+.scroll-bar .thumb { -fx-background-color: #9ED6AE; }
+.scroll-bar .thumb:hover { -fx-background-color: #12A94B; }
