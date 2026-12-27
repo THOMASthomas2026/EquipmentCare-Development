@@ -18,8 +18,10 @@ import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.Tooltip;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.geometry.Pos;
 
 import java.sql.SQLException;
 
@@ -32,9 +34,12 @@ public class LoginController {
     @FXML private StackPane illustrationContainer;
     @FXML private Label formTitleLabel;
     @FXML private Label formSubtitleLabel;
+    @FXML private StackPane loginUserAvatar;
     @FXML private Label identifierLabel;
     @FXML private TextField usernameField;
+    @FXML private Label usernameIcon;
     @FXML private PasswordField passwordField;
+    @FXML private Label passwordIcon;
     @FXML private TextField visiblePasswordField;
     @FXML private ToggleButton togglePasswordBtn;
     @FXML private CheckBox rememberMeCheck;
@@ -63,12 +68,51 @@ public class LoginController {
     @FXML
     public void initialize() {
         if (logoContainer != null) {
-            logoContainer.getChildren().setAll(
-                    BrandAssets.createFullLogo(40, true, "EQUIPMENT MANAGEMENT & MAINTENANCE SYSTEM"));
+            VBox referenceLogo = new VBox(10);
+            referenceLogo.setAlignment(Pos.CENTER);
+            StackPane emblem = new StackPane();
+            Label gear = new Label();
+            gear.setGraphic(IconSystem.create(IconSystem.Icon.SETTINGS, 108, IconSystem.COLOR_PRIMARY));
+            Label wrench = new Label();
+            wrench.setGraphic(IconSystem.create(IconSystem.Icon.WRENCH, 56, IconSystem.COLOR_PRIMARY));
+            wrench.setTranslateY(3);
+            emblem.getChildren().setAll(gear, wrench);
+            emblem.getStyleClass().add("login-reference-emblem");
+
+            Label equipment = new Label("EQUIPMENT");
+            equipment.getStyleClass().add("login-wordmark-equipment");
+            Label care = new Label("CARE");
+            care.getStyleClass().add("login-wordmark-care");
+            Region leftRule = new Region();
+            Region rightRule = new Region();
+            leftRule.getStyleClass().add("login-wordmark-rule");
+            rightRule.getStyleClass().add("login-wordmark-rule");
+            HBox wordmark = new HBox(12, leftRule, equipment, care, rightRule);
+            wordmark.setAlignment(Pos.CENTER);
+            wordmark.getStyleClass().add("login-wordmark");
+
+            Label system = new Label("INDUSTRIAL MANAGEMENT SYSTEM");
+            system.getStyleClass().add("login-system-pill");
+            Label tagline = new Label("Smart Equipment. Reliable Operations.");
+            tagline.getStyleClass().add("login-reference-tagline");
+            referenceLogo.getChildren().setAll(emblem, wordmark, system, tagline);
+            logoContainer.getChildren().setAll(referenceLogo);
         }
         if (illustrationContainer != null) {
             illustrationContainer.getChildren().setAll(
-                    OrbitalSpacecraft3D.createSpacecraftViewport(610, 395, true, 1.04, true));
+                    OrbitalSpacecraft3D.createSpacecraftViewport(480, 280, true, 0.92, true));
+        }
+
+        if (usernameIcon != null) {
+            usernameIcon.setGraphic(IconSystem.create(IconSystem.Icon.USER, 23, IconSystem.COLOR_SUCCESS));
+        }
+        if (passwordIcon != null) {
+            passwordIcon.setGraphic(IconSystem.create(IconSystem.Icon.LOCK, 23, IconSystem.COLOR_SUCCESS));
+        }
+        if (loginUserAvatar != null) {
+            Label avatarIcon = new Label();
+            avatarIcon.setGraphic(IconSystem.create(IconSystem.Icon.USER, 28, IconSystem.COLOR_PRIMARY));
+            loginUserAvatar.getChildren().setAll(avatarIcon);
         }
 
         IconSystem.applyToButton(loginButton, IconSystem.Icon.LOG_IN, 16, IconSystem.COLOR_ON_PRIMARY);
@@ -176,7 +220,7 @@ public class LoginController {
             emailOptionButton.setText("Use Username or Email");
         } else {
             formTitleLabel.setText("Welcome Back");
-            formSubtitleLabel.setText("Sign in to your EquipmentCare workspace using your registered credentials.");
+            formSubtitleLabel.setText("Sign in to your SIT EquipmentCare workspace using your registered credentials.");
             identifierLabel.setText("Username or Email");
             usernameField.setPromptText("Enter username or email");
             emailOptionButton.setText("Continue with Email");
@@ -306,7 +350,7 @@ public class LoginController {
         pendingSetupProvider = provider;
         IconSystem.applyToLabel(oauthNoticeTitleLabel, IconSystem.Icon.CLOCK, 14, IconSystem.COLOR_SOFT_BLUE);
         oauthNoticeTitleLabel.setText("Waiting for " + provider.getDisplayName());
-        oauthNoticeMessageLabel.setText("Finish signing in using your default web browser. EquipmentCare will sign you in automatically once approved.");
+            oauthNoticeMessageLabel.setText("Finish signing in using your default web browser. SIT EquipmentCare will sign you in automatically once approved.");
         setNoticeLinks(false, false, true);
         oauthNoticeCard.setVisible(true);
         oauthNoticeCard.setManaged(true);
