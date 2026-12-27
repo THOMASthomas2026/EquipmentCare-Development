@@ -218,6 +218,10 @@ EquipmentCare is designed around three practical goals: keep equipment informati
 
 The normal journey is simple: start the application, authenticate, enter the dashboard for the current role, complete a task, and return to the shared workspace. A remembered session can skip the login form when its token is still valid; logout always returns the user to secure sign-in.
 
+## Roadmap priorities
+
+The next priorities are workflow refinement, stronger reporting, broader integration checks, accessibility review, and preparation for the academic demonstration.
+
 ## Accessibility intent
 
 Labels, focus states, readable contrast, clear role-based navigation, and predictable form behavior are part of the UI refinement work.
