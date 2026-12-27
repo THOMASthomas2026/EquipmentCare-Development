@@ -84,7 +84,7 @@ public class SettingsController {
     @FXML
     public void handleResetDefaults() {
         AccessControlService.requireAdmin();
-        institutionNameField.setText("EquipmentCare Institution");
+        institutionNameField.setText("SIT EquipmentCare Institution");
         overdueDaysField.setText("7");
         highWorkloadField.setText("3");
         defaultPmIntervalField.setText("90");

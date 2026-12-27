@@ -40,28 +40,15 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 import javafx.geometry.Pos;
-import javafx.scene.Group;
-import javafx.scene.Node;
 import javafx.scene.SnapshotParameters;
 import javafx.scene.control.Label;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
-import javafx.scene.image.WritableImage;
 import javafx.scene.layout.HBox;
-import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
-import javafx.scene.paint.Color;
-import javafx.scene.paint.CycleMethod;
-import javafx.scene.paint.LinearGradient;
-import javafx.scene.paint.Stop;
-import javafx.scene.shape.Arc;
-import javafx.scene.shape.ArcType;
-import javafx.scene.shape.Circle;
-import javafx.scene.shape.Polygon;
 import javafx.scene.shape.StrokeLineCap;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
-import javafx.scene.transform.Rotate;
 import javafx.scene.transform.Scale;
 
 import java.nio.file.Files;
@@ -170,7 +157,7 @@ public final class BrandAssets {
     public static HBox createFullLogo(double iconSize, boolean darkBackground, String subtitleText) {
         Node icon = createIconLogo(iconSize);
 
-        Label title = new Label("EquipmentCare");
+        Label title = new Label("SIT EquipmentCare");
         title.setFont(Font.font("Segoe UI", FontWeight.BOLD, Math.max(16, iconSize * 0.44)));
         title.setTextFill(darkBackground ? Color.web("#F5F3EC") : Color.web("#191919"));
 
@@ -183,6 +170,7 @@ public final class BrandAssets {
 
         HBox row = new HBox(12, icon, textCol);
         row.setAlignment(Pos.CENTER_LEFT);
+        row.getStyleClass().add("brand-lockup");
         return row;
     }
 

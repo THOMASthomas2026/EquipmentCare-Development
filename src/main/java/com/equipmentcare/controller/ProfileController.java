@@ -197,7 +197,7 @@ public class ProfileController {
 
     @FXML
     public void handleSignOut() {
-        if (MainApp.showConfirmation("Confirm Sign Out", "Are you sure you want to sign out of EquipmentCare?")) {
+        if (MainApp.showConfirmation("Confirm Sign Out", "Are you sure you want to sign out of SIT EquipmentCare?")) {
             MainApp.logout();
         }
     }

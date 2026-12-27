@@ -24,31 +24,31 @@
             <HBox alignment="CENTER_LEFT" spacing="10.0" styleClass="brand-lockup">
                 <StackPane fx:id="sidebarLogoContainer" prefHeight="38.0" prefWidth="38.0" />
                 <VBox spacing="1.0">
-                    <Label styleClass="brand-title" text="EquipmentCare" />
-                    <Label fx:id="brandSubtitleLabel" styleClass="brand-subtitle" text="BLACK TITANIUM" />
+                    <Label styleClass="brand-title" text="SIT EquipmentCare" />
+                    <Label fx:id="brandSubtitleLabel" styleClass="brand-subtitle" text="ADMIN PORTAL" />
                 </VBox>
             </HBox>
 
             <Region prefHeight="6.0" />
             <Region styleClass="sidebar-divider" />
 
-            <Label styleClass="sidebar-section-label" text="COMMAND" />
+            <Label styleClass="sidebar-section-label" text="MAIN MENU" />
             <Button fx:id="navDashboardBtn" maxWidth="Infinity" onAction="#showDashboard"
-                    styleClass="nav-button, nav-button-active" text="Command Center" />
+                    styleClass="nav-button, nav-button-active" text="Dashboard" />
             <Button fx:id="navEquipmentBtn" maxWidth="Infinity" onAction="#showEquipment"
-                    styleClass="nav-button" text="Asset Inventory" />
+                    styleClass="nav-button" text="Equipment" />
             <Button fx:id="navMaintenanceBtn" maxWidth="Infinity" onAction="#showMaintenance"
-                    styleClass="nav-button" text="Maintenance Queue" />
+                    styleClass="nav-button" text="Maintenance" />
             <Button fx:id="navPreventiveBtn" maxWidth="Infinity" onAction="#showPreventive"
-                    styleClass="nav-button" text="Reliability &amp; PM" />
+                    styleClass="nav-button" text="Preventive Maintenance" />
 
-            <Label styleClass="sidebar-section-label" text="OPERATIONS" />
+            <Label styleClass="sidebar-section-label" text="MANAGEMENT" />
             <Button fx:id="navTechniciansBtn" maxWidth="Infinity" onAction="#showTechnicians"
                     styleClass="nav-button" text="Technicians" />
             <Button fx:id="navUsersBtn" maxWidth="Infinity" onAction="#showUsers"
-                    styleClass="nav-button" text="User Directory" />
+                    styleClass="nav-button" text="Users" />
             <Button fx:id="navReportsBtn" maxWidth="Infinity" onAction="#showReports"
-                    styleClass="nav-button" text="Reports &amp; Export" />
+                    styleClass="nav-button" text="Reports" />
 
             <Label styleClass="sidebar-section-label" text="SYSTEM" />
             <Button fx:id="navSettingsBtn" maxWidth="Infinity" onAction="#showSettings"
@@ -74,8 +74,8 @@
         <VBox>
             <!-- Top Navigation Bar -->
             <HBox alignment="CENTER_LEFT" spacing="12.0" styleClass="top-bar">
-                <Label styleClass="breadcrumb-muted" text="EquipmentCare  /" />
-                <Label fx:id="breadcrumbLabel" styleClass="breadcrumb-active" text="Operations Command Center" />
+                <Label styleClass="breadcrumb-muted" text="SIT EquipmentCare  /" />
+                <Label fx:id="breadcrumbLabel" styleClass="breadcrumb-active" text="Dashboard" />
                 <Region HBox.hgrow="ALWAYS" />
                 <Label fx:id="topDateLabel" styleClass="stat-hint" text="2026-11-28" />
                 <Button fx:id="themeToggleBtn" onAction="#handleToggleTheme" styleClass="theme-toggle" text="Light mode" />
@@ -91,7 +91,7 @@
                 <VBox fx:id="dashboardOverview" spacing="16.0">
                     <HBox alignment="CENTER_LEFT" spacing="12.0">
                         <VBox spacing="2.0">
-                            <Label styleClass="page-title" text="Operations Command Center" />
+                            <Label styleClass="page-title" text="Dashboard" />
                             <Label styleClass="page-subtitle"
                                    text="Real-time telemetry across institutional assets, fault queues, preventive schedules, and engineering staff" />
                         </VBox>

@@ -23,7 +23,7 @@
             <HBox alignment="CENTER_LEFT" spacing="10.0" styleClass="brand-lockup">
                 <StackPane fx:id="sidebarLogoContainer" prefHeight="38.0" prefWidth="38.0" />
                 <VBox spacing="1.0">
-                    <Label styleClass="brand-title" text="EquipmentCare" />
+                    <Label styleClass="brand-title" text="SIT EquipmentCare" />
                     <Label styleClass="brand-subtitle" text="STUDENT PORTAL" />
                 </VBox>
             </HBox>
@@ -31,13 +31,13 @@
             <Region prefHeight="6.0" />
             <Region styleClass="sidebar-divider" />
 
-            <Label styleClass="sidebar-section-label" text="PORTAL" />
+            <Label styleClass="sidebar-section-label" text="MAIN MENU" />
             <Button fx:id="navOverviewBtn" maxWidth="Infinity" onAction="#showOverview"
                     styleClass="nav-button, nav-button-active" text="Dashboard" />
             <Button fx:id="navEquipmentBtn" maxWidth="Infinity" onAction="#showEquipment"
-                    styleClass="nav-button" text="Browse Equipment" />
+                    styleClass="nav-button" text="Equipment" />
             <Button fx:id="navSubmitBtn" maxWidth="Infinity" onAction="#showSubmitRequest"
-                    styleClass="nav-button" text="Report Fault" />
+                    styleClass="nav-button" text="Report a Problem" />
             <Button fx:id="navMyRequestsBtn" maxWidth="Infinity" onAction="#showMyRequests"
                     styleClass="nav-button" text="My Requests" />
 
