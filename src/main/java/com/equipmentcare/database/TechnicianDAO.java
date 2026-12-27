@@ -7,24 +7,29 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Data Access Object for CRUD and workload queries on the technicians table.
+ * Saves, finds, changes and deletes technicians, and counts their work.
  *
- * <p>An <strong>active task</strong> is a maintenance request that is assigned to the technician
- * and has the status "Assigned" or "In Progress". Preventive maintenance jobs are not counted.</p>
+ * <p>An <strong>active task</strong> is a maintenance request given to the technician that is
+ * "Assigned" or "In Progress". Preventive maintenance jobs are not counted.</p>
  *
- * <p>Each public method opens its own connection with {@link Database#getConnection()} and closes
- * it before it returns. This class does not check whether the values are valid or whether the user
- * is allowed to make the change. The caller must do this first.</p>
+ * <p>Every method opens its own connection and closes it when it is done. These methods do not check
+ * that the values make sense or that the user is allowed to make the change. Do that before calling
+ * them.</p>
  */
 public class TechnicianDAO {
 
+    /** How the "last updated" time of a request is written, for example 2026-01-31 14:05. */
+    private static final DateTimeFormatter TS_FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
+
     /**
-     * Shared start of every query that reads technicians. It adds the profile photo of the linked user
-     * account and the number of active tasks.
+     * The first part of every search. It also fetches the profile photo from the technician's user account
+     * and the number of active tasks.
      */
     private static final String BASE_SELECT = """
             SELECT t.id, t.full_name, t.specialization, t.phone_number, t.availability_status,
@@ -37,13 +42,12 @@ public class TechnicianDAO {
             """;
 
     /**
-     * Saves a new technician and stores the generated ID in the given object.
+     * Saves a new technician and gives them an ID number. The profile photo is not saved here, because it
+     * belongs to the user account.
      *
-     * <p>The profile photo is not saved, because it belongs to the linked user account.</p>
-     *
-     * @param technician the technician to save; its current ID is ignored
-     * @return the same object, with its new ID
-     * @throws SQLException if a database error occurs
+     * @param technician the technician to save; any ID they already have is ignored
+     * @return the same object, now with its new ID
+     * @throws SQLException if the technician cannot be saved
      */
     public Technician insert(Technician technician) throws SQLException {
         String sql = """
@@ -52,13 +56,14 @@ public class TechnicianDAO {
                 """;
 
         try (Connection conn = Database.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+             PreparedStatement ps = conn.prepareStatement(sql)) {
             bindParams(ps, technician);
             ps.executeUpdate();
 
-            try (ResultSet keys = ps.getGeneratedKeys()) {
-                if (keys.next()) {
-                    technician.setId(keys.getInt(1));
+            try (Statement stmt = conn.createStatement();
+                 ResultSet rs = stmt.executeQuery("SELECT last_insert_rowid();")) {
+                if (rs.next()) {
+                    technician.setId(rs.getInt(1));
                 }
             }
             return technician;
@@ -66,13 +71,11 @@ public class TechnicianDAO {
     }
 
     /**
-     * Saves the values of an existing technician. The technician is found by its ID.
+     * Saves changes to a technician. The profile photo is not saved here.
      *
-     * <p>The profile photo is not saved, because it belongs to the linked user account.</p>
-     *
-     * @param technician the technician with its ID and new values
-     * @return {@code true} if the technician was updated; {@code false} if no technician has this ID
-     * @throws SQLException if a database error occurs
+     * @param technician the technician, with their ID and new values
+     * @return {@code true} if it was saved; {@code false} if no technician has this ID
+     * @throws SQLException if the technician cannot be saved
      */
     public boolean update(Technician technician) throws SQLException {
         String sql = """
@@ -91,14 +94,12 @@ public class TechnicianDAO {
     }
 
     /**
-     * Activates or deactivates a technician.
-     *
-     * <p>Only the active flag changes. The tasks and the linked user account stay as they are.</p>
+     * Marks a technician as active or not active. Their tasks and user account do not change.
      *
      * @param id the ID of the technician
-     * @param active {@code true} to activate the technician; {@code false} to deactivate
-     * @return {@code true} if the technician was updated; {@code false} if no technician has this ID
-     * @throws SQLException if a database error occurs
+     * @param active {@code true} for active
+     * @return {@code true} if it was saved; {@code false} if no technician has this ID
+     * @throws SQLException if it cannot be saved
      */
     public boolean setActive(int id, boolean active) throws SQLException {
         String sql = "UPDATE technicians SET active = ? WHERE id = ?;";
@@ -113,29 +114,50 @@ public class TechnicianDAO {
     /**
      * Deletes a technician.
      *
-     * <p>The database keeps the maintenance requests, repair records, preventive maintenance logs and
-     * user account that are linked to the technician, but removes the link. The status of the requests
-     * does not change. To keep the links, use {@link #setActive(int, boolean)} instead.</p>
+     * <p>Their unfinished requests (Assigned or In Progress) go back to "Pending" so that someone else can
+     * be given them. Both changes are saved together.</p>
      *
-     * @param id the ID of the technician to delete
-     * @return {@code true} if the technician was deleted; {@code false} if no technician has this ID
-     * @throws SQLException if a database error occurs
+     * <p><strong>Their name is removed from past work.</strong> Requests, repair records, preventive
+     * maintenance jobs and the user account are kept, but no longer point to a technician. To keep that
+     * history, use {@link #setActive(int, boolean)} instead.</p>
+     *
+     * @param id the ID of the technician
+     * @return {@code true} if they were deleted; {@code false} if no technician has this ID
+     * @throws SQLException if they cannot be deleted; nothing is changed
      */
     public boolean delete(int id) throws SQLException {
-        String sql = "DELETE FROM technicians WHERE id = ?;";
-        try (Connection conn = Database.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setInt(1, id);
-            return ps.executeUpdate() > 0;
+        String releaseSql = """
+                UPDATE maintenance_requests
+                SET status = 'Pending', assigned_date = NULL, updated_at = ?
+                WHERE technician_id = ? AND status IN ('Assigned', 'In Progress');
+                """;
+        String deleteSql = "DELETE FROM technicians WHERE id = ?;";
+
+        try (Connection conn = Database.getConnection()) {
+            conn.setAutoCommit(false);
+            try (PreparedStatement release = conn.prepareStatement(releaseSql);
+                 PreparedStatement delete = conn.prepareStatement(deleteSql)) {
+                release.setString(1, LocalDateTime.now().format(TS_FMT));
+                release.setInt(2, id);
+                release.executeUpdate();
+
+                delete.setInt(1, id);
+                boolean deleted = delete.executeUpdate() > 0;
+                conn.commit();
+                return deleted;
+            } catch (SQLException | RuntimeException e) {
+                conn.rollback();
+                throw e;
+            }
         }
     }
 
     /**
-     * Finds a technician by its ID.
+     * Finds one technician by their ID.
      *
      * @param id the ID to look for
-     * @return the matching technician, or {@code null} if there is none
-     * @throws SQLException if a database error occurs
+     * @return the technician, or {@code null} if there is none
+     * @throws SQLException if the database cannot be read
      */
     public Technician findById(int id) throws SQLException {
         String sql = BASE_SELECT + " WHERE t.id = ?;";
@@ -149,10 +171,10 @@ public class TechnicianDAO {
     }
 
     /**
-     * Gets all technicians, including those that are not active.
+     * Gets all technicians, active or not.
      *
-     * @return the technicians ordered by full name, or an empty list if there are none
-     * @throws SQLException if a database error occurs
+     * @return the technicians in name order, which is an empty list if there are none
+     * @throws SQLException if the database cannot be read
      */
     public List<Technician> findAll() throws SQLException {
         String sql = BASE_SELECT + " ORDER BY t.full_name ASC;";
@@ -168,10 +190,10 @@ public class TechnicianDAO {
     }
 
     /**
-     * Gets the active technicians that have the availability "Available".
+     * Gets the active technicians who are marked "Available".
      *
-     * @return the available technicians ordered by full name, or an empty list if there are none
-     * @throws SQLException if a database error occurs
+     * @return the technicians in name order
+     * @throws SQLException if the database cannot be read
      */
     public List<Technician> findAvailable() throws SQLException {
         String sql = BASE_SELECT
@@ -188,10 +210,10 @@ public class TechnicianDAO {
     }
 
     /**
-     * Counts all technicians, including those that are not active.
+     * Counts all technicians, active or not.
      *
      * @return the number of technicians
-     * @throws SQLException if a database error occurs
+     * @throws SQLException if the database cannot be read
      */
     public int countAll() throws SQLException {
         String sql = "SELECT COUNT(*) FROM technicians;";
@@ -203,11 +225,11 @@ public class TechnicianDAO {
     }
 
     /**
-     * Counts the active technicians that have a given availability.
+     * Counts the active technicians with a certain availability.
      *
-     * @param availabilityStatus the exact availability to match (for example "Available")
-     * @return the number of matching technicians
-     * @throws SQLException if a database error occurs
+     * @param availabilityStatus written exactly as saved, for example "Available"
+     * @return the number of technicians
+     * @throws SQLException if the database cannot be read
      */
     public int countByAvailability(String availabilityStatus) throws SQLException {
         String sql = "SELECT COUNT(*) FROM technicians WHERE availability_status = ? AND COALESCE(active, 1) = 1;";
@@ -221,11 +243,11 @@ public class TechnicianDAO {
     }
 
     /**
-     * Counts the active tasks of a technician.
+     * Counts a technician's active tasks.
      *
      * @param technicianId the ID of the technician
-     * @return the number of requests with the status "Assigned" or "In Progress"
-     * @throws SQLException if a database error occurs
+     * @return the number of requests that are "Assigned" or "In Progress"
+     * @throws SQLException if the database cannot be read
      */
     public int countActiveRequestsForTechnician(int technicianId) throws SQLException {
         String sql = """
@@ -242,14 +264,11 @@ public class TechnicianDAO {
     }
 
     /**
-     * Fills in parameters 1 to 6 of an insert or update statement.
+     * Puts a technician's values into a save command, in positions 1 to 6.
      *
-     * <p>The order must match the columns in {@link #insert(Technician)} and
-     * {@link #update(Technician)}.</p>
-     *
-     * @param ps the statement to fill in
-     * @param technician the technician that provides the values
-     * @throws SQLException if a parameter cannot be set
+     * @param ps the command to fill in
+     * @param technician the technician being saved
+     * @throws SQLException if a value cannot be set
      */
     private void bindParams(PreparedStatement ps, Technician technician) throws SQLException {
         ps.setString(1, technician.getFullName().trim());
@@ -261,11 +280,11 @@ public class TechnicianDAO {
     }
 
     /**
-     * Creates a technician from the current row of a result.
+     * Turns one row from the database into a technician.
      *
-     * @param rs the result of a {@link #BASE_SELECT} query, already placed on the row to read
-     * @return a new technician with the values of the row
-     * @throws SQLException if a column cannot be read
+     * @param rs the results, positioned on the row to read
+     * @return the technician
+     * @throws SQLException if the row cannot be read
      */
     private Technician mapRow(ResultSet rs) throws SQLException {
         Technician tech = new Technician(
