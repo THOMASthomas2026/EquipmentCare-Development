@@ -29,8 +29,8 @@ public final class IconSystem {
     public static final String COLOR_SOFT_BLUE = UiPalette.MINT_SURFACE;
     public static final String COLOR_CYAN = UiPalette.ACTION_GREEN;
     public static final String COLOR_SUCCESS = UiPalette.ACTION_GREEN;
-    public static final String COLOR_WARNING = "#B88C4A";
-    public static final String COLOR_DANGER = "#C46565";
+    public static final String COLOR_WARNING = UiPalette.WARNING;
+    public static final String COLOR_DANGER = UiPalette.DANGER;
 
     public enum Icon {
         LAYOUT_DASHBOARD(
