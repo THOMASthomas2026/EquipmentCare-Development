@@ -4,61 +4,67 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeParseException;
 
 /**
- * Data Access Object for revocable Remember-Me session tokens and single-use password reset tokens.
+ * Saves and reads the secret codes (tokens) that are used to sign in and to reset passwords.
  *
- * <p>This class reads and writes two tables:</p>
+ * <p>There are two kinds of token, and each kind has its own database table:</p>
  * <ul>
- *   <li><strong>{@code remember_tokens}:</strong> Remember-Me sessions. Each one is found by its
- *       selector and stores a hash of its validator.</li>
- *   <li><strong>{@code password_reset_tokens}:</strong> password reset requests. Each one is found
- *       by the hash of its token.</li>
+ *   <li><strong>Remember-Me token</strong> ({@code remember_tokens}): keeps a user signed in, so
+ *       they do not have to type their password every time.</li>
+ *   <li><strong>Password reset token</strong> ({@code password_reset_tokens}): lets a user choose a
+ *       new password. It works only once.</li>
  * </ul>
  *
- * <p>This class only stores and returns data. It does not create or hash tokens, and its find
- * methods also return tokens that are expired, revoked or used. Callers must check these values
- * before they accept a token.</p>
+ * <p>For safety, the real tokens are never saved. Only a hash is saved, which is a scrambled copy
+ * that cannot be turned back into the real token.</p>
  *
- * <p>Dates are stored as ISO-8601 text in the local time of the computer, without a time zone.</p>
+ * <p>The find methods also return tokens that are too old or no longer allowed. Always check this
+ * before you accept a token.</p>
+ *
+ * <p>Times are saved in UTC (world standard time), so they stay correct if the computer's time zone
+ * changes. The methods of this class take and return times in the computer's own time zone.</p>
  */
 public class AuthTokenDAO {
 
     /**
-     * A Remember-Me token as stored in the database.
+     * One Remember-Me token from the database.
      *
-     * @param id            the unique ID of the token
+     * @param id            the number that identifies this token
      * @param userId        the ID of the user who owns the token
-     * @param selector      the public part of the token, used to look it up
-     * @param validatorHash the hash of the secret part of the token
-     * @param expiresAt     the date and time when the token expires
-     * @param revoked       {@code true} if the token has been revoked
+     * @param selector      the part of the token that is used to find it; it is not secret
+     * @param validatorHash the scrambled copy of the secret part of the token
+     * @param expiresAt     the time when the token stops working
+     * @param revoked       {@code true} if the token was cancelled
      */
     public record RememberTokenRecord(int id, int userId, String selector, String validatorHash,
                                       LocalDateTime expiresAt, boolean revoked) {
     }
 
     /**
-     * A password reset token as stored in the database.
+     * One password reset token from the database.
      *
-     * @param id        the unique ID of the token
+     * @param id        the number that identifies this token
      * @param userId    the ID of the user who owns the token
-     * @param tokenHash the hash of the token
-     * @param expiresAt the date and time when the token expires
-     * @param used      {@code true} if the token has been used or invalidated
+     * @param tokenHash the scrambled copy of the token
+     * @param expiresAt the time when the token stops working
+     * @param used      {@code true} if the token was already used or was cancelled
      */
     public record ResetTokenRecord(int id, int userId, String tokenHash, LocalDateTime expiresAt, boolean used) {
     }
 
     /**
-     * Saves a new Remember-Me token that is not revoked. The creation time is set to now.
+     * Saves a new Remember-Me token.
      *
      * @param userId        the ID of the user who owns the token
-     * @param selector      the public part of the token, used to look it up
-     * @param validatorHash the hash of the secret part of the token; never pass the plain value
-     * @param expiresAt     the date and time when the token expires; must not be {@code null}
-     * @throws SQLException if a database error occurs
+     * @param selector      the part of the token that is used to find it
+     * @param validatorHash the scrambled copy of the secret part; never give the real secret here
+     * @param expiresAt     the time when the token stops working; it cannot be {@code null}
+     * @throws SQLException if the token cannot be saved
      */
     public void insertRememberToken(int userId, String selector, String validatorHash, LocalDateTime expiresAt)
             throws SQLException {
@@ -71,21 +77,21 @@ public class AuthTokenDAO {
             ps.setInt(1, userId);
             ps.setString(2, selector);
             ps.setString(3, validatorHash);
-            ps.setString(4, expiresAt.toString());
-            ps.setString(5, LocalDateTime.now().toString());
+            ps.setString(4, toStoredTime(expiresAt));
+            ps.setString(5, Instant.now().toString());
             ps.executeUpdate();
         }
     }
 
     /**
-     * Finds a Remember-Me token by its selector.
+     * Finds a Remember-Me token.
      *
-     * <p>The result may be expired or revoked, so the caller must check both, and must also verify
-     * the validator against the stored hash.</p>
+     * <p>Before you sign the user in, check that the token is not too old, that it was not
+     * cancelled, and that its secret part is correct.</p>
      *
-     * @param selector the selector to look for
-     * @return the matching token, or {@code null} if there is none
-     * @throws SQLException if a database error occurs
+     * @param selector the part of the token that is used to find it
+     * @return the token, or {@code null} if it was not found
+     * @throws SQLException if the database cannot be read or the saved time is not valid
      */
     public RememberTokenRecord findRememberTokenBySelector(String selector) throws SQLException {
         String sql = """
@@ -105,7 +111,7 @@ public class AuthTokenDAO {
                         rs.getInt("user_id"),
                         rs.getString("selector"),
                         rs.getString("validator_hash"),
-                        LocalDateTime.parse(rs.getString("expires_at")),
+                        toLocalTime(readStoredTime(rs.getString("expires_at"))),
                         rs.getInt("revoked") == 1
                 );
             }
@@ -113,10 +119,11 @@ public class AuthTokenDAO {
     }
 
     /**
-     * Revokes one Remember-Me token. Does nothing if the selector does not exist.
+     * Cancels one Remember-Me token, for example when the user signs out. Nothing happens if the
+     * token is not found.
      *
-     * @param selector the selector of the token to revoke
-     * @throws SQLException if a database error occurs
+     * @param selector the part of the token that is used to find it
+     * @throws SQLException if the change cannot be saved
      */
     public void revokeRememberTokenBySelector(String selector) throws SQLException {
         String sql = "UPDATE remember_tokens SET revoked = 1 WHERE selector = ?;";
@@ -128,10 +135,11 @@ public class AuthTokenDAO {
     }
 
     /**
-     * Revokes every Remember-Me token of a user.
+     * Cancels all the Remember-Me tokens of a user. The user must then type their password the next
+     * time they sign in.
      *
      * @param userId the ID of the user
-     * @throws SQLException if a database error occurs
+     * @throws SQLException if the change cannot be saved
      */
     public void revokeAllRememberTokensForUser(int userId) throws SQLException {
         String sql = "UPDATE remember_tokens SET revoked = 1 WHERE user_id = ?;";
@@ -143,11 +151,10 @@ public class AuthTokenDAO {
     }
 
     /**
-     * Marks every unused password reset token of a user as used, so that none of them can be used
-     * again.
+     * Cancels all the password reset tokens that a user has not used yet.
      *
      * @param userId the ID of the user
-     * @throws SQLException if a database error occurs
+     * @throws SQLException if the change cannot be saved
      */
     public void invalidatePendingResetTokensForUser(int userId) throws SQLException {
         String sql = "UPDATE password_reset_tokens SET used = 1 WHERE user_id = ? AND used = 0;";
@@ -159,15 +166,15 @@ public class AuthTokenDAO {
     }
 
     /**
-     * Saves a new, unused password reset token. The creation time is set to now.
+     * Saves a new password reset token.
      *
-     * <p>Older tokens of the user stay valid unless
-     * {@link #invalidatePendingResetTokensForUser(int)} is called.</p>
+     * <p>The user's older reset tokens keep working. To cancel them, call
+     * {@link #invalidatePendingResetTokensForUser(int)} first.</p>
      *
      * @param userId    the ID of the user who owns the token
-     * @param tokenHash the hash of the token; never pass the plain value
-     * @param expiresAt the date and time when the token expires; must not be {@code null}
-     * @throws SQLException if a database error occurs
+     * @param tokenHash the scrambled copy of the token; never give the real token here
+     * @param expiresAt the time when the token stops working; it cannot be {@code null}
+     * @throws SQLException if the token cannot be saved
      */
     public void insertResetToken(int userId, String tokenHash, LocalDateTime expiresAt) throws SQLException {
         String sql = """
@@ -178,20 +185,20 @@ public class AuthTokenDAO {
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, userId);
             ps.setString(2, tokenHash);
-            ps.setString(3, expiresAt.toString());
-            ps.setString(4, LocalDateTime.now().toString());
+            ps.setString(3, toStoredTime(expiresAt));
+            ps.setString(4, Instant.now().toString());
             ps.executeUpdate();
         }
     }
 
     /**
-     * Finds the newest password reset token with the given hash.
+     * Finds a password reset token.
      *
-     * <p>The result may be expired or already used, so the caller must check both.</p>
+     * <p>Before you accept the token, check that it is not too old and that it was not used.</p>
      *
-     * @param tokenHash the hash to look for
-     * @return the matching token, or {@code null} if there is none
-     * @throws SQLException if a database error occurs
+     * @param tokenHash the scrambled copy of the token to look for
+     * @return the token, or {@code null} if it was not found
+     * @throws SQLException if the database cannot be read or the saved time is not valid
      */
     public ResetTokenRecord findResetTokenByHash(String tokenHash) throws SQLException {
         String sql = """
@@ -211,7 +218,7 @@ public class AuthTokenDAO {
                         rs.getInt("id"),
                         rs.getInt("user_id"),
                         rs.getString("token_hash"),
-                        LocalDateTime.parse(rs.getString("expires_at")),
+                        toLocalTime(readStoredTime(rs.getString("expires_at"))),
                         rs.getInt("used") == 1
                 );
             }
@@ -219,21 +226,24 @@ public class AuthTokenDAO {
     }
 
     /**
-     * Atomically updates the user's password hash, marks the reset token as used,
-     * and revokes all active Remember-Me sessions for the user.
+     * Changes a user's password with a password reset token.
      *
-     * <p>All three changes run in one transaction, so either all of them are saved or none of them
-     * are. If the token was already used, nothing is changed.</p>
+     * <p>The token must belong to the user, must not be used already, and must not be too old. If
+     * everything is correct, this method:</p>
+     * <ol>
+     *   <li>saves the new password,</li>
+     *   <li>cancels this token and all the other reset tokens of the user, and</li>
+     *   <li>cancels all the Remember-Me tokens of the user, so every device must sign in again.</li>
+     * </ol>
      *
-     * <p>This method does not check that the token has not expired or that it belongs to the given
-     * user. The caller must check both first.</p>
+     * <p>Either all of these changes are saved or none of them are.</p>
      *
-     * @param tokenId         the ID of the reset token
+     * @param tokenId         the ID of the password reset token
      * @param userId          the ID of the user whose password is changed
-     * @param newPasswordHash the hash of the new password; never pass the plain password
-     * @return {@code true} if the changes were saved; {@code false} if the token does not exist or was
-     *         already used
-     * @throws SQLException if a database error occurs; the changes are rolled back
+     * @param newPasswordHash the scrambled copy of the new password; never give the real password here
+     * @return {@code true} if the password was changed; {@code false} if the token cannot be used or
+     *         the user does not exist
+     * @throws SQLException if a database error happens; nothing is changed in that case
      */
     public boolean consumeResetTokenAndResetPassword(int tokenId, int userId, String newPasswordHash)
             throws SQLException {
@@ -241,21 +251,34 @@ public class AuthTokenDAO {
         try {
             conn.setAutoCommit(false);
 
-            String markUsed = "UPDATE password_reset_tokens SET used = 1 WHERE id = ? AND used = 0;";
+            // Mark the token as used first, so that two requests cannot use it at the same time.
+            String markUsed = "UPDATE password_reset_tokens SET used = 1 WHERE id = ? AND user_id = ? AND used = 0;";
             int updatedTokens;
             try (PreparedStatement ps = conn.prepareStatement(markUsed)) {
                 ps.setInt(1, tokenId);
+                ps.setInt(2, userId);
                 updatedTokens = ps.executeUpdate();
             }
-            if (updatedTokens == 0) {
+            if (updatedTokens == 0 || isResetTokenExpired(conn, tokenId)) {
                 conn.rollback();
                 return false;
             }
 
             String updatePassword = "UPDATE users SET password_hash = ? WHERE id = ?;";
+            int updatedUsers;
             try (PreparedStatement ps = conn.prepareStatement(updatePassword)) {
                 ps.setString(1, newPasswordHash);
                 ps.setInt(2, userId);
+                updatedUsers = ps.executeUpdate();
+            }
+            if (updatedUsers == 0) {
+                conn.rollback();
+                return false;
+            }
+
+            String cancelOtherTokens = "UPDATE password_reset_tokens SET used = 1 WHERE user_id = ? AND used = 0;";
+            try (PreparedStatement ps = conn.prepareStatement(cancelOtherTokens)) {
+                ps.setInt(1, userId);
                 ps.executeUpdate();
             }
 
@@ -267,7 +290,7 @@ public class AuthTokenDAO {
 
             conn.commit();
             return true;
-        } catch (SQLException e) {
+        } catch (SQLException | RuntimeException e) {
             try {
                 conn.rollback();
             } catch (SQLException ignored) {
@@ -280,5 +303,66 @@ public class AuthTokenDAO {
             }
             conn.close();
         }
+    }
+
+    /**
+     * Checks whether a password reset token is too old to use.
+     *
+     * @param conn    the open database connection to use
+     * @param tokenId the ID of the token
+     * @return {@code true} if the token is too old or does not exist; {@code false} if it still works
+     * @throws SQLException if the database cannot be read or the saved time is not valid
+     */
+    private static boolean isResetTokenExpired(Connection conn, int tokenId) throws SQLException {
+        String sql = "SELECT expires_at FROM password_reset_tokens WHERE id = ?;";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, tokenId);
+            try (ResultSet rs = ps.executeQuery()) {
+                return !rs.next() || !readStoredTime(rs.getString("expires_at")).isAfter(Instant.now());
+            }
+        }
+    }
+
+    /**
+     * Changes a time to the text that is saved in the database.
+     *
+     * @param time the time in the computer's own time zone
+     * @return the same time in UTC, for example "2026-01-31T14:05:00Z"
+     */
+    private static String toStoredTime(LocalDateTime time) {
+        return time.atZone(ZoneId.systemDefault()).toInstant().toString();
+    }
+
+    /**
+     * Reads a time that was saved in the database.
+     *
+     * <p>New times end with "Z", which means UTC. Older versions of the app saved times without it,
+     * in the computer's own time zone. Both kinds can be read.</p>
+     *
+     * @param text the saved text
+     * @return the time
+     * @throws SQLException if the text is missing or is not a valid time
+     */
+    private static Instant readStoredTime(String text) throws SQLException {
+        if (text == null) {
+            throw new SQLException("A saved token has no expiry time.");
+        }
+        try {
+            return text.endsWith("Z")
+                    ? Instant.parse(text)
+                    : LocalDateTime.parse(text).atZone(ZoneId.systemDefault()).toInstant();
+        } catch (DateTimeParseException e) {
+            throw new SQLException("A saved token has an expiry time that is not valid.", e);
+        }
+    }
+
+    /**
+     * Changes a time to the computer's own time zone.
+     *
+     * @param time the time to change
+     * @return the same time in the computer's own time zone
+     */
+    private static LocalDateTime toLocalTime(Instant time) {
+        return LocalDateTime.ofInstant(time, ZoneId.systemDefault());
     }
 }
