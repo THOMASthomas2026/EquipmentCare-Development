@@ -13,4 +13,5 @@ public final class UiPalette {
     public static final String HOVER_GREEN = "#12A94B";
     public static final String DEEP_GREEN = "#045523";
     public static final String WORKSPACE = "#F5FBF7";
+    public static final String SURFACE = "#FFFFFF";
 }
