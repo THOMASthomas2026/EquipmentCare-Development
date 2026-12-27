@@ -16,4 +16,5 @@ public final class UiPalette {
     public static final String SURFACE = "#FFFFFF";
     public static final String MINT_SURFACE = "#EAF8EE";
     public static final String TEXT_PRIMARY = "#163B27";
+    public static final String TEXT_MUTED = "#648171";
 }
