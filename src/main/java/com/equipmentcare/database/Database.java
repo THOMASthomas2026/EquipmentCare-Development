@@ -18,46 +18,48 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * Manages SQLite database location, connections, safe schema migrations, and demo account seeding.
+ * Looks after the application's SQLite database: where the file is, how to connect to it, and how to
+ * set it up.
  *
- * <p>Call {@link #initialize()} once when the application starts, before other classes use the
- * database. After that, {@link #getConnection()} returns a new connection each time it is called.
- * The caller must close it, preferably with try-with-resources.</p>
+ * <p>Call {@link #initialize()} once when the application starts, before anything else uses the
+ * database. After that, {@link #getConnection()} gives a new connection every time. Close each
+ * connection when you have finished with it, ideally with try-with-resources.</p>
  *
- * <p>By default the database file is {@code .equipmentcare/equipmentcare.db} in the user's home
- * folder. This class has only static members and cannot be instantiated.</p>
+ * <p>Unless you choose another place, the database is the file
+ * {@code .equipmentcare/equipmentcare.db} in the user's home folder. You do not create objects of this
+ * class; call its methods directly.</p>
  */
 public final class Database {
 
-    /** Default location of the database file, inside the user's home folder. */
+    /** Where the database file is kept unless another place is chosen. */
     private static final Path DEFAULT_DB_PATH =
             Path.of(System.getProperty("user.home"), ".equipmentcare", "equipmentcare.db");
 
-    /** Location of the database file in use; volatile so that all threads see changes. */
+    /** The database file being used now. A change is seen by the whole application at once. */
     private static volatile Path databasePath = DEFAULT_DB_PATH;
 
     /**
-     * Prevents instantiation of this utility class.
+     * Stops other code from creating objects of this class.
      */
     private Database() {
     }
 
     /**
-     * Gets the location of the database file in use.
+     * Tells you which database file is being used.
      *
-     * @return the database path (never {@code null})
+     * @return the location of the file
      */
     public static Path getDatabasePath() {
         return databasePath;
     }
 
     /**
-     * Changes the location of the database file. Only connections opened later use the new path.
+     * Switches to a different database file. Connections that are already open keep using the old one.
      *
-     * <p>Call {@link #initialize()} afterwards if the new file may not have the required tables.</p>
+     * <p>If the new file is empty, call {@link #initialize()} to set it up.</p>
      *
-     * @param path the new database path
-     * @throws IllegalArgumentException if the path is {@code null}
+     * @param path the new location; cannot be {@code null}
+     * @throws IllegalArgumentException if {@code path} is {@code null}
      */
     public static void setDatabasePath(Path path) {
         if (path == null) {
@@ -67,19 +69,19 @@ public final class Database {
     }
 
     /**
-     * Changes the location of the database file back to the default.
+     * Switches back to the usual database file.
      */
     public static void resetDefaultDatabasePath() {
         databasePath = DEFAULT_DB_PATH;
     }
 
     /**
-     * Opens a new SQLite connection with foreign key constraints enabled.
+     * Opens a new connection to the database.
      *
-     * <p>The parent folder of the database file is created if it is missing. If the database is
-     * locked, the connection waits up to 5 seconds before it reports an error.</p>
+     * <p>The folder for the database is created if needed. The connection does not allow links to records
+     * that do not exist, and if the database is busy it waits up to 5 seconds before giving up.</p>
      *
-     * @return a new open connection, which the caller must close
+     * @return an open connection, which you must close
      * @throws SQLException if the folder cannot be created or the database cannot be opened
      */
     public static Connection getConnection() throws SQLException {
@@ -89,26 +91,31 @@ public final class Database {
         try (Statement stmt = connection.createStatement()) {
             stmt.execute("PRAGMA foreign_keys = ON;");
             stmt.execute("PRAGMA busy_timeout = 5000;");
+        } catch (SQLException e) {
+            connection.close();
+            throw e;
         }
         return connection;
     }
 
     /**
-     * Creates or safely migrates the SQLite schema without losing existing data,
-     * and seeds default demo accounts and system settings if absent.
+     * Sets up the database so the application can use it. Existing data is kept.
      *
-     * <p>The steps are run in this order:</p>
+     * <p>It does these things in order:</p>
      * <ol>
-     *   <li>Create the tables that do not exist.</li>
-     *   <li>Add columns that are missing from tables made by older versions.</li>
-     *   <li>Create the indexes.</li>
-     *   <li>Add the default settings and demo accounts that do not exist.</li>
+     *   <li>Creates any missing tables.</li>
+     *   <li>Adds any columns that are missing from older databases.</li>
+     *   <li>Checks that no two users share an email address, Google account or GitHub account.</li>
+     *   <li>Creates any missing indexes.</li>
+     *   <li>Adds any missing default settings.</li>
+     *   <li>If there are no users at all, creates the three demo accounts.</li>
      * </ol>
      *
-     * <p>It is safe to call this method more than once, because each step skips what already exists.
-     * The steps do not run in one transaction, so changes made before an error are kept.</p>
+     * <p>You can safely call this every time the application starts. If any step fails, all the changes
+     * are undone, so the database is never left half set up.</p>
      *
-     * @throws SQLException if the database cannot be opened, created or updated
+     * @throws SQLException if the database cannot be set up, or if two users share an email address,
+     *         Google account or GitHub account
      */
     public static void initialize() throws SQLException {
         String createEquipmentTable = """
@@ -253,30 +260,37 @@ public final class Database {
 
         try (Connection connection = getConnection();
              Statement stmt = connection.createStatement()) {
-            stmt.execute(createEquipmentTable);
-            stmt.execute(createTechniciansTable);
-            stmt.execute(createUsersTable);
-            stmt.execute(createRememberTokensTable);
-            stmt.execute(createPasswordResetTokensTable);
-            stmt.execute(createMaintenanceRequestsTable);
-            stmt.execute(createMaintenanceRecordsTable);
-            stmt.execute(createPreventiveLogsTable);
-            stmt.execute(createSettingsTable);
+            connection.setAutoCommit(false);
+            try {
+                stmt.execute(createEquipmentTable);
+                stmt.execute(createTechniciansTable);
+                stmt.execute(createUsersTable);
+                stmt.execute(createRememberTokensTable);
+                stmt.execute(createPasswordResetTokensTable);
+                stmt.execute(createMaintenanceRequestsTable);
+                stmt.execute(createMaintenanceRecordsTable);
+                stmt.execute(createPreventiveLogsTable);
+                stmt.execute(createSettingsTable);
 
-            migrateExistingTablesIfNeeded(connection);
-            createIndexes(stmt);
-            seedDefaultSettings(connection);
-            seedDefaultUsers(connection);
+                migrateExistingTablesIfNeeded(connection);
+                checkNoDuplicateAccounts(connection);
+                createIndexes(stmt);
+                seedDefaultSettings(connection);
+                seedDefaultUsers(connection);
+                connection.commit();
+            } catch (SQLException | RuntimeException e) {
+                connection.rollback();
+                throw e;
+            }
         }
     }
 
     /**
-     * Adds the columns that are missing from tables created by older versions of the application.
+     * Brings a database made by an older version up to date by adding the missing columns. Nothing is
+     * removed or changed.
      *
-     * <p>Columns are only added. Existing columns and data are not changed.</p>
-     *
-     * @param connection the open connection to use; it is not closed by this method
-     * @throws SQLException if a database error occurs
+     * @param connection an open connection, which this method leaves open
+     * @throws SQLException if a column cannot be added
      */
     private static void migrateExistingTablesIfNeeded(Connection connection) throws SQLException {
         // Users profile, email, and OAuth provider ID upgrades
@@ -320,16 +334,16 @@ public final class Database {
     }
 
     /**
-     * Adds a column to a table unless the table already has it.
+     * Adds a column to a table, unless the table already has it.
      *
-     * <p>The names and the definition are placed directly in the SQL text, so they must be fixed values
-     * from the code and never user input.</p>
+     * <p>The values go straight into the SQL command, so only use names written in the code, never text
+     * typed by a user.</p>
      *
-     * @param connection the open connection to use; it is not closed by this method
+     * @param connection an open connection, which this method leaves open
      * @param tableName the table to change
      * @param columnName the column to add
-     * @param columnDefinition the SQL type and constraints of the column
-     * @throws SQLException if a database error occurs
+     * @param columnDefinition the type of the column and its rules
+     * @throws SQLException if the column cannot be added
      */
     private static void addColumnIfMissing(Connection connection, String tableName,
                                            String columnName, String columnDefinition) throws SQLException {
@@ -341,15 +355,15 @@ public final class Database {
     }
 
     /**
-     * Checks whether a table has a column. The letter case of the column name is ignored.
+     * Checks whether a table already has a column. Capital and small letters are treated the same.
      *
-     * <p>The table name is placed directly in the SQL text, so it must never be user input.</p>
+     * <p>Never pass text typed by a user as the table name.</p>
      *
-     * @param connection the open connection to use; it is not closed by this method
-     * @param tableName the table to check
+     * @param connection an open connection, which this method leaves open
+     * @param tableName the table to look in
      * @param columnName the column to look for
-     * @return {@code true} if the column exists; {@code false} otherwise
-     * @throws SQLException if a database error occurs
+     * @return {@code true} if the table has the column
+     * @throws SQLException if the table cannot be read
      */
     private static boolean hasColumn(Connection connection, String tableName, String columnName) throws SQLException {
         String sql = "PRAGMA table_info(" + tableName + ");";
@@ -365,15 +379,53 @@ public final class Database {
     }
 
     /**
-     * Creates the indexes that do not exist.
+     * Makes sure no two users share an email address, Google account or GitHub account.
      *
-     * <p>Most of them only make searches faster. Three also enforce a rule: two users cannot have the
-     * same email address (ignoring letter case), Google account or GitHub account. Empty values are
-     * allowed more than once.</p>
+     * <p>Without this check, shared values would stop the application from starting with an error that
+     * does not say which users are affected.</p>
      *
-     * @param stmt the open statement to use; it is not closed by this method
-     * @throws SQLException if a database error occurs, for example because existing users already have
-     *         the same email address
+     * @param connection an open connection, which this method leaves open
+     * @throws SQLException naming the users, if any of them share one of these values
+     */
+    private static void checkNoDuplicateAccounts(Connection connection) throws SQLException {
+        requireUnique(connection, "LOWER(email)", "email", "email address");
+        requireUnique(connection, "google_subject", "google_subject", "Google account");
+        requireUnique(connection, "github_id", "github_id", "GitHub account");
+    }
+
+    /**
+     * Reports an error if two users have the same value in a column. Empty values are ignored.
+     *
+     * <p>The values go straight into the SQL command, so only use text written in the code.</p>
+     *
+     * @param connection an open connection, which this method leaves open
+     * @param expression what to compare, for example {@code LOWER(email)}
+     * @param column the column that must not be empty
+     * @param label the words used for this value in the error message
+     * @throws SQLException if two users share a value, or if the table cannot be read
+     */
+    private static void requireUnique(Connection connection, String expression, String column, String label)
+            throws SQLException {
+        String sql = "SELECT GROUP_CONCAT(username, ', ') FROM users"
+                + " WHERE " + column + " IS NOT NULL AND TRIM(" + column + ") <> ''"
+                + " GROUP BY " + expression + " HAVING COUNT(*) > 1 LIMIT 1;";
+        try (Statement stmt = connection.createStatement();
+             ResultSet rs = stmt.executeQuery(sql)) {
+            if (rs.next()) {
+                throw new SQLException("These users share the same " + label + ": " + rs.getString(1)
+                        + ". Change or clear it for all but one of them, then start the application again.");
+            }
+        }
+    }
+
+    /**
+     * Creates any missing indexes. Indexes make searching faster.
+     *
+     * <p>Three of them also stop two users from having the same email address, Google account or GitHub
+     * account. Empty values are allowed any number of times.</p>
+     *
+     * @param stmt an open statement, which this method leaves open
+     * @throws SQLException if an index cannot be created
      */
     private static void createIndexes(Statement stmt) throws SQLException {
         stmt.execute("CREATE INDEX IF NOT EXISTS idx_equipment_category ON equipment(category);");
@@ -406,10 +458,10 @@ public final class Database {
     }
 
     /**
-     * Adds the default application settings. Settings that already exist keep their values.
+     * Adds the default settings. A setting that already exists is not changed.
      *
-     * @param connection the open connection to use; it is not closed by this method
-     * @throws SQLException if a database error occurs
+     * @param connection an open connection, which this method leaves open
+     * @throws SQLException if the settings cannot be saved
      */
     private static void seedDefaultSettings(Connection connection) throws SQLException {
         Map<String, String> defaults = new LinkedHashMap<>();
@@ -432,16 +484,19 @@ public final class Database {
     }
 
     /**
-     * Adds the demo administrator, technician and student accounts that do not exist.
+     * Creates the demo administrator, technician and student accounts, but only when the database has no
+     * users. A demo account that you delete or rename is therefore not created again.
      *
-     * <p>If a demo account already exists, only its email address is filled in when it is empty. The
-     * usernames and passwords come from {@link AuthService}.</p>
+     * <p>Their usernames and passwords are written in {@link AuthService}, so change the passwords before
+     * real use.</p>
      *
-     * @param connection the open connection to use; it is not closed by this method
-     * @throws SQLException if a database error occurs
+     * <p>If there are already users, this only adds the email address to a demo account that has none.</p>
+     *
+     * @param connection an open connection, which this method leaves open
+     * @throws SQLException if the accounts cannot be saved
      */
     private static void seedDefaultUsers(Connection connection) throws SQLException {
-        if (!userExists(connection, AuthService.DEMO_ADMIN_USERNAME)) {
+        if (!hasAnyUser(connection)) {
             insertSeedUser(
                     connection,
                     "System Administrator",
@@ -451,12 +506,6 @@ public final class Database {
                     Role.ADMIN,
                     null
             );
-        } else {
-            backfillDemoEmailIfEmpty(connection, AuthService.DEMO_ADMIN_USERNAME, "admin@equipmentcare.local");
-        }
-
-        if (!userExists(connection, AuthService.DEMO_TECH_USERNAME)) {
-            int technicianId = ensureDemoTechnicianRecord(connection);
             insertSeedUser(
                     connection,
                     "Daniel Kiprop",
@@ -464,13 +513,8 @@ public final class Database {
                     "tech@equipmentcare.local",
                     AuthService.DEMO_TECH_PASSWORD,
                     Role.TECHNICIAN,
-                    technicianId
+                    ensureDemoTechnicianRecord(connection)
             );
-        } else {
-            backfillDemoEmailIfEmpty(connection, AuthService.DEMO_TECH_USERNAME, "tech@equipmentcare.local");
-        }
-
-        if (!userExists(connection, AuthService.DEMO_STUDENT_USERNAME)) {
             insertSeedUser(
                     connection,
                     "Faith Njeri",
@@ -480,21 +524,24 @@ public final class Database {
                     Role.STUDENT,
                     null
             );
-        } else {
-            backfillDemoEmailIfEmpty(connection, AuthService.DEMO_STUDENT_USERNAME, "student@equipmentcare.local");
+            return;
         }
+
+        backfillDemoEmailIfEmpty(connection, AuthService.DEMO_ADMIN_USERNAME, "admin@equipmentcare.local");
+        backfillDemoEmailIfEmpty(connection, AuthService.DEMO_TECH_USERNAME, "tech@equipmentcare.local");
+        backfillDemoEmailIfEmpty(connection, AuthService.DEMO_STUDENT_USERNAME, "student@equipmentcare.local");
     }
 
     /**
-     * Sets the email address of a demo account and marks it as verified.
+     * Gives a demo account its email address and marks the address as verified.
      *
-     * <p>Nothing is changed if the account already has an email address or if another user has the
-     * default one.</p>
+     * <p>Nothing happens if the account already has an email address, or if another user is using this
+     * one.</p>
      *
-     * @param connection the open connection to use; it is not closed by this method
-     * @param username the username of the demo account, in any letter case
-     * @param defaultEmail the email address to set
-     * @throws SQLException if a database error occurs
+     * @param connection an open connection, which this method leaves open
+     * @param username the demo account's username
+     * @param defaultEmail the email address to add
+     * @throws SQLException if the account cannot be updated
      */
     private static void backfillDemoEmailIfEmpty(Connection connection, String username, String defaultEmail)
             throws SQLException {
@@ -514,38 +561,35 @@ public final class Database {
     }
 
     /**
-     * Checks whether a username is taken. Letter case is ignored.
+     * Checks whether the database has at least one user.
      *
-     * @param connection the open connection to use; it is not closed by this method
-     * @param username the username to look for
-     * @return {@code true} if a user has this username; {@code false} otherwise
-     * @throws SQLException if a database error occurs
+     * @param connection an open connection, which this method leaves open
+     * @return {@code true} if there is a user
+     * @throws SQLException if the users cannot be read
      */
-    private static boolean userExists(Connection connection, String username) throws SQLException {
-        String sql = "SELECT 1 FROM users WHERE LOWER(username) = LOWER(?) LIMIT 1;";
-        try (PreparedStatement ps = connection.prepareStatement(sql)) {
-            ps.setString(1, username);
-            try (ResultSet rs = ps.executeQuery()) {
-                return rs.next();
-            }
+    private static boolean hasAnyUser(Connection connection) throws SQLException {
+        String sql = "SELECT 1 FROM users LIMIT 1;";
+        try (Statement stmt = connection.createStatement();
+             ResultSet rs = stmt.executeQuery(sql)) {
+            return rs.next();
         }
     }
 
     /**
-     * Finds or creates the technician profile for the demo technician account.
+     * Gets the technician profile for the demo technician account, creating it if needed.
      *
-     * <p>The first technician that is not linked to a user is used, whoever it belongs to. A new demo
-     * profile is created only if every technician is already linked.</p>
+     * <p>A profile is reused only if it has the demo email address, so the demo account never takes over
+     * a real technician's profile.</p>
      *
-     * @param connection the open connection to use; it is not closed by this method
-     * @return the ID of the technician profile
-     * @throws SQLException if a database error occurs or the new profile's ID is not returned
+     * @param connection an open connection, which this method leaves open
+     * @return the ID number of the profile
+     * @throws SQLException if the profile cannot be read or created
      */
     private static int ensureDemoTechnicianRecord(Connection connection) throws SQLException {
         String findSql = """
-                SELECT t.id FROM technicians t
-                WHERE t.id NOT IN (SELECT technician_id FROM users WHERE technician_id IS NOT NULL)
-                ORDER BY t.id ASC LIMIT 1;
+                SELECT id FROM technicians
+                WHERE LOWER(email) = 'tech@equipmentcare.local'
+                ORDER BY id ASC LIMIT 1;
                 """;
         try (PreparedStatement ps = connection.prepareStatement(findSql);
              ResultSet rs = ps.executeQuery()) {
@@ -558,33 +602,35 @@ public final class Database {
                 INSERT INTO technicians (full_name, specialization, phone_number, availability_status, email, active)
                 VALUES (?, ?, ?, ?, ?, 1);
                 """;
-        try (PreparedStatement ps = connection.prepareStatement(insertTechSql, Statement.RETURN_GENERATED_KEYS)) {
+        try (PreparedStatement ps = connection.prepareStatement(insertTechSql)) {
             ps.setString(1, "Daniel Kiprop");
             ps.setString(2, "IT & Electrical Systems");
             ps.setString(3, "+254 712 345 678");
             ps.setString(4, "Available");
             ps.setString(5, "tech@equipmentcare.local");
             ps.executeUpdate();
-            try (ResultSet keys = ps.getGeneratedKeys()) {
-                if (keys.next()) {
-                    return keys.getInt(1);
-                }
+        }
+        try (Statement stmt = connection.createStatement();
+             ResultSet rs = stmt.executeQuery("SELECT last_insert_rowid();")) {
+            if (rs.next()) {
+                return rs.getInt(1);
             }
         }
         throw new SQLException("Failed to create demo technician record.");
     }
 
     /**
-     * Adds an active user with a verified email address. The password is hashed before it is saved.
+     * Saves a new active user whose email address is marked as verified. The password is scrambled
+     * (hashed) first, so the real password is never saved.
      *
-     * @param connection the open connection to use; it is not closed by this method
-     * @param fullName the full name of the user
-     * @param username the username
-     * @param email the email address
-     * @param rawPassword the plain password to hash
-     * @param role the role of the user
-     * @param technicianId the ID of the linked technician profile, or {@code null} for none
-     * @throws SQLException if a database error occurs
+     * @param connection an open connection, which this method leaves open
+     * @param fullName the user's full name
+     * @param username the name used to sign in
+     * @param email the user's email address
+     * @param rawPassword the password as typed
+     * @param role administrator, technician or student
+     * @param technicianId the ID of the user's technician profile, or {@code null} if there is none
+     * @throws SQLException if the user cannot be saved
      */
     private static void insertSeedUser(Connection connection, String fullName, String username, String email,
                                        String rawPassword, Role role, Integer technicianId) throws SQLException {
@@ -609,7 +655,7 @@ public final class Database {
     }
 
     /**
-     * Creates the folder of the database file, including its parent folders, if it is missing.
+     * Creates the folder that holds the database file, if it does not exist yet.
      *
      * @throws SQLException if the folder cannot be created
      */
