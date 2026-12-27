@@ -34,4 +34,8 @@ public final class UiPalette {
     public static String actionColor(boolean emphasized) {
         return emphasized ? ACTION_GREEN : BRAND_GREEN;
     }
+
+    public static String borderColor() {
+        return BORDER;
+    }
 }
