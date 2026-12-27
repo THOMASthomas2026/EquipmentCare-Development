@@ -218,6 +218,10 @@ EquipmentCare is designed around three practical goals: keep equipment informati
 
 The normal journey is simple: start the application, authenticate, enter the dashboard for the current role, complete a task, and return to the shared workspace. A remembered session can skip the login form when its token is still valid; logout always returns the user to secure sign-in.
 
+## Visual hierarchy
+
+The interface uses green for identity and primary actions, white for working surfaces, mint for supporting surfaces, and muted green-gray for secondary text.
+
 ## Security notes
 
 Credentials, OAuth client secrets, and local database files are environment-specific. Keep them outside commits and use `oauth.properties.example` only as a configuration reference.
