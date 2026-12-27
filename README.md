@@ -230,6 +230,10 @@ The project is still in development. Manual usability review, complete OAuth set
 
 A normal local workflow is: inspect the task, update the relevant controller/service/view, run tests, review the diff, and commit a focused change.
 
+## Release checklist
+
+Before a demonstration build, confirm that the application starts, authentication routes correctly, role restrictions hold, database initialization succeeds, and the main FXML views load.
+
 ## Accessibility intent
 
 Labels, focus states, readable contrast, clear role-based navigation, and predictable form behavior are part of the UI refinement work.
