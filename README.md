@@ -242,6 +242,10 @@ Keep commits focused, avoid committing credentials or local databases, and expla
 
 Feature work should be developed on a short-lived branch and merged into `main` only after the relevant tests and review checks are complete.
 
+## Commit messages
+
+Commit messages use a clear imperative subject with a scope where useful, such as `docs(readme): ...` or `style(theme): ...`.
+
 ## Accessibility intent
 
 Labels, focus states, readable contrast, clear role-based navigation, and predictable form behavior are part of the UI refinement work.
