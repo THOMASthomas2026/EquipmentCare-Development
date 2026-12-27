@@ -9,24 +9,28 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.sql.Types;
 import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.logging.Logger;
 
 /**
- * Data Access Object for preventive maintenance schedules and service completion logs.
+ * Saves and finds records of preventive maintenance: routine work done to stop equipment breaking.
  *
- * <p>A log starts as a planned job with the status "Scheduled" and becomes a service record when it
- * is completed. A job that was not planned can also be saved directly as completed.</p>
+ * <p>A job starts as "Scheduled" and becomes "Completed" once the work is done. Work that was never
+ * scheduled can be saved as completed straight away.</p>
  *
- * <p>Each public method opens its own connection with {@link Database#getConnection()} and closes
- * it before it returns. This class does not check whether the values are valid or whether the user
- * is allowed to make the change. The caller must do this first.</p>
+ * <p>Every method opens its own connection and closes it when it is done. These methods do not check
+ * that the user is allowed to make the change. Do that before calling them.</p>
  */
 public class PreventiveMaintenanceDAO {
 
+    /** Records problems found in the saved data. */
+    private static final Logger LOGGER = Logger.getLogger(PreventiveMaintenanceDAO.class.getName());
+
     /**
-     * Shared start of every query that reads logs. It adds the name and location of the equipment and
-     * the name of the technician.
+     * The first part of every search. It also fetches the equipment's name and location and the
+     * technician's name.
      */
     private static final String BASE_SELECT = """
             SELECT pm.id, pm.equipment_id, e.name AS equipment_name, e.location AS equipment_location,
@@ -39,15 +43,11 @@ public class PreventiveMaintenanceDAO {
             """;
 
     /**
-     * Saves a new preventive maintenance log and stores the generated ID in the given object.
+     * Saves a new job and gives it an ID number. The equipment's maintenance dates do not change.
      *
-     * <p>This does not change the maintenance dates of the equipment.</p>
-     *
-     * @param log the log to save; its current ID is ignored and its scheduled date must not be
-     *         {@code null}
-     * @return the same object, with its new ID
-     * @throws SQLException if a database error occurs, for example because the equipment does not exist
-     *         or the status is not allowed
+     * @param log the job to save; it needs a scheduled date, a summary and a status
+     * @return the same object, now with its new ID
+     * @throws SQLException if it cannot be saved, for example because the equipment does not exist
      */
     public PreventiveMaintenanceLog insert(PreventiveMaintenanceLog log) throws SQLException {
         String sql = """
@@ -56,12 +56,13 @@ public class PreventiveMaintenanceDAO {
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?);
                 """;
         try (Connection conn = Database.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+             PreparedStatement ps = conn.prepareStatement(sql)) {
             bindParams(ps, log);
             ps.executeUpdate();
-            try (ResultSet keys = ps.getGeneratedKeys()) {
-                if (keys.next()) {
-                    log.setId(keys.getInt(1));
+            try (Statement stmt = conn.createStatement();
+                 ResultSet rs = stmt.executeQuery("SELECT last_insert_rowid();")) {
+                if (rs.next()) {
+                    log.setId(rs.getInt(1));
                 }
             }
             return log;
@@ -69,27 +70,27 @@ public class PreventiveMaintenanceDAO {
     }
 
     /**
-     * Atomically marks a scheduled preventive maintenance task completed (or logs an ad-hoc completion)
-     * and updates the equipment's last/next maintenance dates in a single transaction.
+     * Records that maintenance has been done and updates the equipment's maintenance dates. Both changes
+     * are saved together: if one fails, neither is kept.
      *
-     * <p>If an existing log ID is given, that log is updated. Otherwise a new completed log is added,
-     * with the completed date also used as its scheduled date.</p>
+     * <ul>
+     *   <li>Only a job that is still "Scheduled", for the same equipment, can be completed.</li>
+     *   <li>If you record older work than the last maintenance on file, the equipment's dates do not
+     *       change.</li>
+     *   <li>If you give no next date, a later planned date is kept. The date of the job just completed is
+     *       removed.</li>
+     * </ul>
      *
-     * <p>This method does not check that the existing log is found, that it is still scheduled, or that
-     * it belongs to the given equipment. The caller must check this first.</p>
-     *
-     * @param existingLogId the ID of the log to complete; {@code null}, zero or a negative number adds
-     *         a new log
-     * @param equipmentId the ID of the equipment whose maintenance dates are updated
-     * @param technicianId the ID of the technician who did the work; {@code null} keeps the technician
-     *         of an existing log and leaves a new log without one
-     * @param summary the summary of the work; must not be {@code null}
-     * @param notes the notes about the work; {@code null} is saved as an empty string
-     * @param cost the cost of the work
-     * @param completedDate the date when the work was completed; must not be {@code null}
-     * @param nextMaintenanceDate the next maintenance date of the equipment; {@code null} removes the
-     *         current one
-     * @throws SQLException if a database error occurs; the changes are rolled back
+     * @param existingLogId the scheduled job being completed; {@code null}, zero or less records work that
+     *         was not scheduled
+     * @param equipmentId the ID of the equipment
+     * @param technicianId who did the work; {@code null} keeps the technician already on the job
+     * @param summary a short description of the work; cannot be {@code null}
+     * @param notes extra notes; may be {@code null}
+     * @param cost what the work cost
+     * @param completedDate the day the work was done; cannot be {@code null}
+     * @param nextMaintenanceDate the day the work is next due, or {@code null}
+     * @throws SQLException if the job cannot be completed or saved; nothing is changed
      */
     public void completePreventiveMaintenance(Integer existingLogId, int equipmentId, Integer technicianId,
                                               String summary, String notes, double cost,
@@ -97,6 +98,7 @@ public class PreventiveMaintenanceDAO {
         Connection conn = Database.getConnection();
         try {
             conn.setAutoCommit(false);
+            String scheduledDate = null;
             if (existingLogId != null && existingLogId > 0) {
                 String updateLog = """
                         UPDATE preventive_maintenance_logs
@@ -106,8 +108,9 @@ public class PreventiveMaintenanceDAO {
                             notes = ?,
                             cost = ?,
                             status = 'Completed'
-                        WHERE id = ?;
+                        WHERE id = ? AND equipment_id = ? AND status = 'Scheduled';
                         """;
+                scheduledDate = findScheduledDate(conn, existingLogId);
                 try (PreparedStatement ps = conn.prepareStatement(updateLog)) {
                     if (technicianId != null) {
                         ps.setInt(1, technicianId);
@@ -119,7 +122,11 @@ public class PreventiveMaintenanceDAO {
                     ps.setString(4, notes == null ? "" : notes.trim());
                     ps.setDouble(5, cost);
                     ps.setInt(6, existingLogId);
-                    ps.executeUpdate();
+                    ps.setInt(7, equipmentId);
+                    if (ps.executeUpdate() == 0) {
+                        throw new SQLException("This job cannot be completed. It may already be completed "
+                                + "or cancelled, or belong to other equipment.");
+                    }
                 }
             } else {
                 String insertLog = """
@@ -143,11 +150,24 @@ public class PreventiveMaintenanceDAO {
                 }
             }
 
+            // Column names on the right-hand side hold the values from before this update.
             String updateEq = """
                     UPDATE equipment
-                    SET last_maintenance_date = ?,
-                        next_maintenance_date = ?
-                    WHERE id = ?;
+                    SET last_maintenance_date =
+                            CASE WHEN date(last_maintenance_date) = last_maintenance_date
+                                      AND last_maintenance_date > ?1
+                                 THEN last_maintenance_date ELSE ?1 END,
+                        next_maintenance_date =
+                            CASE WHEN date(last_maintenance_date) = last_maintenance_date
+                                      AND last_maintenance_date > ?1
+                                 THEN next_maintenance_date
+                                 WHEN ?2 IS NOT NULL THEN ?2
+                                 WHEN date(next_maintenance_date) = next_maintenance_date
+                                      AND next_maintenance_date > ?1
+                                      AND next_maintenance_date IS NOT ?3
+                                 THEN next_maintenance_date
+                                 ELSE NULL END
+                    WHERE id = ?4;
                     """;
             try (PreparedStatement ps = conn.prepareStatement(updateEq)) {
                 ps.setString(1, completedDate.toString());
@@ -156,12 +176,15 @@ public class PreventiveMaintenanceDAO {
                 } else {
                     ps.setNull(2, Types.VARCHAR);
                 }
-                ps.setInt(3, equipmentId);
-                ps.executeUpdate();
+                ps.setString(3, scheduledDate);
+                ps.setInt(4, equipmentId);
+                if (ps.executeUpdate() == 0) {
+                    throw new SQLException("The equipment no longer exists.");
+                }
             }
 
             conn.commit();
-        } catch (SQLException e) {
+        } catch (SQLException | RuntimeException e) {
             try {
                 conn.rollback();
             } catch (SQLException ignored) {
@@ -177,11 +200,11 @@ public class PreventiveMaintenanceDAO {
     }
 
     /**
-     * Deletes a preventive maintenance log. The maintenance dates of the equipment do not change.
+     * Deletes a job. The equipment's maintenance dates do not change.
      *
-     * @param id the ID of the log to delete
-     * @return {@code true} if the log was deleted; {@code false} if no log has this ID
-     * @throws SQLException if a database error occurs
+     * @param id the ID of the job
+     * @return {@code true} if it was deleted; {@code false} if no job has this ID
+     * @throws SQLException if it cannot be deleted
      */
     public boolean delete(int id) throws SQLException {
         String sql = "DELETE FROM preventive_maintenance_logs WHERE id = ?;";
@@ -193,10 +216,10 @@ public class PreventiveMaintenanceDAO {
     }
 
     /**
-     * Gets the preventive maintenance logs of all equipment and all technicians.
+     * Gets every job for all equipment and technicians.
      *
-     * @return the logs, with scheduled jobs first and then ordered by scheduled date, earliest first
-     * @throws SQLException if a database error occurs
+     * @return scheduled jobs first, then the rest, each with the earliest date first
+     * @throws SQLException if the database cannot be read
      */
     public List<PreventiveMaintenanceLog> findAll() throws SQLException {
         String sql = BASE_SELECT + " ORDER BY CASE WHEN pm.status = 'Scheduled' THEN 0 ELSE 1 END, pm.scheduled_date ASC, pm.id DESC;";
@@ -204,11 +227,11 @@ public class PreventiveMaintenanceDAO {
     }
 
     /**
-     * Finds the preventive maintenance logs of an equipment item.
+     * Gets the jobs for one piece of equipment.
      *
      * @param equipmentId the ID of the equipment
-     * @return the matching logs, newest first
-     * @throws SQLException if a database error occurs
+     * @return the jobs, newest first
+     * @throws SQLException if the database cannot be read
      */
     public List<PreventiveMaintenanceLog> findByEquipmentId(int equipmentId) throws SQLException {
         String sql = BASE_SELECT + " WHERE pm.equipment_id = ? ORDER BY pm.id DESC;";
@@ -216,38 +239,36 @@ public class PreventiveMaintenanceDAO {
     }
 
     /**
-     * Finds the preventive maintenance logs that are assigned to a technician.
+     * Gets the jobs given to one technician, whatever their status.
      *
      * @param technicianId the ID of the technician
-     * @return the matching logs with any status, ordered by scheduled date, earliest first
-     * @throws SQLException if a database error occurs
+     * @return the jobs, earliest scheduled date first
+     * @throws SQLException if the database cannot be read
      */
     public List<PreventiveMaintenanceLog> findByTechnicianId(int technicianId) throws SQLException {
         String sql = BASE_SELECT + " WHERE pm.technician_id = ? ORDER BY pm.scheduled_date ASC, pm.id DESC;";
         return query(sql, ps -> ps.setInt(1, technicianId));
     }
 
-    /**
-     * Sets the parameters of a query before it is run.
-     */
+    /** Fills in the values of a search before it runs. */
     @FunctionalInterface
     private interface Binder {
         /**
-         * Sets the parameters of the statement.
+         * Fills in the values.
          *
-         * @param ps the statement to fill in
-         * @throws SQLException if a parameter cannot be set
+         * @param ps the search command
+         * @throws SQLException if a value cannot be set
          */
         void bind(PreparedStatement ps) throws SQLException;
     }
 
     /**
-     * Runs a query and converts every row to a preventive maintenance log.
+     * Runs a search and returns the jobs found.
      *
-     * @param sql the query to run
-     * @param binder sets the parameters of the query, or {@code null} if it has none
-     * @return the logs in the order of the query
-     * @throws SQLException if a database error occurs
+     * @param sql the search
+     * @param binder fills in the values, or {@code null} if there are none
+     * @return the jobs
+     * @throws SQLException if the database cannot be read
      */
     private List<PreventiveMaintenanceLog> query(String sql, Binder binder) throws SQLException {
         List<PreventiveMaintenanceLog> list = new ArrayList<>();
@@ -266,13 +287,11 @@ public class PreventiveMaintenanceDAO {
     }
 
     /**
-     * Fills in the eight parameters of the insert statement.
+     * Puts a job's values into the save command.
      *
-     * <p>The order must match the columns in {@link #insert(PreventiveMaintenanceLog)}.</p>
-     *
-     * @param ps the statement to fill in
-     * @param log the log that provides the values; its scheduled date must not be {@code null}
-     * @throws SQLException if a parameter cannot be set
+     * @param ps the command to fill in
+     * @param log the job being saved
+     * @throws SQLException if a value cannot be set
      */
     private void bindParams(PreparedStatement ps, PreventiveMaintenanceLog log) throws SQLException {
         ps.setInt(1, log.getEquipmentId());
@@ -294,12 +313,48 @@ public class PreventiveMaintenanceDAO {
     }
 
     /**
-     * Creates a preventive maintenance log from the current row of a result.
+     * Gets the scheduled date of a job, as saved.
      *
-     * @param rs the result of a {@link #BASE_SELECT} query, already placed on the row to read
-     * @return a new log with the values of the row
-     * @throws SQLException if a column cannot be read
-     * @throws java.time.format.DateTimeParseException if a stored date is not valid
+     * @param conn the connection to use
+     * @param logId the ID of the job
+     * @return the date text, or {@code null} if there is no such job
+     * @throws SQLException if the database cannot be read
+     */
+    private String findScheduledDate(Connection conn, int logId) throws SQLException {
+        String sql = "SELECT scheduled_date FROM preventive_maintenance_logs WHERE id = ?;";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, logId);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getString(1) : null;
+            }
+        }
+    }
+
+    /**
+     * Reads a saved date. A damaged date is logged and treated as empty, so that one bad value does not
+     * stop a whole list from loading.
+     *
+     * @param dateText the saved text; may be {@code null}
+     * @return the date, or {@code null} if there is none or it cannot be read
+     */
+    private LocalDate parseDate(String dateText) {
+        if (dateText == null || dateText.isBlank()) {
+            return null;
+        }
+        try {
+            return LocalDate.parse(dateText.trim());
+        } catch (DateTimeParseException e) {
+            LOGGER.warning("Ignoring a date that cannot be read: " + dateText);
+            return null;
+        }
+    }
+
+    /**
+     * Turns one row from the database into a job.
+     *
+     * @param rs the results, positioned on the row to read
+     * @return the job
+     * @throws SQLException if the row cannot be read
      */
     private PreventiveMaintenanceLog mapRow(ResultSet rs) throws SQLException {
         PreventiveMaintenanceLog log = new PreventiveMaintenanceLog();
@@ -312,10 +367,8 @@ public class PreventiveMaintenanceDAO {
         log.setTechnicianId(rs.wasNull() ? null : rawTechId);
         log.setTechnicianName(rs.getString("technician_name"));
 
-        String sched = rs.getString("scheduled_date");
-        log.setScheduledDate(sched != null && !sched.isBlank() ? LocalDate.parse(sched) : null);
-        String comp = rs.getString("completed_date");
-        log.setCompletedDate(comp != null && !comp.isBlank() ? LocalDate.parse(comp) : null);
+        log.setScheduledDate(parseDate(rs.getString("scheduled_date")));
+        log.setCompletedDate(parseDate(rs.getString("completed_date")));
 
         log.setSummary(rs.getString("summary"));
         log.setNotes(rs.getString("notes"));
