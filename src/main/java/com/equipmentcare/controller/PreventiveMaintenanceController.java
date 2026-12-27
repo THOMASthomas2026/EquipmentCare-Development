@@ -96,7 +96,7 @@ public class PreventiveMaintenanceController {
         equipmentScheduleTable.getSelectionModel().selectedItemProperty().addListener((obs, o, eq) -> {
             if (eq != null) {
                 equipmentCombo.setValue(eq);
-                if (summaryField.getText().isBlank()) {
+                if (summaryField.getText() == null || summaryField.getText().isBlank()) {
                     summaryField.setText("Routine preventive inspection & servicing");
                 }
             }
@@ -382,8 +382,8 @@ public class PreventiveMaintenanceController {
         }
         try {
             double cost = Double.parseDouble(text.trim());
-            if (cost < 0) {
-                throw new IllegalArgumentException("Cost cannot be negative.");
+            if (!Double.isFinite(cost) || cost < 0) {
+                throw new IllegalArgumentException("Cost must be a non-negative finite number.");
             }
             return cost;
         } catch (NumberFormatException e) {

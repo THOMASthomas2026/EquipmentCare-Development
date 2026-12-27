@@ -27,6 +27,7 @@ import javafx.scene.layout.HBox;
 
 import java.sql.SQLException;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Controller for registering, editing, monitoring workload, and managing technicians.
@@ -311,14 +312,14 @@ public class TechnicianController {
 
     private void loadTechnicians() {
         try {
-            String query = searchField.getText() == null ? "" : searchField.getText().trim().toLowerCase();
+            String query = searchField.getText() == null ? "" : searchField.getText().trim().toLowerCase(Locale.ROOT);
             String filter = availabilityFilterCombo.getValue();
             List<Technician> list = technicianService.getAllTechnicians().stream()
                     .filter(t -> query.isEmpty()
-                            || t.getFullName().toLowerCase().contains(query)
-                            || t.getSpecialization().toLowerCase().contains(query)
-                            || t.getPhoneNumber().toLowerCase().contains(query)
-                            || t.getEmail().toLowerCase().contains(query))
+                            || safeLower(t.getFullName()).contains(query)
+                            || safeLower(t.getSpecialization()).contains(query)
+                            || safeLower(t.getPhoneNumber()).contains(query)
+                            || safeLower(t.getEmail()).contains(query))
                     .filter(t -> {
                         if (filter == null || "All".equals(filter)) {
                             return true;
@@ -333,6 +334,10 @@ public class TechnicianController {
         } catch (SQLException e) {
             UiHelper.showErrorBanner(feedbackBanner, "Could not load technicians: " + e.getMessage());
         }
+    }
+
+    private static String safeLower(String text) {
+        return text == null ? "" : text.toLowerCase(Locale.ROOT);
     }
 
     private void populateForm(Technician technician) {

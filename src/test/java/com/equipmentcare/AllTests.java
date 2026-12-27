@@ -44,6 +44,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Base64;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
@@ -255,6 +256,32 @@ class AuthProfileAndPhotoTest {
         User updated = userService.updateOwnProfile("Student One Updated", "stud1.new@campus.edu");
         assertEquals(Role.STUDENT, updated.getRole());
         assertEquals("stud1.new@campus.edu", updated.getEmail());
+    }
+
+    @Test
+    void oauthIdentityWithoutProviderIsRejected() {
+        OAuthService oauthService = new OAuthService();
+        OAuthService.OAuthIdentity identity =
+                new OAuthService.OAuthIdentity(null, "provider-id", "", false, "Unknown User");
+
+        assertThrows(SecurityException.class, () -> oauthService.completeAuthenticatedIdentity(identity));
+    }
+
+    @Test
+    void oauthEmailNormalizationDoesNotDependOnDefaultLocale() throws Exception {
+        Locale previousLocale = Locale.getDefault();
+        try {
+            Locale.setDefault(Locale.forLanguageTag("tr-TR"));
+            OAuthService.OAuthIdentity identity = new OAuthService.OAuthIdentity(
+                    OAuthService.Provider.GOOGLE, "locale-normalization-user",
+                    "Iris.I@example.com", true, "Iris");
+
+            User created = new OAuthService().completeAuthenticatedIdentity(identity);
+
+            assertEquals("iris.i@example.com", created.getEmail());
+        } finally {
+            Locale.setDefault(previousLocale);
+        }
     }
 
     @Test

@@ -228,16 +228,20 @@ public class ReportsController {
 
     private void applyRecordFilter() {
         String q = recordSearchField == null || recordSearchField.getText() == null
-                ? "" : recordSearchField.getText().trim().toLowerCase();
+                ? "" : recordSearchField.getText().trim().toLowerCase(Locale.ROOT);
         List<MaintenanceRecord> filtered = cachedRecords.stream()
                 .filter(r -> q.isEmpty()
                         || String.valueOf(r.getRequestId()).contains(q)
-                        || r.getEquipmentName().toLowerCase().contains(q)
-                        || r.getTechnicianName().toLowerCase().contains(q)
-                        || r.getActionTaken().toLowerCase().contains(q)
-                        || r.getPartsUsed().toLowerCase().contains(q))
+                        || safeLower(r.getEquipmentName()).contains(q)
+                        || safeLower(r.getTechnicianName()).contains(q)
+                        || safeLower(r.getActionTaken()).contains(q)
+                        || safeLower(r.getPartsUsed()).contains(q))
                 .toList();
         recordsTable.setItems(FXCollections.observableArrayList(filtered));
+    }
+
+    private static String safeLower(String text) {
+        return text == null ? "" : text.toLowerCase(Locale.ROOT);
     }
 
     private void configureTables() {
