@@ -215,6 +215,8 @@ public final class UiHelper {
     }
 
     private static boolean isLightTheme() {
-        return "light".equalsIgnoreCase(THEME_STORE.get(THEME_KEY, "dark"));
+        // The reference authentication card is the light emerald variant.
+        // Users can still switch to the dark theme with the card toggle.
+        return "light".equalsIgnoreCase(THEME_STORE.get(THEME_KEY, "light"));
     }
 }
