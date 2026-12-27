@@ -19,6 +19,9 @@ public final class UiPalette {
     public static final String TEXT_MUTED = "#648171";
     public static final String BORDER = "#D6EBDD";
 
+    /**
+     * Returns whether the supplied value belongs to the brand color family.
+     */
     public static boolean isBrandColor(String color) {
         return color != null && (BRAND_GREEN.equalsIgnoreCase(color)
                 || ACTION_GREEN.equalsIgnoreCase(color)
