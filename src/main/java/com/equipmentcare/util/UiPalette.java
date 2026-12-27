@@ -25,4 +25,8 @@ public final class UiPalette {
                 || HOVER_GREEN.equalsIgnoreCase(color)
                 || DEEP_GREEN.equalsIgnoreCase(color));
     }
+
+    public static String actionColor(boolean emphasized) {
+        return emphasized ? ACTION_GREEN : BRAND_GREEN;
+    }
 }
