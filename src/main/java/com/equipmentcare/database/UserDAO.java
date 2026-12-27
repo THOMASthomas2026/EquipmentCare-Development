@@ -11,22 +11,24 @@ import java.sql.Statement;
 import java.sql.Types;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /**
- * Data Access Object for user accounts, profile details, photos, and provider links.
+ * Saves, finds and changes user accounts.
  *
- * <p>Usernames and email addresses are saved in lowercase, and searches for them ignore letter
- * case. The find methods return users with any status, so the caller must check
- * {@link User#isActive()} before a user is allowed to sign in.</p>
+ * <p>Usernames and email addresses are saved in small letters, so capital letters make no difference
+ * when searching. The search methods also return disabled users, so check {@link User#isActive()}
+ * before letting anyone sign in.</p>
  *
- * <p>Each public method opens its own connection with {@link Database#getConnection()} and closes
- * it before it returns. This class does not hash passwords, and it does not check whether the
- * values are valid or whether the user is allowed to make the change. The caller must do this
- * first.</p>
+ * <p>Every method opens its own connection and closes it when it is done. This class never scrambles
+ * (hashes) passwords, and does not check that the values make sense or that the change is allowed. Do
+ * that before calling it.</p>
  */
 public class UserDAO {
 
-    /** Shared start of every query that reads users. It adds the name of the linked technician. */
+    /**
+     * The first part of every search for users. It also fetches the technician's name.
+     */
     private static final String BASE_SELECT = """
             SELECT u.id, u.full_name, u.username,
                    COALESCE(u.email, '') AS email,
@@ -41,12 +43,12 @@ public class UserDAO {
             """;
 
     /**
-     * Saves a new user and stores the generated ID in the given object.
+     * Saves a new user and gives them an ID number.
      *
-     * @param user the user to save, with a password that is already hashed; its current ID is ignored
-     * @return the same object, with its new ID
-     * @throws SQLException if a database error occurs, for example because the username, email address,
-     *         technician or provider account is already used by another user
+     * @param user the user, with a password that is already hashed; any ID they have is ignored
+     * @return the same object, now with its new ID
+     * @throws SQLException if it cannot be saved, for example because the username or email address is
+     *         already used
      */
     public User insert(User user) throws SQLException {
         String sql = """
@@ -57,14 +59,14 @@ public class UserDAO {
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
                 """;
         try (Connection conn = Database.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+             PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, user.getFullName().trim());
-            ps.setString(2, user.getUsername().trim().toLowerCase());
-            ps.setString(3, normalizeEmail(user.getEmail()));
+            ps.setString(2, normalize(user.getUsername()));
+            ps.setString(3, normalize(user.getEmail()));
             ps.setInt(4, user.isEmailVerified() ? 1 : 0);
             ps.setString(5, user.getPasswordHash());
             ps.setString(6, user.getRole().name());
-            ps.setString(7, user.getStatus().trim().toUpperCase());
+            ps.setString(7, user.getStatus().trim().toUpperCase(Locale.ROOT));
             if (user.getTechnicianId() != null) {
                 ps.setInt(8, user.getTechnicianId());
             } else {
@@ -75,9 +77,10 @@ public class UserDAO {
             ps.setString(11, safeTrim(user.getGithubId()));
             ps.executeUpdate();
 
-            try (ResultSet keys = ps.getGeneratedKeys()) {
-                if (keys.next()) {
-                    user.setId(keys.getInt(1));
+            try (Statement stmt = conn.createStatement();
+                 ResultSet rs = stmt.executeQuery("SELECT last_insert_rowid();")) {
+                if (rs.next()) {
+                    user.setId(rs.getInt(1));
                 }
             }
             return user;
@@ -85,54 +88,64 @@ public class UserDAO {
     }
 
     /**
-     * Saves all the values of an existing user. The user is found by its ID.
+     * Saves changes to a user, including their role and status, so give the object their current values.
      *
-     * <p>This also replaces the password hash, role and status, so the object must hold their current
-     * values. To change only one value, use {@link #updateProfilePhoto(int, String)} or
-     * {@link #updateStatus(int, String)}.</p>
+     * <p>An empty password hash keeps the old password. Saving the user as disabled also cancels their
+     * "Remember Me" sign-ins and password reset links.</p>
      *
-     * @param user the user with its ID and new values
-     * @return {@code true} if the user was updated; {@code false} if no user has this ID
-     * @throws SQLException if a database error occurs, for example because the username, email address,
-     *         technician or provider account is already used by another user
+     * @param user the user, with their ID and new values
+     * @return {@code true} if it was saved; {@code false} if no user has this ID
+     * @throws SQLException if it cannot be saved; nothing is changed
      */
     public boolean update(User user) throws SQLException {
         String sql = """
                 UPDATE users
-                SET full_name = ?, username = ?, email = ?, email_verified = ?, password_hash = ?,
-                    role = ?, status = ?, technician_id = ?, profile_photo_path = ?,
-                    google_subject = ?, github_id = ?
-                WHERE id = ?;
+                SET full_name = ?1, username = ?2, email = ?3, email_verified = ?4,
+                    password_hash = CASE WHEN ?5 IS NULL OR TRIM(?5) = '' THEN password_hash ELSE ?5 END,
+                    role = ?6, status = ?7, technician_id = ?8, profile_photo_path = ?9,
+                    google_subject = ?10, github_id = ?11
+                WHERE id = ?12;
                 """;
-        try (Connection conn = Database.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, user.getFullName().trim());
-            ps.setString(2, user.getUsername().trim().toLowerCase());
-            ps.setString(3, normalizeEmail(user.getEmail()));
-            ps.setInt(4, user.isEmailVerified() ? 1 : 0);
-            ps.setString(5, user.getPasswordHash());
-            ps.setString(6, user.getRole().name());
-            ps.setString(7, user.getStatus().trim().toUpperCase());
-            if (user.getTechnicianId() != null) {
-                ps.setInt(8, user.getTechnicianId());
-            } else {
-                ps.setNull(8, Types.INTEGER);
+        try (Connection conn = Database.getConnection()) {
+            conn.setAutoCommit(false);
+            try (PreparedStatement ps = conn.prepareStatement(sql)) {
+                ps.setString(1, user.getFullName().trim());
+                ps.setString(2, normalize(user.getUsername()));
+                ps.setString(3, normalize(user.getEmail()));
+                ps.setInt(4, user.isEmailVerified() ? 1 : 0);
+                ps.setString(5, user.getPasswordHash());
+                ps.setString(6, user.getRole().name());
+                String status = user.getStatus().trim().toUpperCase(Locale.ROOT);
+                ps.setString(7, status);
+                if (user.getTechnicianId() != null) {
+                    ps.setInt(8, user.getTechnicianId());
+                } else {
+                    ps.setNull(8, Types.INTEGER);
+                }
+                ps.setString(9, safeTrim(user.getProfilePhotoPath()));
+                ps.setString(10, safeTrim(user.getGoogleSubject()));
+                ps.setString(11, safeTrim(user.getGithubId()));
+                ps.setInt(12, user.getId());
+                boolean updated = ps.executeUpdate() > 0;
+                if (User.STATUS_DISABLED.equals(status)) {
+                    cancelSignInTokens(conn, user.getId());
+                }
+                conn.commit();
+                return updated;
+            } catch (SQLException | RuntimeException e) {
+                conn.rollback();
+                throw e;
             }
-            ps.setString(9, safeTrim(user.getProfilePhotoPath()));
-            ps.setString(10, safeTrim(user.getGoogleSubject()));
-            ps.setString(11, safeTrim(user.getGithubId()));
-            ps.setInt(12, user.getId());
-            return ps.executeUpdate() > 0;
         }
     }
 
     /**
-     * Changes only the profile photo path of a user. The photo file itself is not changed.
+     * Changes only a user's profile photo. The picture file itself is not touched.
      *
      * @param userId the ID of the user
-     * @param photoPath the new path; {@code null} or blank removes the photo from the profile
-     * @return {@code true} if the user was updated; {@code false} if no user has this ID
-     * @throws SQLException if a database error occurs
+     * @param photoPath where the new photo is; empty removes the photo
+     * @return {@code true} if it was saved; {@code false} if no user has this ID
+     * @throws SQLException if it cannot be saved
      */
     public boolean updateProfilePhoto(int userId, String photoPath) throws SQLException {
         String sql = "UPDATE users SET profile_photo_path = ? WHERE id = ?;";
@@ -145,87 +158,97 @@ public class UserDAO {
     }
 
     /**
-     * Changes only the status of a user. Saved Remember-Me sessions are not revoked.
+     * Turns a user account on or off.
+     *
+     * <p>Disabling an account also cancels its "Remember Me" sign-ins and password reset links, so they
+     * do not work again if the account is turned back on.</p>
      *
      * @param userId the ID of the user
-     * @param status {@link User#STATUS_ACTIVE} or {@link User#STATUS_DISABLED}, in any letter case
-     * @return {@code true} if the user was updated; {@code false} if no user has this ID
-     * @throws SQLException if a database error occurs, for example because the status is not allowed
+     * @param status {@link User#STATUS_ACTIVE} or {@link User#STATUS_DISABLED}
+     * @return {@code true} if it was saved; {@code false} if no user has this ID
+     * @throws SQLException if it cannot be saved; nothing is changed
      */
     public boolean updateStatus(int userId, String status) throws SQLException {
         String sql = "UPDATE users SET status = ? WHERE id = ?;";
-        try (Connection conn = Database.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, status.trim().toUpperCase());
-            ps.setInt(2, userId);
-            return ps.executeUpdate() > 0;
+        String newStatus = status.trim().toUpperCase(Locale.ROOT);
+        try (Connection conn = Database.getConnection()) {
+            conn.setAutoCommit(false);
+            try (PreparedStatement ps = conn.prepareStatement(sql)) {
+                ps.setString(1, newStatus);
+                ps.setInt(2, userId);
+                boolean updated = ps.executeUpdate() > 0;
+                if (User.STATUS_DISABLED.equals(newStatus)) {
+                    cancelSignInTokens(conn, userId);
+                }
+                conn.commit();
+                return updated;
+            } catch (SQLException | RuntimeException e) {
+                conn.rollback();
+                throw e;
+            }
         }
     }
 
     /**
      * Finds a user by username.
      *
-     * @param username the username to look for; must not be {@code null}
-     * @return the matching user, or {@code null} if there is none
-     * @throws SQLException if a database error occurs
+     * @param username the username
+     * @return the user, or {@code null} if there is none
+     * @throws SQLException if the database cannot be read
      */
     public User findByUsername(String username) throws SQLException {
         String sql = BASE_SELECT + " WHERE LOWER(u.username) = LOWER(?);";
-        return querySingle(sql, username.trim());
+        return username == null ? null : querySingle(sql, normalize(username));
     }
 
     /**
      * Finds a user by email address.
      *
-     * @param email the email address to look for
-     * @return the matching user, or {@code null} if there is none or the address is {@code null} or
-     *         blank
-     * @throws SQLException if a database error occurs
+     * @param email the email address
+     * @return the user, or {@code null} if there is none
+     * @throws SQLException if the database cannot be read
      */
     public User findByEmail(String email) throws SQLException {
         if (email == null || email.isBlank()) {
             return null;
         }
         String sql = BASE_SELECT + " WHERE TRIM(COALESCE(u.email, '')) <> '' AND LOWER(u.email) = LOWER(?);";
-        return querySingle(sql, email.trim());
+        return querySingle(sql, normalize(email));
     }
 
     /**
-     * Finds a user whose username or email address matches a text.
+     * Finds the user who typed a username or email address to sign in.
      *
-     * <p>If the text is the username of one user and the email address of another, only one of them is
-     * returned, and which one is not defined.</p>
+     * <p>If the text matches two different users: for text containing "@", the user who has verified that
+     * email address is chosen, then a username match. Otherwise the username match is chosen.</p>
      *
-     * @param identifier the username or email address to look for
-     * @return a matching user, or {@code null} if there is none or the text is {@code null} or blank
-     * @throws SQLException if a database error occurs
+     * @param identifier a username or email address
+     * @return the user, or {@code null} if there is none
+     * @throws SQLException if the database cannot be read
      */
     public User findByUsernameOrEmail(String identifier) throws SQLException {
         if (identifier == null || identifier.isBlank()) {
             return null;
         }
-        String trimmed = identifier.trim();
-        String sql = BASE_SELECT + """
-                 WHERE LOWER(u.username) = LOWER(?)
-                    OR (TRIM(COALESCE(u.email, '')) <> '' AND LOWER(u.email) = LOWER(?));
-                """;
-        try (Connection conn = Database.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, trimmed);
-            ps.setString(2, trimmed);
-            try (ResultSet rs = ps.executeQuery()) {
-                return rs.next() ? mapRow(rs) : null;
-            }
-        }
+        String value = normalize(identifier);
+        // Text with "@" means an email address: a verified owner of it comes before a username.
+        String order = value.contains("@")
+                ? " ORDER BY CASE WHEN LOWER(u.email) = ?1 AND u.email_verified = 1 THEN 0"
+                        + " WHEN LOWER(u.username) = ?1 THEN 1 ELSE 2 END, u.id LIMIT 1;"
+                : " ORDER BY CASE WHEN LOWER(u.username) = ?1 THEN 0 ELSE 1 END, u.id LIMIT 1;";
+        String sql = BASE_SELECT
+                + " WHERE LOWER(u.username) = ?1"
+                + " OR (TRIM(COALESCE(u.email, '')) <> '' AND LOWER(u.email) = ?1)"
+                + order;
+        return querySingle(sql, value);
     }
 
     /**
-     * Finds the user that is linked to a Google account.
+     * Finds the user connected to a Google account.
      *
-     * @param subject the exact Google account identifier to look for
-     * @return the matching user, or {@code null} if there is none or the identifier is {@code null}
-     *         or blank
-     * @throws SQLException if a database error occurs
+     * @param subject Google's ID for the account
+     * @return the user, or {@code null} if there is none
+     * @throws SQLException if the database cannot be read
      */
     public User findByGoogleSubject(String subject) throws SQLException {
         if (subject == null || subject.isBlank()) {
@@ -236,11 +259,11 @@ public class UserDAO {
     }
 
     /**
-     * Finds the user that is linked to a GitHub account.
+     * Finds the user connected to a GitHub account.
      *
-     * @param githubId the exact GitHub account ID to look for
-     * @return the matching user, or {@code null} if there is none or the ID is {@code null} or blank
-     * @throws SQLException if a database error occurs
+     * @param githubId GitHub's ID for the account
+     * @return the user, or {@code null} if there is none
+     * @throws SQLException if the database cannot be read
      */
     public User findByGithubId(String githubId) throws SQLException {
         if (githubId == null || githubId.isBlank()) {
@@ -251,11 +274,11 @@ public class UserDAO {
     }
 
     /**
-     * Finds a user by its ID.
+     * Finds a user by their ID.
      *
      * @param id the ID to look for
-     * @return the matching user, or {@code null} if there is none
-     * @throws SQLException if a database error occurs
+     * @return the user, or {@code null} if there is none
+     * @throws SQLException if the database cannot be read
      */
     public User findById(int id) throws SQLException {
         String sql = BASE_SELECT + " WHERE u.id = ?;";
@@ -271,8 +294,8 @@ public class UserDAO {
     /**
      * Gets all users, including disabled ones.
      *
-     * @return the users ordered by ID, or an empty list if there are none
-     * @throws SQLException if a database error occurs
+     * @return the users in ID order, which is an empty list if there are none
+     * @throws SQLException if the database cannot be read
      */
     public List<User> findAll() throws SQLException {
         String sql = BASE_SELECT + " ORDER BY u.id ASC;";
@@ -288,21 +311,22 @@ public class UserDAO {
     }
 
     /**
-     * Checks whether a username is already used.
+     * Checks whether a username is already taken, either as someone's username or as their email address.
      *
-     * @param username the username to look for; must not be {@code null}
-     * @param excludeId the ID of a user to leave out of the check, such as the user being edited, or
-     *         {@code null} to check all users
-     * @return {@code true} if another user has the username; {@code false} otherwise
-     * @throws SQLException if a database error occurs
+     * @param username the username wanted
+     * @param excludeId a user to ignore, usually the one being edited; {@code null} checks everyone
+     * @return {@code true} if it is taken
+     * @throws SQLException if the database cannot be read
      */
     public boolean existsByUsername(String username, Integer excludeId) throws SQLException {
-        String sql = excludeId == null
-                ? "SELECT 1 FROM users WHERE LOWER(username) = LOWER(?) LIMIT 1;"
-                : "SELECT 1 FROM users WHERE LOWER(username) = LOWER(?) AND id <> ? LIMIT 1;";
+        if (username == null || username.isBlank()) {
+            return false;
+        }
+        String sql = "SELECT 1 FROM users WHERE (LOWER(username) = ?1 OR LOWER(email) = ?1)"
+                + (excludeId == null ? "" : " AND id <> ?2") + " LIMIT 1;";
         try (Connection conn = Database.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, username.trim());
+            ps.setString(1, normalize(username));
             if (excludeId != null) {
                 ps.setInt(2, excludeId);
             }
@@ -313,14 +337,12 @@ public class UserDAO {
     }
 
     /**
-     * Checks whether an email address is already used.
+     * Checks whether another user already has an email address.
      *
-     * @param email the email address to look for
-     * @param excludeId the ID of a user to leave out of the check, such as the user being edited, or
-     *         {@code null} to check all users
-     * @return {@code true} if another user has the address; {@code false} otherwise, also if the
-     *         address is {@code null} or blank
-     * @throws SQLException if a database error occurs
+     * @param email the email address
+     * @param excludeId a user to ignore, usually the one being edited; {@code null} checks everyone
+     * @return {@code true} if it is taken; {@code false} if it is free or empty
+     * @throws SQLException if the database cannot be read
      */
     public boolean existsByEmail(String email, Integer excludeId) throws SQLException {
         if (email == null || email.isBlank()) {
@@ -331,7 +353,7 @@ public class UserDAO {
                 : "SELECT 1 FROM users WHERE TRIM(COALESCE(email, '')) <> '' AND LOWER(email) = LOWER(?) AND id <> ? LIMIT 1;";
         try (Connection conn = Database.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, email.trim());
+            ps.setString(1, normalize(email));
             if (excludeId != null) {
                 ps.setInt(2, excludeId);
             }
@@ -342,12 +364,12 @@ public class UserDAO {
     }
 
     /**
-     * Counts the users that have a given profile photo path.
+     * Counts how many users use the same photo file, for example before deleting the file.
      *
-     * @param photoPath the exact path to look for
-     * @param excludeUserId the ID of a user to leave out of the count, or {@code null} to count all users
-     * @return the number of matching users, or {@code 0} if the path is {@code null} or blank
-     * @throws SQLException if a database error occurs
+     * @param photoPath where the photo is, written exactly as saved
+     * @param excludeUserId a user to leave out, or {@code null} to count everyone
+     * @return the number of users
+     * @throws SQLException if the database cannot be read
      */
     public int countUsersWithPhotoPath(String photoPath, Integer excludeUserId) throws SQLException {
         if (photoPath == null || photoPath.isBlank()) {
@@ -369,13 +391,12 @@ public class UserDAO {
     }
 
     /**
-     * Checks whether a technician profile is already linked to a user.
+     * Checks whether a technician profile already belongs to a user account.
      *
      * @param technicianId the ID of the technician
-     * @param excludeUserId the ID of a user to leave out of the check, such as the user being edited, or
-     *         {@code null} to check all users
-     * @return {@code true} if another user is linked to the technician; {@code false} otherwise
-     * @throws SQLException if a database error occurs
+     * @param excludeUserId a user to ignore, or {@code null} to check everyone
+     * @return {@code true} if it is taken
+     * @throws SQLException if the database cannot be read
      */
     public boolean isTechnicianLinkedToOtherUser(int technicianId, Integer excludeUserId) throws SQLException {
         String sql = excludeUserId == null
@@ -397,7 +418,7 @@ public class UserDAO {
      * Counts all users, including disabled ones.
      *
      * @return the number of users
-     * @throws SQLException if a database error occurs
+     * @throws SQLException if the database cannot be read
      */
     public int countAll() throws SQLException {
         String sql = "SELECT COUNT(*) FROM users;";
@@ -409,11 +430,11 @@ public class UserDAO {
     }
 
     /**
-     * Counts the users that have a given role, including disabled ones.
+     * Counts the users with a certain role, <strong>including disabled ones</strong>.
      *
-     * @param role the role to match; must not be {@code null}
-     * @return the number of matching users
-     * @throws SQLException if a database error occurs
+     * @param role the role
+     * @return the number of users
+     * @throws SQLException if the database cannot be read
      */
     public int countByRole(Role role) throws SQLException {
         String sql = "SELECT COUNT(*) FROM users WHERE role = ?;";
@@ -427,12 +448,12 @@ public class UserDAO {
     }
 
     /**
-     * Runs a query with one text parameter and converts the first row to a user.
+     * Runs a search that takes one value and returns the first user found.
      *
-     * @param sql the query to run, with exactly one parameter
-     * @param param the value of the parameter
-     * @return the user in the first row, or {@code null} if there are no rows
-     * @throws SQLException if a database error occurs
+     * @param sql the search
+     * @param param the value
+     * @return the user, or {@code null} if nothing matches
+     * @throws SQLException if the database cannot be read
      */
     private User querySingle(String sql, String param) throws SQLException {
         try (Connection conn = Database.getConnection();
@@ -445,32 +466,51 @@ public class UserDAO {
     }
 
     /**
-     * Prepares an email address for saving.
+     * Cancels a user's "Remember Me" sign-ins and password reset links.
      *
-     * @param email the email address; may be {@code null}
-     * @return the address in lowercase without outer spaces, or an empty string if it is {@code null}
+     * @param conn the connection to use
+     * @param userId the ID of the user
+     * @throws SQLException if it cannot be saved
      */
-    private String normalizeEmail(String email) {
-        return email == null ? "" : email.trim().toLowerCase();
+    private void cancelSignInTokens(Connection conn, int userId) throws SQLException {
+        String[] statements = {
+                "UPDATE remember_tokens SET revoked = 1 WHERE user_id = ?;",
+                "UPDATE password_reset_tokens SET used = 1 WHERE user_id = ?;"
+        };
+        for (String sql : statements) {
+            try (PreparedStatement ps = conn.prepareStatement(sql)) {
+                ps.setInt(1, userId);
+                ps.executeUpdate();
+            }
+        }
+    }
+
+    /**
+     * Removes outer spaces and changes the text to small letters.
+     *
+     * @param text the text; may be {@code null}
+     * @return the changed text, or empty text if there was none
+     */
+    private String normalize(String text) {
+        return text == null ? "" : text.trim().toLowerCase(Locale.ROOT);
     }
 
     /**
      * Removes the spaces around a text.
      *
-     * @param text the text to trim; may be {@code null}
-     * @return the trimmed text, or an empty string if the text is {@code null}
+     * @param text the text; may be {@code null}
+     * @return the trimmed text, or empty text if there was none
      */
     private String safeTrim(String text) {
         return text == null ? "" : text.trim();
     }
 
     /**
-     * Creates a user from the current row of a result.
+     * Turns one row from the database into a user.
      *
-     * @param rs the result of a {@link #BASE_SELECT} query, already placed on the row to read
-     * @return a new user with the values of the row
-     * @throws SQLException if a column cannot be read
-     * @throws IllegalArgumentException if the stored role is not a known role
+     * @param rs the results, positioned on the row to read
+     * @return the user
+     * @throws SQLException if the row cannot be read
      */
     private User mapRow(ResultSet rs) throws SQLException {
         int rawTechId = rs.getInt("technician_id");
