@@ -226,6 +226,10 @@ The next priorities are workflow refinement, stronger reporting, broader integra
 
 The project is still in development. Manual usability review, complete OAuth setup, and full end-to-end validation remain before a final release should be considered.
 
+## Local workflow
+
+A normal local workflow is: inspect the task, update the relevant controller/service/view, run tests, review the diff, and commit a focused change.
+
 ## Accessibility intent
 
 Labels, focus states, readable contrast, clear role-based navigation, and predictable form behavior are part of the UI refinement work.
