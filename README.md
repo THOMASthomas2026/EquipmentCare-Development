@@ -262,6 +262,10 @@ Interactive controls should communicate normal, hover, focus, selected, disabled
 
 The 3D login experience is supported by layered gradients, rounded panels, orbital illustration space, and soft shadows. The green palette is applied around that depth instead of flattening it.
 
+## Documentation maintenance
+
+This README should be updated when the architecture, supported tools, module ownership, verification baseline, or visual system changes.
+
 ## Accessibility intent
 
 Labels, focus states, readable contrast, clear role-based navigation, and predictable form behavior are part of the UI refinement work.
