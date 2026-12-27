@@ -218,6 +218,10 @@ EquipmentCare is designed around three practical goals: keep equipment informati
 
 The normal journey is simple: start the application, authenticate, enter the dashboard for the current role, complete a task, and return to the shared workspace. A remembered session can skip the login form when its token is still valid; logout always returns the user to secure sign-in.
 
+## Security notes
+
+Credentials, OAuth client secrets, and local database files are environment-specific. Keep them outside commits and use `oauth.properties.example` only as a configuration reference.
+
 ## Testing scope
 
 The test baseline focuses on authentication, role-based access, equipment workflows, maintenance behavior, and FXML loading. New features should add coverage at the service or controller boundary.
