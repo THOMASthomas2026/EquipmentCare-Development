@@ -217,3 +217,7 @@ EquipmentCare is designed around three practical goals: keep equipment informati
 ## Navigation flow
 
 The normal journey is simple: start the application, authenticate, enter the dashboard for the current role, complete a task, and return to the shared workspace. A remembered session can skip the login form when its token is still valid; logout always returns the user to secure sign-in.
+
+## Data ownership
+
+Each module keeps ownership of its data clear: controllers coordinate screens, services apply rules, and DAOs handle persistence. This boundary makes changes safer and keeps database details out of the interface.
