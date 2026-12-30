@@ -6,3 +6,6 @@ target/
 oauth.properties
 .idea/
 .vscode/
+.maven-local/
+EquipmentCare-Final-Submission/
+EquipmentCare-Final-Submission.zip
