@@ -75,7 +75,7 @@ The presentation was completed and instructor/audience questions were received. 
 
 ## 10. Final GitHub commit hash
 
-To be recorded after the final audited changes are committed. The final response will provide the exact resulting `HEAD` hash.
+The final audited application/documentation commit is `a7beb9c59caad6724efbcc90f3514b211fc15c34`. The report-finalization commit is created immediately after this report update; the exact resulting `HEAD` is also provided in the completion response.
 
 ## 11. GitHub repository link
 
