@@ -33,6 +33,7 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.sql.SQLException;
+import java.util.Locale;
 
 /**
  * Controller for self-service Student account registration.
@@ -202,7 +203,7 @@ public class RegisterController {
         } catch (IllegalArgumentException | IOException e) {
             UiHelper.showErrorBanner(feedbackBanner, e.getMessage());
         } catch (SQLException e) {
-            UiHelper.showErrorBanner(feedbackBanner, "Could not complete registration: " + e.getMessage());
+            UiHelper.showErrorBanner(feedbackBanner, registrationDatabaseMessage(e));
         } finally {
             registerButton.setDisable(false);
         }
@@ -277,5 +278,18 @@ public class RegisterController {
         );
         toggleConfirmPasswordBtn.setText("");
         toggleConfirmPasswordBtn.setAccessibleText(visible ? "Hide password" : "Show password");
+    }
+
+    /** Converts a late database uniqueness failure into a message the registrant can act on. */
+    private String registrationDatabaseMessage(SQLException exception) {
+        String detail = exception.getMessage() == null
+                ? "" : exception.getMessage().toLowerCase(Locale.ROOT);
+        if (detail.contains("users.username") || detail.contains("username")) {
+            return "That username is already taken. Please choose another username.";
+        }
+        if (detail.contains("users.email") || detail.contains("email")) {
+            return "That email address is already registered. Please use another email address.";
+        }
+        return "Could not complete registration right now. Please check your details and try again.";
     }
 }

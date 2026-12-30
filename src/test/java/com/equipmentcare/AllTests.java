@@ -109,6 +109,10 @@ class AuthProfileAndPhotoTest {
         assertThrows(IllegalArgumentException.class, () -> userService.registerStudent(
                 "Alice Student", "alice1", "alice@campus.edu", "weak", "weak", true, null));
 
+        // Full names must be human-readable and cannot contain digits or symbols outside name punctuation.
+        assertThrows(IllegalArgumentException.class, () -> userService.registerStudent(
+                "Alice 123", "alice2", "alice2@campus.edu", "StrongPass1", "StrongPass1", true, null));
+
         // Terms unchecked rejected
         assertThrows(IllegalArgumentException.class, () -> userService.registerStudent(
                 "Alice Student", "alice1", "alice@campus.edu", "StrongPass1", "StrongPass1", false, null));
@@ -766,7 +770,9 @@ class FxmlSmokeTest {
         });
 
         assertTrue(latch.await(15, TimeUnit.SECONDS), "JavaFX FXMLLoader smoke test timed out");
-        assertNull(errorRef.get(), () -> "FXML/UI error: " + errorRef.get());
+        if (errorRef.get() != null) {
+            throw new AssertionError("FXML/UI error", errorRef.get());
+        }
     }
 }
 

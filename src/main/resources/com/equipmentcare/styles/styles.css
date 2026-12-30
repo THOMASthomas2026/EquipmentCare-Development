@@ -103,6 +103,13 @@
    -------------------------------------------------------------------------- */
 .content-area, .workspace, .scroll-pane, .scroll-pane > .viewport { -fx-background-color: #08130D; }
 .content-area { -fx-padding: 20 24 20 24; }
+.page-scroll-shell, .page-scroll-shell > .viewport {
+    -fx-background-color: transparent;
+    -fx-background: transparent;
+    -fx-border-color: transparent;
+}
+.page-scroll-shell > .viewport > .content { -fx-background-color: transparent; }
+.page-scroll-shell > .scroll-bar:vertical { -fx-pref-width: 12px; }
 .transparent-scroll { -fx-background-color: transparent; -fx-background: transparent; -fx-border-color: transparent; }
 .transparent-scroll > .viewport { -fx-background-color: transparent; }
 .content-pad-top { -fx-padding: 12 0 0 0; }
@@ -184,12 +191,21 @@
 .date-picker-popup .day-cell:hover { -fx-background-color: #1B3927; }
 
 .table-view, .table-view .virtual-flow, .table-view .corner, .table-view .filler, .table-view .column-header-background { -fx-background-color: #112319; }
-.table-view { -fx-border-color: #263C2E; -fx-border-radius: 10; -fx-background-radius: 10; }
+.table-view {
+    -fx-min-height: 180px;
+    -fx-pref-height: 320px;
+    -fx-border-color: #263C2E;
+    -fx-border-radius: 10;
+    -fx-background-radius: 10;
+    -fx-table-cell-border-color: #1D3325;
+}
 .table-view .column-header { -fx-background-color: #172C20; -fx-border-color: transparent transparent #263C2E transparent; -fx-text-fill: #A9DDBB; }
 .table-view .column-header .label { -fx-text-fill: #A9DDBB; -fx-font-weight: bold; }
-.table-row-cell { -fx-background-color: #112319; -fx-border-color: transparent transparent #1D3325 transparent; -fx-text-fill: #EDF5EF; }
+.table-view .column-header-background { -fx-background-radius: 10 10 0 0; }
+.table-view .column-header, .table-view .filler { -fx-size: 38px; }
+.table-row-cell { -fx-background-color: #112319; -fx-border-color: transparent transparent #1D3325 transparent; -fx-text-fill: #EDF5EF; -fx-cell-size: 44px; }
 .table-row-cell:filled:hover, .table-row-cell:filled:selected { -fx-background-color: #1B3927; }
-.table-cell { -fx-text-fill: #EDF5EF; -fx-padding: 9 8; }
+.table-cell { -fx-text-fill: #EDF5EF; -fx-padding: 8 9; -fx-alignment: CENTER_LEFT; }
 .table-action-btn { -fx-background-color: transparent; -fx-border-color: transparent; -fx-padding: 5; }
 .table-action-btn:hover { -fx-background-color: rgba(25,184,102,0.15); -fx-background-radius: 6; }
 
@@ -316,9 +332,11 @@
 .theme-light .text-area .content { -fx-background-color: #FFFFFF; }
 .theme-light .combo-box .list-cell, .theme-light .combo-box-popup .list-view, .theme-light .combo-box-popup .list-cell, .theme-light .date-picker-popup, .theme-light .date-picker-popup .month-year-pane, .theme-light .date-picker-popup .day-cell { -fx-background-color: #FFFFFF; -fx-text-fill: #17251C; }
 .theme-light .combo-box-popup .list-cell:hover, .theme-light .combo-box-popup .list-cell:filled:selected, .theme-light .date-picker-popup .day-cell:hover { -fx-background-color: #EAF6EE; }
+.theme-light .page-scroll-shell, .theme-light .page-scroll-shell > .viewport { -fx-background-color: transparent; }
 .theme-light .table-view, .theme-light .table-view .virtual-flow, .theme-light .table-view .corner, .theme-light .table-view .filler, .theme-light .table-view .column-header-background, .theme-light .table-row-cell { -fx-background-color: #FFFFFF; }
 .theme-light .table-view .column-header { -fx-background-color: #EAF6EE; -fx-border-color: transparent transparent #E1EAE3 transparent; }
 .theme-light .table-view .column-header .label { -fx-text-fill: #087A38; }
+.theme-light .table-view { -fx-table-cell-border-color: #EAF0EB; }
 .theme-light .table-row-cell { -fx-border-color: transparent transparent #EAF0EB transparent; }
 .theme-light .table-row-cell:filled:hover, .theme-light .table-row-cell:filled:selected { -fx-background-color: #EAF6EE; }
 .theme-light .chart-plot-background { -fx-background-color: #FFFFFF; }

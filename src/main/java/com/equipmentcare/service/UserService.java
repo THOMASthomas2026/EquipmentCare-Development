@@ -69,6 +69,12 @@ public class UserService {
         if (fullName == null || fullName.isBlank()) {
             throw new IllegalArgumentException("Full name is required.");
         }
+        String normalizedFullName = fullName.trim();
+        if (normalizedFullName.length() < 2 || normalizedFullName.length() > 80
+                || !normalizedFullName.matches("^[\\p{L}][\\p{L} .'-]*$")) {
+            throw new IllegalArgumentException(
+                    "Full name must be 2–80 characters and contain letters, spaces, apostrophes, periods, or hyphens only.");
+        }
         if (username == null || username.isBlank()) {
             throw new IllegalArgumentException("Username is required.");
         }
@@ -102,7 +108,7 @@ public class UserService {
         }
 
         User student = new User(
-                fullName.trim(),
+                normalizedFullName,
                 trimmedUser.toLowerCase(),
                 AuthService.hashPassword(password),
                 Role.STUDENT,

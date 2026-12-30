@@ -41,7 +41,7 @@
 
         <!-- RIGHT (~43%): CONTAINED AUTHENTICATION PANEL + OVERLAY TOAST -->
         <StackPane minWidth="360.0" prefWidth="400.0" maxWidth="430.0" styleClass="login-auth-panel">
-            <VBox alignment="CENTER_LEFT" spacing="10.0" styleClass="login-form-panel login-static-form">
+            <VBox alignment="CENTER_LEFT" spacing="10.0" styleClass="login-form-panel, login-static-form">
                     <VBox alignment="CENTER" spacing="8.0" styleClass="login-reference-header">
                         <HBox alignment="CENTER_RIGHT">
                             <Button fx:id="themeToggleBtn" onAction="#handleToggleTheme" styleClass="theme-toggle" text="Light mode" />

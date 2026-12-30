@@ -77,7 +77,9 @@
                 </HBox>
             </HBox>
 
-            <StackPane fx:id="contentArea" styleClass="content-area" VBox.vgrow="ALWAYS">
+            <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="page-scroll-shell" VBox.vgrow="ALWAYS">
+                <content>
+            <StackPane fx:id="contentArea" styleClass="content-area">
             <VBox spacing="12.0">
                 <Label fx:id="feedbackBanner" managed="false" visible="false" wrapText="true" maxWidth="Infinity" />
 
@@ -374,6 +376,8 @@
                 </StackPane>
             </VBox>
         </StackPane>
+                </content>
+            </ScrollPane>
         </VBox>
     </center>
 </BorderPane>

@@ -277,6 +277,7 @@ public final class Database {
                 createIndexes(stmt);
                 seedDefaultSettings(connection);
                 seedDefaultUsers(connection);
+                seedOperationalDemoData(connection);
                 connection.commit();
             } catch (SQLException | RuntimeException e) {
                 connection.rollback();
@@ -530,6 +531,222 @@ public final class Database {
         backfillDemoEmailIfEmpty(connection, AuthService.DEMO_ADMIN_USERNAME, "admin@equipmentcare.local");
         backfillDemoEmailIfEmpty(connection, AuthService.DEMO_TECH_USERNAME, "tech@equipmentcare.local");
         backfillDemoEmailIfEmpty(connection, AuthService.DEMO_STUDENT_USERNAME, "student@equipmentcare.local");
+    }
+
+    /**
+     * Adds a small, believable institution dataset used by the dashboards and reports screen.
+     * The data is fictional and is inserted once per database, so a restart never duplicates it.
+     */
+    private static void seedOperationalDemoData(Connection connection) throws SQLException {
+        // Keep isolated test databases and caller-provided databases free of demo fixtures.
+        // The richer sample workspace is intended for the normal desktop database only.
+        if (!databasePath.toAbsolutePath().equals(DEFAULT_DB_PATH.toAbsolutePath())) {
+            return;
+        }
+        if (hasSetting(connection, "demo.operational_data.version", "1")) {
+            return;
+        }
+
+        int electricalTech = ensureSeedTechnician(connection, "Miriam Wanjiru",
+                "Electrical & Instrumentation", "+254 700 410 226", "miriam.wanjiru@equipmentcare.local", "Available");
+        int mechanicalTech = ensureSeedTechnician(connection, "Samuel Odhiambo",
+                "Mechanical Systems", "+254 701 883 417", "samuel.odhiambo@equipmentcare.local", "On Call");
+        int facilitiesTech = ensureSeedTechnician(connection, "Lydia Chebet",
+                "Facilities & HVAC", "+254 702 518 904", "lydia.chebet@equipmentcare.local", "Available");
+
+        insertSeedUserIfMissing(connection, "Miriam Wanjiru", "miriam.wanjiru",
+                "miriam.wanjiru@equipmentcare.local", "welcome123", Role.TECHNICIAN, electricalTech);
+        insertSeedUserIfMissing(connection, "Samuel Odhiambo", "samuel.odhiambo",
+                "samuel.odhiambo@equipmentcare.local", "welcome123", Role.TECHNICIAN, mechanicalTech);
+        insertSeedUserIfMissing(connection, "Lydia Chebet", "lydia.chebet",
+                "lydia.chebet@equipmentcare.local", "welcome123", Role.TECHNICIAN, facilitiesTech);
+        insertSeedUserIfMissing(connection, "Amina Hassan", "amina.hassan",
+                "amina.hassan@equipmentcare.local", "welcome123", Role.STUDENT, null);
+        insertSeedUserIfMissing(connection, "Joel Mwangi", "joel.mwangi",
+                "joel.mwangi@equipmentcare.local", "welcome123", Role.STUDENT, null);
+
+        int compressor = ensureSeedEquipment(connection, "Atlas Air Compressor",
+                "Workshop / Tools", "EC-CMP-014", "Mechanical Workshop", "Good", "Operational",
+                "Atlas Copco", "GA 15 VSD+", "Variable-speed compressor for workshop tools", "2023-02-18", "2027-02-18", "Workshop Services", 90, "2026-11-14", "2027-02-12");
+        int microscope = ensureSeedEquipment(connection, "Olympus Research Microscope",
+                "Laboratory", "EC-LAB-022", "Materials Lab", "Good", "Operational",
+                "Olympus", "BX53", "Optical microscope used for materials inspection", "2022-08-05", "2027-08-05", "Materials Science", 180, "2026-09-22", "2027-03-21");
+        int chiller = ensureSeedEquipment(connection, "Trane Laboratory Chiller",
+                "HVAC & Facilities", "EC-HVC-007", "Science Block B", "Fair", "Under Maintenance",
+                "Trane", "CGAM-026", "Closed-loop chiller serving the laboratory wing", "2021-06-12", "2026-06-12", "Facilities", 60, "2026-10-28", "2026-12-27");
+        int generator = ensureSeedEquipment(connection, "Cummins Backup Generator",
+                "HVAC & Facilities", "EC-PWR-003", "Energy Centre", "Good", "Operational",
+                "Cummins", "C110D5", "Emergency power generator for the main campus", "2020-11-30", "2026-11-30", "Estates & Utilities", 30, "2026-12-08", "2027-01-07");
+        int projector = ensureSeedEquipment(connection, "Epson Lecture Projector",
+                "Audio / Visual", "EC-AV-031", "Lecture Theatre 2", "Good", "Operational",
+                "Epson", "EB-L630U", "Laser projector for engineering lectures", "2024-01-19", "2029-01-19", "Teaching Support", 120, "2026-10-16", "2027-02-13");
+
+        int faith = findUserId(connection, AuthService.DEMO_STUDENT_USERNAME);
+        int amina = findUserId(connection, "amina.hassan");
+        int joel = findUserId(connection, "joel.mwangi");
+        int tech = findUserId(connection, AuthService.DEMO_TECH_USERNAME);
+
+        int resolvedRequest = ensureSeedRequest(connection, compressor, electricalTech, faith,
+                "Air pressure drops during peak workshop hours", "Compressor loses pressure after two tools are connected; inspection requested.",
+                "Mechanical Workshop", "Medium", "2026-12-10", "2026-12-13", "2026-12-10", "2026-12-11", "2026-12-12", "2026-12-12", "Pressure regulator was sticking under load.", "Resolved");
+        ensureSeedRecord(connection, resolvedRequest, electricalTech, "Regulator showed intermittent sticking and a worn seal.",
+                "Pressure regulator seal deterioration", "Replaced regulator seal, cleaned intake filter and verified pressure stability.",
+                "Regulator seal kit; intake filter", "2026-12-12", 184.50);
+        ensureSeedRequest(connection, microscope, mechanicalTech, amina,
+                "Illumination flickers during sample inspection", "The microscope lamp flickers after several minutes of operation.",
+                "Materials Lab", "High", "2026-12-18", "2026-12-19", "2026-12-18", "2026-12-19", null, null, "Awaiting replacement lamp and ballast test.", "In Progress");
+        ensureSeedRequest(connection, chiller, facilitiesTech, joel,
+                "Laboratory chiller temperature is above set point", "Chiller reports 9°C while the room controller is set to 5°C.",
+                "Science Block B", "Urgent", "2026-12-21", "2026-12-21", "2026-12-21", null, null, null, "Refrigerant and condenser airflow checks are in progress.", "Assigned");
+        ensureSeedRequest(connection, generator, tech, faith,
+                "Monthly generator test reminder", "Please record the monthly no-load test and battery inspection.",
+                "Energy Centre", "Low", "2026-12-23", "2026-12-30", null, null, null, null, "Scheduled for the next facilities round.", "Open");
+        ensureSeedRequest(connection, projector, null, amina,
+                "Projector image is dim in Lecture Theatre 2", "Image brightness has reduced noticeably during afternoon lectures.",
+                "Lecture Theatre 2", "Medium", "2026-12-16", "2026-12-20", "2026-12-17", "2026-12-18", "2026-12-19", "2026-12-19", "Cleaned the air filter and reset the laser brightness profile.", "Resolved");
+
+        int chillerRequest = findRequestId(connection, chiller, "Laboratory chiller temperature is above set point");
+        ensureSeedPreventiveLog(connection, microscope, mechanicalTech, "2026-12-06", "2026-12-06",
+                "Optical alignment and illumination check", "Lens alignment verified; lamp hours recorded for the next service cycle.", 42.00, "Completed");
+        ensureSeedPreventiveLog(connection, chiller, facilitiesTech, "2026-12-28", null,
+                "Quarterly condenser and refrigerant inspection", "Check condenser fins, refrigerant pressure and temperature sensors.", 0.00, "Scheduled");
+        ensureSeedPreventiveLog(connection, generator, tech, "2026-12-08", "2026-12-08",
+                "Monthly backup power test", "No-load start completed; battery voltage and coolant level within range.", 18.75, "Completed");
+        if (chillerRequest < 0) {
+            throw new SQLException("Sample maintenance request could not be created.");
+        }
+
+        putSetting(connection, "demo.operational_data.version", "1");
+    }
+
+    private static boolean hasSetting(Connection connection, String key, String value) throws SQLException {
+        try (PreparedStatement ps = connection.prepareStatement(
+                "SELECT 1 FROM app_settings WHERE setting_key = ? AND setting_value = ?;")) {
+            ps.setString(1, key);
+            ps.setString(2, value);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
+        }
+    }
+
+    private static void putSetting(Connection connection, String key, String value) throws SQLException {
+        try (PreparedStatement ps = connection.prepareStatement(
+                "INSERT OR REPLACE INTO app_settings (setting_key, setting_value) VALUES (?, ?);")) {
+            ps.setString(1, key);
+            ps.setString(2, value);
+            ps.executeUpdate();
+        }
+    }
+
+    private static int ensureSeedTechnician(Connection connection, String name, String specialization,
+                                            String phone, String email, String availability) throws SQLException {
+        try (PreparedStatement find = connection.prepareStatement("SELECT id FROM technicians WHERE email = ? LIMIT 1;")) {
+            find.setString(1, email);
+            try (ResultSet rs = find.executeQuery()) {
+                if (rs.next()) return rs.getInt(1);
+            }
+        }
+        try (PreparedStatement insert = connection.prepareStatement(
+                "INSERT INTO technicians (full_name, specialization, phone_number, availability_status, email, active) VALUES (?, ?, ?, ?, ?, 1);")) {
+            insert.setString(1, name); insert.setString(2, specialization); insert.setString(3, phone);
+            insert.setString(4, availability); insert.setString(5, email); insert.executeUpdate();
+        }
+        return lastInsertId(connection);
+    }
+
+    private static void insertSeedUserIfMissing(Connection connection, String name, String username, String email,
+                                                String password, Role role, Integer technicianId) throws SQLException {
+        if (findUserId(connection, username) >= 0) return;
+        insertSeedUser(connection, name, username, email, password, role, technicianId);
+    }
+
+    private static int findUserId(Connection connection, String username) throws SQLException {
+        try (PreparedStatement ps = connection.prepareStatement("SELECT id FROM users WHERE username = ? LIMIT 1;")) {
+            ps.setString(1, username);
+            try (ResultSet rs = ps.executeQuery()) { return rs.next() ? rs.getInt(1) : -1; }
+        }
+    }
+
+    private static int ensureSeedEquipment(Connection connection, String name, String category, String serial,
+                                           String location, String condition, String status, String manufacturer,
+                                           String model, String description, String purchaseDate, String warranty,
+                                           String department, int intervalDays, String lastMaintenance, String nextMaintenance)
+            throws SQLException {
+        try (PreparedStatement find = connection.prepareStatement("SELECT id FROM equipment WHERE serial_number = ? LIMIT 1;")) {
+            find.setString(1, serial);
+            try (ResultSet rs = find.executeQuery()) { if (rs.next()) return rs.getInt(1); }
+        }
+        String sql = "INSERT INTO equipment (name, category, serial_number, location, purchase_date, condition, status, description, model, manufacturer, warranty_expiry, assigned_department, maintenance_interval_days, last_maintenance_date, next_maintenance_date) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);";
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setString(1, name); ps.setString(2, category); ps.setString(3, serial); ps.setString(4, location);
+            ps.setString(5, purchaseDate); ps.setString(6, condition); ps.setString(7, status); ps.setString(8, description);
+            ps.setString(9, model); ps.setString(10, manufacturer); ps.setString(11, warranty); ps.setString(12, department);
+            ps.setInt(13, intervalDays); ps.setString(14, lastMaintenance); ps.setString(15, nextMaintenance); ps.executeUpdate();
+        }
+        return lastInsertId(connection);
+    }
+
+    private static int ensureSeedRequest(Connection connection, int equipmentId, Integer technicianId, int submitterId,
+                                         String title, String problem, String location, String priority,
+                                         String requestDate, String dueDate, String assignedDate, String startedDate,
+                                         String resolvedDate, String updatedAt, String resolution, String status) throws SQLException {
+        int existing = findRequestId(connection, equipmentId, title);
+        if (existing >= 0) return existing;
+        String sql = "INSERT INTO maintenance_requests (equipment_id, fault_title, problem_description, location, priority, request_date, due_date, assigned_date, started_date, resolved_date, updated_at, technician_id, submitted_by_user_id, status, resolution_summary) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);";
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setInt(1, equipmentId); ps.setString(2, title); ps.setString(3, problem); ps.setString(4, location); ps.setString(5, priority);
+            ps.setString(6, requestDate); setNullable(ps, 7, dueDate); setNullable(ps, 8, assignedDate); setNullable(ps, 9, startedDate);
+            setNullable(ps, 10, resolvedDate); setNullable(ps, 11, updatedAt); setNullableInt(ps, 12, technicianId); setNullableInt(ps, 13, submitterId);
+            ps.setString(14, status); ps.setString(15, resolution); ps.executeUpdate();
+        }
+        return lastInsertId(connection);
+    }
+
+    private static int findRequestId(Connection connection, int equipmentId, String title) throws SQLException {
+        try (PreparedStatement ps = connection.prepareStatement("SELECT id FROM maintenance_requests WHERE equipment_id = ? AND fault_title = ? LIMIT 1;")) {
+            ps.setInt(1, equipmentId); ps.setString(2, title);
+            try (ResultSet rs = ps.executeQuery()) { return rs.next() ? rs.getInt(1) : -1; }
+        }
+    }
+
+    private static void ensureSeedRecord(Connection connection, int requestId, int technicianId, String findings,
+                                         String diagnosis, String action, String parts, String completionDate, double cost) throws SQLException {
+        try (PreparedStatement find = connection.prepareStatement("SELECT 1 FROM maintenance_records WHERE request_id = ? LIMIT 1;")) {
+            find.setInt(1, requestId); try (ResultSet rs = find.executeQuery()) { if (rs.next()) return; }
+        }
+        String sql = "INSERT INTO maintenance_records (request_id, technician_id, inspection_findings, fault_diagnosis, action_taken, parts_used, requester_notes, completion_date, cost) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);";
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setInt(1, requestId); ps.setInt(2, technicianId); ps.setString(3, findings); ps.setString(4, diagnosis); ps.setString(5, action);
+            ps.setString(6, parts); ps.setString(7, "Completed during the scheduled workshop service window."); ps.setString(8, completionDate); ps.setDouble(9, cost); ps.executeUpdate();
+        }
+    }
+
+    private static void ensureSeedPreventiveLog(Connection connection, int equipmentId, int technicianId, String scheduled,
+                                                String completed, String summary, String notes, double cost, String status) throws SQLException {
+        try (PreparedStatement find = connection.prepareStatement("SELECT 1 FROM preventive_maintenance_logs WHERE equipment_id = ? AND scheduled_date = ? LIMIT 1;")) {
+            find.setInt(1, equipmentId); find.setString(2, scheduled); try (ResultSet rs = find.executeQuery()) { if (rs.next()) return; }
+        }
+        String sql = "INSERT INTO preventive_maintenance_logs (equipment_id, technician_id, scheduled_date, completed_date, summary, notes, cost, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?);";
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setInt(1, equipmentId); ps.setInt(2, technicianId); ps.setString(3, scheduled); setNullable(ps, 4, completed);
+            ps.setString(5, summary); ps.setString(6, notes); ps.setDouble(7, cost); ps.setString(8, status); ps.executeUpdate();
+        }
+    }
+
+    private static int lastInsertId(Connection connection) throws SQLException {
+        try (Statement stmt = connection.createStatement(); ResultSet rs = stmt.executeQuery("SELECT last_insert_rowid();")) {
+            if (rs.next()) return rs.getInt(1);
+        }
+        throw new SQLException("Could not read the inserted record ID.");
+    }
+
+    private static void setNullable(PreparedStatement ps, int index, String value) throws SQLException {
+        if (value == null || value.isBlank()) ps.setNull(index, Types.VARCHAR); else ps.setString(index, value);
+    }
+
+    private static void setNullableInt(PreparedStatement ps, int index, Integer value) throws SQLException {
+        if (value == null || value < 0) ps.setNull(index, Types.INTEGER); else ps.setInt(index, value);
     }
 
     /**

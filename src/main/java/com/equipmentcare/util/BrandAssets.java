@@ -53,6 +53,7 @@ import javafx.scene.transform.Scale;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Locale;
 
 /**
  * Local vector brand assets for EquipmentCare — Orbit Core Identity:
@@ -60,6 +61,8 @@ import java.nio.file.Path;
  * OAuth provider marks, empty states, and circular user avatars.
  */
 public final class BrandAssets {
+
+    private static final int DEFAULT_PORTRAIT_COUNT = 10;
 
     private BrandAssets() {
     }
@@ -276,6 +279,11 @@ public final class BrandAssets {
             }
         }
 
+        Node realPortrait = createDefaultPortrait(fullName, diameter);
+        if (realPortrait != null) {
+            return realPortrait;
+        }
+
         Circle bg = new Circle(radius);
         bg.setFill(new LinearGradient(0, 0, 1, 1, true, CycleMethod.NO_CYCLE,
                 new Stop(0, Color.web("#232323")),
@@ -292,6 +300,45 @@ public final class BrandAssets {
         fallback.setPrefSize(diameter, diameter);
         fallback.setMaxSize(diameter, diameter);
         return fallback;
+    }
+
+    /**
+     * Uses a bundled, real portrait for accounts without a user-uploaded photo.
+     * The selection is deterministic, so the same account keeps the same avatar across screens.
+     */
+    private static Node createDefaultPortrait(String fullName, double diameter) {
+        String safeName = fullName == null ? "" : fullName.trim().toLowerCase(Locale.ROOT);
+        int portraitNumber = Math.floorMod(safeName.hashCode(), DEFAULT_PORTRAIT_COUNT) + 1;
+        String resource = String.format(Locale.ROOT,
+                "/com/equipmentcare/assets/portraits/portrait-%02d.jpg", portraitNumber);
+        try {
+            var url = BrandAssets.class.getResource(resource);
+            if (url == null) {
+                return null;
+            }
+            double radius = diameter / 2.0;
+            Image image = new Image(url.toExternalForm(), diameter * 2.0, diameter * 2.0, true, true, false);
+            if (image.isError() || image.getWidth() <= 0) {
+                return null;
+            }
+            ImageView view = new ImageView(image);
+            view.setFitWidth(diameter);
+            view.setFitHeight(diameter);
+            view.setPreserveRatio(false);
+            view.setSmooth(true);
+            view.setClip(new Circle(radius, radius, radius));
+
+            Circle ring = new Circle(radius, Color.TRANSPARENT);
+            ring.setStroke(Color.web("#B09A70"));
+            ring.setStrokeWidth(Math.max(1.2, diameter * 0.04));
+            StackPane avatar = new StackPane(view, ring);
+            avatar.setMinSize(diameter, diameter);
+            avatar.setPrefSize(diameter, diameter);
+            avatar.setMaxSize(diameter, diameter);
+            return avatar;
+        } catch (RuntimeException ignored) {
+            return null;
+        }
     }
 
     public static String extractInitials(String fullName) {
