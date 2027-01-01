@@ -1,11 +1,12 @@
 # EquipmentCare Final Submission Report
 
-**Audit date:** 2026-12-30  
-**Repository:** https://github.com/THOMASthomas2026/EquipmentCare-Development
+**Audit date:** 2027-01-01  
+**Repository:** https://github.com/THOMASthomas2026/EquipmentCare-Development  
+**Audited branch:** `main`
 
 ## 1. Project overview
 
-EquipmentCare is a JavaFX desktop application for managing institutional equipment, maintenance requests, technician assignments, repair history and preventive maintenance. It supports Administrator, Technician and Student workflows with role and ownership enforcement.
+EquipmentCare is a JavaFX desktop application for managing institutional equipment, maintenance requests, technician assignments, repair history and preventive maintenance. It supports Administrator, Technician and Student workflows with role and ownership checks.
 
 ## 2. Technologies used
 
@@ -28,54 +29,62 @@ src/test/java/com/equipmentcare/AllTests.java
 docs/
 ```
 
-The active root contains 40 Java source files, 26 packaged resources and one consolidated test source containing nested test classes. The untracked nested `EquipmentCare/` duplicate tree and Maven/build caches are not submission content.
+The active Maven project is the repository root. The audit found an untracked duplicate `EquipmentCare/` tree and generated files outside the tracked project; these were not included in the submission package.
 
 ## 4. Documentation verification
 
-`README.md` was checked against the Java 25/Maven/JavaFX/SQLite implementation, runtime database location, roles, demo workflow and test scope. The following focused documents were added because no root `docs/` directory was present during the audit:
+Reviewed `README.md` and all five documents in `docs/` against the Java source, JavaFX resources, SQLite implementation and tests. The documentation accurately describes the implemented roles, local database location, supported workflows, security model and test scope. Existing documentation was preserved except for this report, which was refreshed with the current audit evidence.
 
-- `PROJECT-DOCUMENTATION.md`
-- `SOURCE-CODE-DOCUMENTATION.md`
-- `DATABASE-DOCUMENTATION.md`
-- `TESTING-DOCUMENTATION.md`
-- `PRESENTATION-FEEDBACK.md`
+The presentation record states exactly that the presentation was completed, instructor and audience questions were received, no specific code modification requests were provided, and no presentation-related code modifications were required.
 
-## 5. Testing commands and actual results
+## 5. Testing commands executed and actual results
 
-Executed:
+Executed from the repository root with JDK 25:
 
 ```text
 mvn clean test
 mvn package
 ```
 
-Both commands passed. Each run reported **25 tests, 0 failures, 0 errors, 0 skipped**. The tests verified SQLite initialization/operations, authentication, all three roles, FXML/CSS loading, maintenance and preventive-maintenance workflows, migrations and role/ownership access control.
+Results for both commands:
+
+```text
+BUILD SUCCESS
+Tests run: 25, Failures: 0, Errors: 0, Skipped: 0
+```
+
+The tests exercised authentication, all three roles, SQLite initialization and migration, equipment and maintenance workflows, technician assignment, preventive maintenance, settings, role/ownership enforcement, and JavaFX FXML/CSS loading. The JavaFX smoke test successfully loaded the packaged views. No separate manual GUI session was left running; automated UI/resource coverage was used for this audit.
 
 ## 6. Build results
 
-Compilation succeeded with Java release 25. Packaging succeeded and produced `target/EquipmentCare-1.0-SNAPSHOT.jar`. JavaFX resource loading passed through the FXML smoke/workflow tests.
+Compilation succeeded with Java release 25. Maven packaging succeeded and created:
+
+```text
+target/EquipmentCare-1.0-SNAPSHOT.jar
+```
+
+The build emitted non-failing runtime warnings for SQLite native access and JavaFX classes loaded from the unnamed module.
 
 ## 7. Security audit findings
 
-- No committed OAuth credentials, API keys or tokens were found.
-- `oauth.properties.example` contains blank placeholders and `.gitignore` excludes `oauth.properties`.
-- Passwords are hashed with salted PBKDF2-HMAC-SHA256 before database storage.
-- Remember-Me and password-reset tokens are stored/validated using hashes and revocation/expiry rules.
-- Demo passwords are intentionally present as classroom demo constants and are documented in `README.md`; they must not be used for real data.
-- The tracked root file named `database` was an incorrectly named duplicate of `AuthTokenDAO.java`, not a SQLite database. It was removed from the submission source.
-- Generated `target/` output and temporary Maven cache are excluded from submission content; no sensitive user database is included.
+- No committed OAuth credentials, API keys, access tokens, private keys or database files were found.
+- `oauth.properties.example` contains blank placeholders; `.gitignore` excludes local `oauth.properties`.
+- Passwords are stored as salted PBKDF2-HMAC-SHA256 hashes.
+- Remember-Me and password-reset tokens are stored and validated as hashes with expiry/revocation behavior.
+- Demo passwords are intentionally present as classroom-only constants and are documented in `README.md`; they must not be used for real data.
+- `.gitignore` excludes `target/`, local databases, IDE metadata, Maven local cache and generated submission artifacts.
 
-## 8. Issues discovered and fixes
+## 8. Issues discovered and fixes implemented
 
-The only repository defect requiring correction was the stray, incorrectly named root `database` source duplicate. It was removed. No application-code defect was found by the executed tests or resource audit, so no unnecessary redesign or code rewrite was made.
+No application-code defect was identified by the source/resource audit or the executed test suite. No unnecessary code, architecture or interface changes were made. The only finalization change in this pass is the evidence-based refresh of this report; generated submission artifacts remain excluded from Git tracking.
 
-## 9. Presentation status and feedback
+## 9. Presentation status and feedback record
 
-The presentation was completed and instructor/audience questions were received. No specific code modification requests were provided, and no presentation-related code modifications were required.
+The presentation was completed. Instructor and audience questions were received. No specific code modification requests were provided, so no presentation-related code modifications were required.
 
 ## 10. Final GitHub commit hash
 
-The final audited application/documentation commit is `a7beb9c59caad6724efbcc90f3514b211fc15c34`. The report-finalization commit is created immediately after this report update; the exact resulting `HEAD` is also provided in the completion response.
+The final release-correction commit hash and the report-finalization commit hash are recorded in the completion response and Git history after this report is committed. No force-push is permitted or used.
 
 ## 11. GitHub repository link
 
@@ -83,11 +92,11 @@ https://github.com/THOMASthomas2026/EquipmentCare-Development
 
 ## 12. Submission ZIP location
 
-`EquipmentCare-Final-Submission.zip` at the repository root. It contains the active project source, resources, tests, Maven configuration, README and `docs/`, while excluding `target/`, `.maven-local/`, IDE caches and the untracked duplicate tree.
+`EquipmentCare-Final-Submission.zip` at the repository root. It contains the active source, resources, Maven configuration, README, documentation and tests, and excludes `target/`, `.maven-local/`, IDE caches, generated build output, the duplicate nested tree and prior ZIP files.
 
-## 13. Remaining limitations
+## 13. Remaining limitations or unresolved issues
 
-- OAuth sign-in and email delivery require locally configured credentials/services and were therefore verified for safe unconfigured behavior, not against live providers.
-- The application stores data locally per operating-system user; it has no shared server database or bundled JRE.
-- The normal JavaFX launcher was not left running during the audit; automated FXML/toolkit tests verified view loading and role dashboard behavior.
-- Maven emitted non-failing Java 25 warnings for SQLite native access and JavaFX unnamed-module loading.
+- OAuth sign-in and email delivery require locally configured provider credentials/services and were not verified against live providers.
+- Data is stored locally per operating-system user; there is no shared server database.
+- The project requires JDK 25 and Maven with dependency-download access; it does not bundle a Java runtime.
+- The final submission ZIP and generated submission directory are ignored artifacts and are not committed to GitHub.
