@@ -1,176 +1,352 @@
 # EquipmentCare
 
-**Equipment Management and Maintenance System | Shaggar Institute of Technology**
+### Equipment Management and Maintenance System
+**Shaggar Institute of Technology**
 
-EquipmentCare is a JavaFX desktop application that centralizes equipment records, fault reports, technician assignments, repair updates and maintenance history for campus laboratories. It helps students report problems, technicians manage assigned work, and administrators coordinate equipment and maintenance operations from one local system.
+EquipmentCare is a JavaFX desktop application developed to make equipment management and maintenance easier to organize in campus laboratories.
 
-## Purpose and problem statement
+When equipment breaks down, reporting the problem is only the beginning. Someone needs to review the request, assign a technician, track the repair, and keep a record of what was done. When these steps are handled through separate messages or paper records, it becomes difficult to follow the progress of a repair.
 
-When laboratory equipment fails, the original report, assignment details and repair progress can become separated across informal messages or paper records. EquipmentCare keeps that information together so users can follow the status of a request and administrators can maintain a reliable equipment and repair history.
+EquipmentCare brings these activities together in one application. Students can report equipment problems and follow their requests, technicians can manage assigned maintenance tasks, and administrators can oversee equipment, users, technicians, and maintenance activities.
 
-## Main features
+This project was developed as an academic software engineering project at Shaggar Institute of Technology. It uses JavaFX for the desktop interface and SQLite for local data storage.
 
-- Equipment registration, search, status tracking and maintenance-date management.
-- Maintenance-request submission, prioritization, assignment and status updates.
-- Technician profiles, assigned-work views and repair-history records.
-- Preventive-maintenance scheduling and completion logging.
-- Role-based dashboards and authorization checks for Administrator, Technician and Student users.
-- User registration, account enable/disable controls, profile management and password changes.
-- Password recovery with expiring single-use reset tokens.
+---
+
+## Table of Contents
+
+- [Project Overview](#project-overview)
+- [Key Features](#key-features)
+- [Technologies Used](#technologies-used)
+- [System Architecture](#system-architecture)
+- [User Roles](#user-roles)
+- [Getting Started](#getting-started)
+- [Demo Accounts](#demo-accounts)
+- [Example Workflow](#example-workflow)
+- [Database and Data Storage](#database-and-data-storage)
+- [Testing](#testing)
+- [Project Structure](#project-structure)
+- [Documentation](#documentation)
+- [Development Team](#development-team)
+- [GitHub Repository](#github-repository)
+
+---
+
+## Project Overview
+The main goal of EquipmentCare is to provide a centralized way to manage laboratory equipment and its maintenance history.
+
+Instead of keeping equipment records, fault reports, technician assignments, and repair updates in separate places, the application connects these activities through a shared local database.
+
+The system is designed around three types of users, each with different responsibilities and access permissions.
+
+## Key Features
+EquipmentCare includes the following functionality:
+
+**Equipment Management**
+
+- Register and manage laboratory equipment.
+- Search equipment and view its current status.
+- Maintain equipment information and maintenance dates.
+**Maintenance Management**
+
+- Submit and manage equipment fault reports.
+- Set request priorities and assign technicians.
+- Track maintenance progress and repair status.
+- Keep a history of completed maintenance activities.
+**Technician Management**
+
+- Maintain technician profiles.
+- View assigned maintenance tasks.
+- Record repair progress and completed work.
+**Preventive Maintenance**
+
+- Schedule preventive maintenance activities.
+- Record maintenance completion.
+**User and Account Management**
+
+- Role-based dashboards and access permissions.
+- User registration and account management.
+- Profile settings and password changes.
+- Password recovery using expiring, single-use reset tokens.
 - Remember-Me sessions with revocable tokens.
-- Optional GitHub and Google sign-in configuration without committed credentials.
-- Local SQLite persistence with schema initialization and migration support.
-- Dark/brass technical-luxury visual design using JavaFX FXML and CSS.
+**Additional Features**
 
-## Technologies used
+- Optional GitHub and Google sign-in configuration.
+- Local SQLite database with initialization and migration support.
+- JavaFX interface with a dark and brass visual theme.
 
-- **Java 25**
-- **JavaFX 25** and FXML
-- **Apache Maven 3.9+**
-- **SQLite** with the Xerial SQLite JDBC driver
-- **JDBC** for database access
-- **JUnit 5** for automated tests
+## Technologies Used
+The application was built using the following technologies:
 
-## System architecture
+Technology | Purpose
 
-EquipmentCare follows a layered desktop-application structure:
+Java 25 | Main programming language
 
-```text
-JavaFX views (FXML + CSS)
-        ↓
-Controllers (screen events and navigation)
-        ↓
-Services (business rules, authentication and authorization)
-        ↓
-DAOs (SQL queries and persistence)
-        ↓
-SQLite database (.equipmentcare/equipmentcare.db)
+JavaFX 25 | Desktop user interface
+
+FXML | Design and organization of application screens
+
+CSS | Interface styling
+
+Apache Maven 3.9+ | Dependency and build management
+
+SQLite | Local database
+
+JDBC | Communication between Java and SQLite
+
+JUnit 5 | Automated software testing
+
+## System Architecture
+EquipmentCare follows a layered architecture that separates the user interface, application logic, and database operations.
+
+The main application flow is:
+
 ```
+        JavaFX Views (FXML + CSS)
+                  |
+                  v
+             Controllers
+                  |
+                  v
+               Services
+                  |
+                  v
+                 DAOs
+                  |
+                  v
+             SQLite Database
+```
+Each layer has a specific responsibility:
 
-The `model` package contains domain records and enums. `AccessControlService` and service-layer checks enforce role and ownership boundaries. `MainApp` initializes the database and opens the appropriate role dashboard after sign-in.
+- **Views:** Display application screens and collect user input.
+- **Controllers:** Handle screen events, user interactions, and navigation.
+- **Services:** Implement business rules, authentication, and authorization.
+- **DAOs:** Handle database queries and data persistence.
+- **Models:** Represent application entities, records, and enumerations.
+The `AccessControlService` and service-layer authorization checks help enforce role-based permissions and ownership restrictions.
 
-## User roles
+The `MainApp` class initializes the application and coordinates navigation to the appropriate dashboard after authentication.
 
-| Role | Responsibilities |
-| --- | --- |
-| **Administrator** | Manage equipment, users and technicians; assign maintenance requests; review reports and maintenance history. |
-| **Technician** | View assigned work, update request progress, record repair actions and review repair history. |
-| **Student** | Search equipment, submit fault reports and follow the status and history of personal requests. |
+This separation makes the application easier to understand, maintain, test, and extend.
 
-## Installation requirements
+## User Roles
+EquipmentCare supports three main user roles.
 
-Install the following before running the project:
+User Role | Main Responsibilities
+
+**Administrator** | Manages equipment, users, and technicians; assigns maintenance requests and reviews reports and maintenance history.
+
+**Technician** | Reviews assigned tasks, updates repair progress, records maintenance activities, and checks repair history.
+
+**Student** | Searches for equipment, reports faults, and follows the progress of personal maintenance requests.
+Each role has access to the functions relevant to its responsibilities.
+
+## Getting Started
+
+### Prerequisites
+Before running the application, make sure the following are installed:
 
 1. JDK 25.
 2. Apache Maven 3.9 or later.
-3. A desktop environment capable of initializing JavaFX.
-4. Internet access on the first build so Maven can download JavaFX, SQLite JDBC and test dependencies.
+3. A desktop environment that supports JavaFX.
+4. Internet access for downloading project dependencies during the first build.
+Verify your installations:
 
-Verify the Java installation with:
-
-```sh
+```
 java -version
 mvn -version
 ```
+Maven should use Java 25. If another Java version is detected, configure `JAVA_HOME` to point to your JDK 25 installation and reopen the terminal.
 
-Maven should report Java 25. If it reports another version, set `JAVA_HOME` to the JDK 25 installation and reopen the terminal.
+### Getting the Source Code
+Clone the GitHub repository:
 
-## Setup and execution
+```
+git clone https://github.com/THOMASthomas2026/EquipmentCare-Development.git
+```
+Enter the project directory:
 
-Open a terminal in the directory containing `pom.xml`:
+```
+cd EquipmentCare-Development
+```
+Alternatively, download the repository as a ZIP file and extract it.
 
-```sh
-mvn clean test
+### Running the Application
+Open a terminal in the directory containing `pom.xml`.
+
+Run the application using:
+
+```
 mvn javafx:run
 ```
+Maven downloads the required dependencies, including JavaFX and the SQLite JDBC driver, during the first build.
 
-To build the packaged JAR:
+No separate database server or manual SQL installation is required.
 
-```sh
+### Building the Project
+To compile the application, run the tests, and create the packaged JAR:
+
+```
 mvn clean package
 ```
+The generated JAR is placed inside the `target/` directory.
 
-No separate database server or SQL installation script is required. Maven downloads the declared dependencies during the first build. The build does not bundle a Java runtime.
+**Note:** The packaged application does not include a bundled Java runtime. JDK 25 is required to run the project.
 
-## Demo accounts
+## Demo Accounts
+EquipmentCare provides the following demonstration accounts for classroom testing.
 
-The application creates these classroom demonstration accounts on first use. Do not use them with personal or confidential data.
+Role | Username | Password
 
-| Role | Username | Password | Typical actions |
-| --- | --- | --- | --- |
-| Administrator | `admin` | `admin123` | Manage equipment, users and technicians; assign repairs; review reports. |
-| Student | `student` | `student123` | Find equipment, report faults and follow requests. |
-| Technician | `tech` | `tech123` | Review assigned tasks, record progress and check repair history. |
+Administrator | `admin` | `admin123`
 
-## Example end-to-end workflow
+Student | `student` | `student123`
 
-1. Sign in as **Administrator** and add a projector with a unique asset code and location.
-2. Sign in as **Student**, find the projector and submit a fault report.
-3. Return to **Administrator**, open Maintenance and assign the request to the technician linked to `tech`.
-4. Sign in as **Technician**, mark the task in progress, record the repair action and resolve it.
-5. Sign in as **Student** and review the updated status and repair history.
+Technician | `tech` | `tech123`
+These accounts are intended for demonstration purposes only. Do not use them for confidential or real-world records.
 
-## Database storage
+## Example Workflow
+The following example demonstrates how the three user roles work together to complete a maintenance request.
 
-The default database is stored at:
+1. **Administrator:** Registers a projector in the equipment list and assigns it a unique asset code and location.
+2. **Student:** Searches for the projector and submits a maintenance request describing the problem.
+3. **Administrator:** Reviews the request and assigns it to the technician associated with the `tech` account.
+4. **Technician:** Opens the assigned task, updates its status, records the repair performed, and marks the task as resolved.
+5. **Student:** Returns to the application to check the updated request status and repair history.
+This workflow demonstrates how EquipmentCare connects equipment management, fault reporting, technician assignment, and maintenance tracking.
 
-```text
-<user home>/.equipmentcare/equipmentcare.db
+## Database and Data Storage
+EquipmentCare uses SQLite to store application data locally.
+
+The default database location is:
+
 ```
+<user-home>/.equipmentcare/equipmentcare.db
+```
+On Windows, this normally resolves to:
 
-On Windows this is `%USERPROFILE%\.equipmentcare\equipmentcare.db`. Records are local to the operating-system user and are not synchronized between computers. Close the application before copying the database for backup. Tests use isolated temporary databases.
+```
+%USERPROFILE%\.equipmentcare\equipmentcare.db
+```
+The database stores the application's equipment records, user information, maintenance requests, and related operational data.
+
+The application handles database initialization and schema migrations automatically.
+
+Because the database is local, records are not automatically synchronized between different computers.
+
+**Backup recommendation:** Close the application before copying the database file to another location.
 
 ## Testing
+Automated tests are written using JUnit 5.
 
-Run the complete automated test suite with:
+To execute the test suite:
 
-```sh
+```
 mvn clean test
 ```
+The tests cover important application areas, including:
 
-The tests cover authentication, registration, demo roles, token behavior, SQLite initialization and migration, equipment records, maintenance and preventive-maintenance workflows, technician management, settings, role/ownership access control, and JavaFX FXML/CSS resource loading.
+- Authentication and registration.
+- User roles and authorization.
+- Session and token behavior.
+- SQLite initialization and database migrations.
+- Equipment management.
+- Maintenance requests and preventive maintenance.
+- Technician management.
+- Role and ownership restrictions.
+- JavaFX FXML and CSS resource loading.
 
-## Source code structure
+### Latest Verification Results
+The final project audit reported:
 
-```text
-src/main/java/com/equipmentcare/
-├── MainApp.java                 Application entry point and navigation
-├── controller/                  JavaFX screen controllers
-├── database/                    SQLite bootstrap and DAO classes
-├── model/                       Domain records and enums
-├── service/                     Business, auth and authorization services
-└── util/                        Branding, icons and UI helpers
+Verification | Result
 
-src/main/resources/com/equipmentcare/
-├── view/                        FXML screens
-├── styles/                      JavaFX CSS theme
-└── assets/                      Packaged portrait and brand assets
+Automated tests | 25 passed
 
-src/test/java/com/equipmentcare/
-└── AllTests.java                JUnit 5 test suite
+Test failures | 0
+
+Test errors | 0
+
+Maven clean test | BUILD SUCCESS
+
+Maven package | BUILD SUCCESS
+
+Security audit | No committed credentials or private keys detected
+These results reflect the final verification performed during submission preparation.
+
+## Project Structure
+The main project directories are organized as follows:
+
 ```
+EquipmentCare/
+│
+├── src/
+│   ├── main/
+│   │   ├── java/
+│   │   │   └── com/equipmentcare/
+│   │   │       ├── MainApp.java
+│   │   │       ├── controller/
+│   │   │       ├── database/
+│   │   │       ├── model/
+│   │   │       ├── service/
+│   │   │       └── util/
+│   │   │
+│   │   └── resources/
+│   │       └── com/equipmentcare/
+│   │           ├── view/
+│   │           ├── styles/
+│   │           └── assets/
+│   │
+│   └── test/
+│       └── java/
+│           └── com/equipmentcare/
+│
+├── docs/
+├── pom.xml
+├── README.md
+└── .gitignore
+```
+The `src/main` directory contains the application implementation and resources, while `src/test` contains the automated tests.
+
+The `docs` directory contains the supporting project documentation.
 
 ## Documentation
-
-The project documentation is maintained in [`docs/`](docs/):
+Additional technical documentation is available in the `docs/` directory:
 
 - [Project Documentation](docs/PROJECT-DOCUMENTATION.md)
-- [Source-Code Documentation](docs/SOURCE-CODE-DOCUMENTATION.md)
+- [Source Code Documentation](docs/SOURCE-CODE-DOCUMENTATION.md)
 - [Database Documentation](docs/DATABASE-DOCUMENTATION.md)
 - [Testing Documentation](docs/TESTING-DOCUMENTATION.md)
 - [Presentation Feedback Record](docs/PRESENTATION-FEEDBACK.md)
 - [Final Submission Report](docs/FINAL-SUBMISSION-REPORT.md)
+These documents provide further details about the project design, implementation, database, testing, and final verification.
 
-## Team
+## Development Team
+EquipmentCare was developed collaboratively by the following team members:
 
-| Team member | Main contribution |
-| --- | --- |
-| Thomas Tadege Eshibel | Project leadership and integration |
-| Rekik Fekadu Sime | Authentication and login development |
-| Tesifaeyesus Habitamu Mihirete | Branding and visual assets |
-| Alazar Teshome Beyene | User-interface support |
-| Ebisa Mokonnen Dibaba | Visual development and 3D graphics |
+Team Member | Main Contribution
+
+Thomas Tadege Eshibel | Project leadership and integration
+
+Rekik Fekadu Sime | Authentication and login development
+
+Tesifaeyesus Habitamu Mihirete | Branding and visual assets
+
+Alazar Teshome Beyene | User-interface support
+
+Ebisa Mokonnen Dibaba | Visual development and 3D graphics
 
 ## GitHub Repository
+The complete project source code and development history are available on GitHub.
 
-[https://github.com/THOMASthomas2026/EquipmentCare-Development](https://github.com/THOMASthomas2026/EquipmentCare-Development)
+**Repository:** [EquipmentCare-Development](https://github.com/THOMASthomas2026/EquipmentCare-Development)
+
+The repository contains the application source code, project configuration, documentation, and testing resources.
+
+---
+
+**EquipmentCare**
+
+*Making equipment management and maintenance easier to organize.*
+
+**Shaggar Institute of Technology | Academic Project | 2026/2027**
