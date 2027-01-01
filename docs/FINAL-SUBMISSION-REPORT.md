@@ -77,7 +77,7 @@ The untracked `EquipmentCare/` directory is a separate Git repository with its o
 
 ## 8. GitHub synchronization
 
-The README, documentation corrections, `.gitignore` update and removal of the outdated tracked archive are committed on `main`. The correction commit is recorded in Git history; the final report update is committed immediately afterward without rewriting history. The final commit hash is reported in the completion response.
+The README, documentation corrections, `.gitignore` update and removal of the outdated tracked archive were committed on `main` in correction commit `db07986213d2d97cc2a98c213ccd7357bfdaed84`. This report update is committed immediately afterward without rewriting history; the resulting final commit hash is reported in the completion response.
 
 ## 9. Remaining limitations
 
