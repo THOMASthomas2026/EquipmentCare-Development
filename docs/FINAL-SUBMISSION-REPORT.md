@@ -12,91 +12,75 @@ EquipmentCare is a JavaFX desktop application for managing institutional equipme
 
 - Java 25
 - JavaFX 25 and FXML
-- Apache Maven
+- Apache Maven 3.9+
 - SQLite through Xerial SQLite JDBC
 - JDBC
 - JUnit 5
 
-## 3. Final repository structure
+## 3. Documentation and repository structure
 
-```text
-pom.xml
-README.md
-oauth.properties.example
-src/main/java/com/equipmentcare/
-src/main/resources/com/equipmentcare/
-src/test/java/com/equipmentcare/AllTests.java
-docs/
-```
+The active Maven project is the repository root. It contains the application source, JavaFX resources, tests, `pom.xml`, `README.md`, `oauth.properties.example`, and six documentation files in `docs/`:
 
-The active Maven project is the repository root. The audit found an untracked duplicate `EquipmentCare/` tree and generated files outside the tracked project; these were not included in the submission package.
+- `PROJECT-DOCUMENTATION.md`
+- `SOURCE-CODE-DOCUMENTATION.md`
+- `DATABASE-DOCUMENTATION.md`
+- `TESTING-DOCUMENTATION.md`
+- `PRESENTATION-FEEDBACK.md`
+- `FINAL-SUBMISSION-REPORT.md`
 
-## 4. Documentation verification
+The presentation record states only that instructor and audience questions were received. No specific code modification or correction requests were provided, and no presentation-related code modifications were claimed.
 
-Reviewed `README.md` and all five documents in `docs/` against the Java source, JavaFX resources, SQLite implementation and tests. The documentation accurately describes the implemented roles, local database location, supported workflows, security model and test scope. Existing documentation was preserved except for this report, which was refreshed with the current audit evidence.
+## 4. Testing and build verification
 
-The presentation record states exactly that the presentation was completed, instructor and audience questions were received, no specific code modification requests were provided, and no presentation-related code modifications were required.
-
-## 5. Testing commands executed and actual results
-
-Executed from the repository root with JDK 25:
+The following commands were executed from the repository root using JDK 25 and the project-local Maven cache:
 
 ```text
 mvn clean test
 mvn package
 ```
 
-Results for both commands:
+Both commands completed successfully. The test suite reported:
 
 ```text
-BUILD SUCCESS
 Tests run: 25, Failures: 0, Errors: 0, Skipped: 0
+BUILD SUCCESS
 ```
 
-The tests exercised authentication, all three roles, SQLite initialization and migration, equipment and maintenance workflows, technician assignment, preventive maintenance, settings, role/ownership enforcement, and JavaFX FXML/CSS loading. The JavaFX smoke test successfully loaded the packaged views. No separate manual GUI session was left running; automated UI/resource coverage was used for this audit.
+The tests cover authentication, all three roles, SQLite initialization and migration, equipment and maintenance workflows, technician assignment, preventive maintenance, settings, role/ownership enforcement, and JavaFX FXML/CSS loading. OAuth provider sign-in and SMTP email delivery require local provider credentials and were not verified against live external services.
 
-## 6. Build results
+## 5. Security and data storage
 
-Compilation succeeded with Java release 25. Maven packaging succeeded and created:
+- The default database is stored at `<user home>/.equipmentcare/equipmentcare.db`.
+- Passwords use salted PBKDF2-HMAC-SHA256 hashes.
+- Remember-Me and password-reset tokens use hashed, expiring and revocable records.
+- `oauth.properties.example` contains configuration placeholders only; local `oauth.properties` is ignored.
+- No committed database files, private keys, API keys or provider credentials were found.
 
-```text
-target/EquipmentCare-1.0-SNAPSHOT.jar
-```
+## 6. Final submission package
 
-The build emitted non-failing runtime warnings for SQLite native access and JavaFX classes loaded from the unnamed module.
+The authoritative final package is the local ignored file `EquipmentCare-Final-Submission.zip`, generated from the matching `EquipmentCare-Final-Submission/` directory. It contains:
 
-## 7. Security audit findings
+- all active Java source files;
+- JavaFX FXML, CSS and image resources;
+- `pom.xml` and `oauth.properties.example`;
+- the synchronized `README.md`;
+- all six files in `docs/`; and
+- the JUnit test source.
 
-- No committed OAuth credentials, API keys, access tokens, private keys or database files were found.
-- `oauth.properties.example` contains blank placeholders; `.gitignore` excludes local `oauth.properties`.
-- Passwords are stored as salted PBKDF2-HMAC-SHA256 hashes.
-- Remember-Me and password-reset tokens are stored and validated as hashes with expiry/revocation behavior.
-- Demo passwords are intentionally present as classroom-only constants and are documented in `README.md`; they must not be used for real data.
-- `.gitignore` excludes `target/`, local databases, IDE metadata, Maven local cache and generated submission artifacts.
+The package excludes `target/`, `.git/`, IDE metadata, temporary files, and unrelated nested repositories. The duplicate root-level `FINAL-SUBMISSION-REPORT.md` was removed; the authoritative copy is `docs/FINAL-SUBMISSION-REPORT.md`.
 
-## 8. Issues discovered and fixes implemented
+`EquipmentCare-Final.zip` was an outdated tracked duplicate containing an older nested project tree and stale README. It was removed from Git tracking and added to `.gitignore`; its local copy was not deleted. `EquipmentCare-Final-Submission.zip` remains ignored and is intentionally not committed to GitHub.
 
-No application-code defect was identified by the source/resource audit or the executed test suite. No unnecessary code, architecture or interface changes were made. The only finalization change in this pass is the evidence-based refresh of this report; generated submission artifacts remain excluded from Git tracking.
+## 7. Nested repository status
 
-## 9. Presentation status and feedback record
+The untracked `EquipmentCare/` directory is a separate Git repository with its own history and earlier implementation. It was inspected and preserved unchanged. It is not part of the active project or final submission package.
 
-The presentation was completed. Instructor and audience questions were received. No specific code modification requests were provided, so no presentation-related code modifications were required.
+## 8. GitHub synchronization
 
-## 10. Final GitHub commit hash
+The README, documentation corrections, `.gitignore` update and removal of the outdated tracked archive are committed on `main`. The correction commit is recorded in Git history; the final report update is committed immediately afterward without rewriting history. The final commit hash is reported in the completion response.
 
-The final release-correction commit is `0b66f7711dfa1cba65b5444ac820f8ccd51a2861`. This report update is the final report-finalization commit in the same release sequence; its resulting `HEAD` is recorded in the completion response. No force-push is permitted or used.
+## 9. Remaining limitations
 
-## 11. GitHub repository link
-
-https://github.com/THOMASthomas2026/EquipmentCare-Development
-
-## 12. Submission ZIP location
-
-`EquipmentCare-Final-Submission.zip` at the repository root. It contains the active source, resources, Maven configuration, README, documentation and tests, and excludes `target/`, `.maven-local/`, IDE caches, generated build output, the duplicate nested tree and prior ZIP files.
-
-## 13. Remaining limitations or unresolved issues
-
-- OAuth sign-in and email delivery require locally configured provider credentials/services and were not verified against live providers.
+- OAuth sign-in and SMTP email delivery require local provider configuration and were not tested against live services.
 - Data is stored locally per operating-system user; there is no shared server database.
-- The project requires JDK 25 and Maven with dependency-download access; it does not bundle a Java runtime.
-- The final submission ZIP and generated submission directory are ignored artifacts and are not committed to GitHub.
+- The project requires JDK 25 and Maven dependency-download access and does not bundle a Java runtime.

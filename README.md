@@ -78,23 +78,16 @@ EquipmentCare includes the following functionality:
 ## Technologies Used
 The application was built using the following technologies:
 
-Technology | Purpose
-
-Java 25 | Main programming language
-
-JavaFX 25 | Desktop user interface
-
-FXML | Design and organization of application screens
-
-CSS | Interface styling
-
-Apache Maven 3.9+ | Dependency and build management
-
-SQLite | Local database
-
-JDBC | Communication between Java and SQLite
-
-JUnit 5 | Automated software testing
+| Technology | Purpose |
+| --- | --- |
+| Java 25 | Main programming language |
+| JavaFX 25 | Desktop user interface |
+| FXML | Design and organization of application screens |
+| CSS | Interface styling |
+| Apache Maven 3.9+ | Dependency and build management |
+| SQLite | Local database |
+| JDBC | Communication between Java and SQLite |
+| JUnit 5 | Automated software testing |
 
 ## System Architecture
 EquipmentCare follows a layered architecture that separates the user interface, application logic, and database operations.
@@ -132,13 +125,11 @@ This separation makes the application easier to understand, maintain, test, and 
 ## User Roles
 EquipmentCare supports three main user roles.
 
-User Role | Main Responsibilities
-
-**Administrator** | Manages equipment, users, and technicians; assigns maintenance requests and reviews reports and maintenance history.
-
-**Technician** | Reviews assigned tasks, updates repair progress, records maintenance activities, and checks repair history.
-
-**Student** | Searches for equipment, reports faults, and follows the progress of personal maintenance requests.
+| User Role | Main Responsibilities |
+| --- | --- |
+| **Administrator** | Manages equipment, users, and technicians; assigns maintenance requests and reviews reports and maintenance history. |
+| **Technician** | Reviews assigned tasks, updates repair progress, records maintenance activities, and checks repair history. |
+| **Student** | Searches for equipment, reports faults, and follows the progress of personal maintenance requests. |
 Each role has access to the functions relevant to its responsibilities.
 
 ## Getting Started
@@ -196,13 +187,11 @@ The generated JAR is placed inside the `target/` directory.
 ## Demo Accounts
 EquipmentCare provides the following demonstration accounts for classroom testing.
 
-Role | Username | Password
-
-Administrator | `admin` | `admin123`
-
-Student | `student` | `student123`
-
-Technician | `tech` | `tech123`
+| Role | Username | Password |
+| --- | --- | --- |
+| Administrator | `admin` | `admin123` |
+| Student | `student` | `student123` |
+| Technician | `tech` | `tech123` |
 These accounts are intended for demonstration purposes only. Do not use them for confidential or real-world records.
 
 ## Example Workflow
@@ -259,19 +248,14 @@ The tests cover important application areas, including:
 ### Latest Verification Results
 The final project audit reported:
 
-Verification | Result
-
-Automated tests | 25 passed
-
-Test failures | 0
-
-Test errors | 0
-
-Maven clean test | BUILD SUCCESS
-
-Maven package | BUILD SUCCESS
-
-Security audit | No committed credentials or private keys detected
+| Verification | Result |
+| --- | --- |
+| Automated tests | 25 passed |
+| Test failures | 0 |
+| Test errors | 0 |
+| Maven clean test | BUILD SUCCESS |
+| Maven package | BUILD SUCCESS |
+| Security audit | No committed credentials or private keys detected |
 These results reflect the final verification performed during submission preparation.
 
 ## Project Structure
@@ -324,17 +308,13 @@ These documents provide further details about the project design, implementation
 ## Development Team
 EquipmentCare was developed collaboratively by the following team members:
 
-Team Member | Main Contribution
-
-Thomas Tadege Eshibel | Project leadership and integration
-
-Rekik Fekadu Sime | Authentication and login development
-
-Tesifaeyesus Habitamu Mihirete | Branding and visual assets
-
-Alazar Teshome Beyene | User-interface support
-
-Ebisa Mokonnen Dibaba | Visual development and 3D graphics
+| Team Member | Main Contribution |
+| --- | --- |
+| Thomas Tadege Eshibel | Project leadership and integration |
+| Rekik Fekadu Sime | Authentication and login development |
+| Tesifaeyesus Habitamu Mihirete | Branding and visual assets |
+| Alazar Teshome Beyene | User-interface support |
+| Ebisa Mokonnen Dibaba | Visual development and 3D graphics |
 
 ## GitHub Repository
 The complete project source code and development history are available on GitHub.
