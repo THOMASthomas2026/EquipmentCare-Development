@@ -84,7 +84,7 @@ The presentation was completed. Instructor and audience questions were received.
 
 ## 10. Final GitHub commit hash
 
-The final release-correction commit hash and the report-finalization commit hash are recorded in the completion response and Git history after this report is committed. No force-push is permitted or used.
+The final release-correction commit is `0b66f7711dfa1cba65b5444ac820f8ccd51a2861`. This report update is the final report-finalization commit in the same release sequence; its resulting `HEAD` is recorded in the completion response. No force-push is permitted or used.
 
 ## 11. GitHub repository link
 
